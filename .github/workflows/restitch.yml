@@ -1,0 +1,35 @@
+name: restitch
+# Re-run only the replay stitch from an earlier replay run's saved fold outputs. PAPER TRADING ONLY.
+permissions:
+  contents: write
+  actions: read
+on:
+  workflow_dispatch:
+    inputs:
+      run_id:
+        description: "Replay run id whose fold artifacts to stitch"
+        required: true
+jobs:
+  stitch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: main }
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12", cache: pip }
+      - run: pip install -r requirements.txt
+      - uses: actions/download-artifact@v4
+        with: { name: replay-data, path: data, run-id: "${{ inputs.run_id }}", github-token: "${{ github.token }}" }
+      - uses: actions/download-artifact@v4
+        with: { pattern: "fold-*", path: out, merge-multiple: true, run-id: "${{ inputs.run_id }}", github-token: "${{ github.token }}" }
+      - run: python run.py replay_stitch
+      - name: Save replay report
+        run: |
+          git checkout -- data 2>/dev/null || true
+          git config user.name "swarm-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add docs/replay.md docs/replay.svg
+          git diff --cached --quiet || git commit -m "past-year replay (restitched) $(date -u +%Y-%m-%dT%H:%MZ)"
+          for i in 1 2 3; do git pull --rebase --autostash -q && git push -q && break; sleep 5; done
+          git log origin/main -1 --oneline
