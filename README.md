@@ -1,8 +1,8 @@
 # Neuro-swarm paper trader
 
-**Paper trading only.** No exchange account, no API keys, no orders. Simulated $10,000 per agent on free Coinbase public hourly candles (BTC, ETH, SOL, XRP, DOGE, ADA, AVAX, LINK, LTC, DOT), with 0.2% cost per trade side and financing on leverage and shorts.
+**Paper trading only.** No exchange account, no API keys, no orders. Simulated $10,000 per agent on free Coinbase public hourly candles (BTC, ETH, SOL, XRP, DOGE, ADA, AVAX, LINK, LTC, DOT, BCH, XLM, ATOM, UNI, AAVE, NEAR, FIL, ETC, HBAR, ICP), with 0.2% cost per trade side and financing on leverage and shorts.
 
-Updated 2026-12-18 13:54 UTC. Kill switch off.
+Updated 2026-12-18 15:26 UTC. Kill switch off.
 
 ## Live paper results
 
@@ -25,11 +25,5 @@ No agent has passed the deploy gate yet.
 
 ## Recent events
 
-- Dec 18 10:00 UTC: A001-A005 retired before trading: they held almost no position; exposure floor added to evolution
-- Dec 18 10:00 UTC: A005 deployed from island 2 (val Sharpe 2.76, test Sharpe 3.26)
-- Dec 18 10:00 UTC: A004 deployed from island 1 (val Sharpe 2.82, test Sharpe 1.45)
-- Dec 18 10:00 UTC: A003 deployed from island 1 (val Sharpe 2.88, test Sharpe 3.24)
-- Dec 18 10:00 UTC: A002 deployed from island 1 (val Sharpe 3.15, test Sharpe 2.98)
-- Dec 18 10:00 UTC: A001 deployed from island 2 (val Sharpe 3.91, test Sharpe 1.07)
 
 Overnight research results and top performers: [docs/leaderboard.md](docs/leaderboard.md)
