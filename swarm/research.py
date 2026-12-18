@@ -105,7 +105,7 @@ def initial_population(rng, cfg, hall):
 
 
 def island(seed, minutes, X, R, cfg, out_path, log=print, ts=None, close=None, vol=None, hall=None,
-           per_regime=2):
+           per_regime=2, regime_only=None, force_seed=False):
     rng = np.random.default_rng(int(time.time()) % 100000 * 10 + seed)
     ev = cfg["evolution"]
     H = ev["hidden"]
@@ -113,9 +113,12 @@ def island(seed, minutes, X, R, cfg, out_path, log=print, ts=None, close=None, v
     Xp, Rp, tr_aug = augmented(X[:te.start], R[:te.start], tr, ts, close, vol, cfg)
     labels = regimes(Rp, tr_aug)
     by = {r: [b for b, l in zip(tr_aug, labels) if l == r] for r in ("bull", "bear", "chop")}
+    if regime_only:   # specialist island: trains on one kind of market only
+        by = {regime_only: by[regime_only]} if by[regime_only] else by
+        per_regime = 6
     log(f"island {seed}: train blocks by regime " + ", ".join(f"{k} {len(v)}" for k, v in by.items()))
     Xv, Rv, vb = compact(X[:te.start], R[:te.start], va)
-    seeded = hall is not None and seed % 2 == 0
+    seeded = hall is not None and (force_seed or seed % 2 == 0)
     G, sig = initial_population(rng, cfg, hall if seeded else None)
     hall_G, hall_s, hall_meta = [], [], []
     t_end = time.time() + minutes * 60
@@ -143,7 +146,7 @@ def island(seed, minutes, X, R, cfg, out_path, log=print, ts=None, close=None, v
                 continue
             hall_G.append(G[i].copy())
             hall_s.append(float(vs[k]))
-            hall_meta.append(dict(island=seed, gen=gens, seeded=seeded))
+            hall_meta.append(dict(island=seed, gen=gens, seeded=seeded, kind=regime_only or ("crossbred" if force_seed else "all")))
         if len(hall_G) > 60:
             keep = np.argsort(-np.array(hall_s))[:40]
             hall_G = [hall_G[i] for i in keep]
@@ -157,7 +160,8 @@ def island(seed, minutes, X, R, cfg, out_path, log=print, ts=None, close=None, v
     hall_meta = [hall_meta[i] for i in keep]
     np.savez_compressed(out_path, G=np.array(hall_G), pop=G, sig=sig, island=seed,
                         meta=json.dumps(hall_meta), curve=json.dumps(curve))
-    log(f"island {seed} done: {gens} generations ({'seeded from hall of fame' if seeded else 'fresh start'})")
+    log(f"island {seed} done: {gens} generations, {regime_only or 'all'} markets, "
+        f"{'seeded' if seeded else 'fresh start'}")
 
 
 def consensus_returns(Gs, H, X, R, cfg):

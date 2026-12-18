@@ -214,14 +214,43 @@ def load_hall(p, cfg):
     return None
 
 
-def cmd_island(k, minutes):
+def cmd_islands(k, minutes, procs):
+    """One runner, 4 cores: four specialist islands in parallel (bull-only, bear-only,
+    sideways-only, all markets), then a crossbreeding island seeded with all four halls of
+    fame that evolves on every regime, so only cross-regime survivors come out on top."""
+    import subprocess
+    spec_min = minutes * 0.75
+    ids = [k * (procs + 1) + j for j in range(procs)]
+    kids = [subprocess.Popen([sys.executable, os.path.abspath(__file__), "island", str(i), str(spec_min),
+                              ["bull", "bear", "chop", "all"][j % 4]]) for j, i in enumerate(ids)]
+    codes = [c.wait() for c in kids]
+    log("specialists done:", codes)
+    halls = []
+    for i in ids:
+        f = os.path.join(ROOT, "out", f"island_{i}.npz")
+        if os.path.exists(f):
+            g = np.load(f)["G"]
+            halls.append(g[:16])
+    if not halls:
+        sys.exit(1)
+    cfg = load_cfg()
+    p = paths(False)
+    ts, close, X, R = market(cfg, p, False, fetch=False)
+    _, _, vol = data.aligned(p["data"], cfg["products"])
+    research.island(k * (procs + 1) + procs, minutes - spec_min, X, R, cfg,
+                    os.path.join(ROOT, "out", f"island_{k * (procs + 1) + procs}.npz"), log,
+                    ts=ts, close=close, vol=vol, hall=np.vstack(halls), force_seed=True)
+
+
+def cmd_island(k, minutes, kind="all"):
     cfg = load_cfg()
     p = paths(False)
     ts, close, X, R = market(cfg, p, False, fetch=False)
     os.makedirs(os.path.join(ROOT, "out"), exist_ok=True)
     _, _, vol = data.aligned(p["data"], cfg["products"])
     research.island(k, minutes, X, R, cfg, os.path.join(ROOT, "out", f"island_{k}.npz"), log,
-                    ts=ts, close=close, vol=vol, hall=load_hall(p, cfg))
+                    ts=ts, close=close, vol=vol, hall=load_hall(p, cfg),
+                    regime_only=None if kind == "all" else kind)
 
 
 def cmd_finalize():
@@ -290,8 +319,10 @@ if __name__ == "__main__":
     syn = "--synthetic" in args
     if args and args[0] == "prep":
         cmd_prep()
+    elif args and args[0] == "islands":
+        cmd_islands(int(args[1]), float(args[2]), int(args[3]))
     elif args and args[0] == "island":
-        cmd_island(int(args[1]), float(args[2]))
+        cmd_island(int(args[1]), float(args[2]), args[3] if len(args) > 3 else "all")
     elif args and args[0] == "finalize":
         cmd_finalize()
     else:
