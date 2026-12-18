@@ -119,8 +119,12 @@ def finalize(files, X, R, ts, cfg, products):
     G = np.vstack(Gs)
     rets = simulate(G, H, X[te], R[te], *_args(cfg))
     s, d, tot = metrics(rets)
+    mk = R[te].mean(1)
+    beta = ((rets - rets.mean(0)) * (mk - mk.mean())[:, None]).mean(0) / mk.var()
+    neut = decode(G, H)["neut"]
     for k, m in enumerate(meta):
-        m.update(test_sharpe=float(s[k]), test_dd=float(d[k]), test_ret=float(tot[k]), idx=k)
+        m.update(test_sharpe=float(s[k]), test_dd=float(d[k]), test_ret=float(tot[k]), idx=k,
+                 beta=float(beta[k]), neut=float(neut[k]))
         m["val_score"] = float(val_score(m["val_sharpe"], m["val_dd"]))
     by_val = sorted(meta, key=lambda m: -m["val_score"])
     gate = cfg["deploy_gate"]

@@ -1,7 +1,8 @@
 """Neural genomes and the paper-trading simulator shared by evolution and live runs.
 
 Genome = flat vector: a tiny MLP (features + own position -> tanh hidden -> tanh output)
-shared across assets, two behaviour genes (leverage appetite, trade dead-band) and one
+shared across assets, three behaviour genes (leverage appetite, trade dead-band, market
+neutrality: how much the book hedges out the overall market) and one
 attention gate per input signal, so evolution decides which methods each agent listens to.
 The output is a target weight per asset; hard limits are applied after the brain speaks,
 so no genome can exceed them.
@@ -14,7 +15,7 @@ IN = N_FEATURES + 1
 
 
 def genome_len(H):
-    return IN * H + H + H + 1 + 2 + N_FEATURES
+    return IN * H + H + H + 1 + 3 + N_FEATURES
 
 
 def decode(G, H):
@@ -27,13 +28,14 @@ def decode(G, H):
     b2 = G[:, i]; i += 1
     lev = 0.25 + 1.75 / (1 + np.exp(-G[:, i])); i += 1        # 0.25x .. 2.0x
     band = 0.02 + 0.30 / (1 + np.exp(-G[:, i])); i += 1       # rebalance dead-band
+    neut = 1 / (1 + np.exp(-2 * G[:, i])); i += 1             # 1 = market-neutral long/short book
     gate = 1 / (1 + np.exp(-3 * G[:, i:i + N_FEATURES]))       # 0 = ignore signal, 1 = use it
-    return dict(W1=W1, b1=b1, W2=W2, b2=b2, lev=lev, band=band, gate=gate)
+    return dict(W1=W1, b1=b1, W2=W2, b2=b2, lev=lev, band=band, neut=neut, gate=gate)
 
 
 def random_genomes(rng, P, H, scale=0.5):
     G = rng.normal(0, scale, (P, genome_len(H)))
-    G[:, -(2 + N_FEATURES):] = rng.normal(0, 1.0, (P, 2 + N_FEATURES))
+    G[:, -(3 + N_FEATURES):] = rng.normal(0, 1.0, (P, 3 + N_FEATURES))
     return G
 
 
@@ -53,6 +55,7 @@ def decide(net, X_t, pos, max_gross):
     inp = np.concatenate([X_t[None, :, :] * net["gate"][:, None, :], pos[..., None]], -1)
     h = np.tanh(np.matmul(inp, net["W1"]) + net["b1"][:, None, :])
     out = np.tanh(np.matmul(h, net["W2"][:, :, None])[..., 0] + net["b2"][:, None])
+    out = out - net["neut"][:, None] * out.mean(1, keepdims=True)   # evolved market neutrality
     target = out * net["lev"][:, None] / A
     gross = np.abs(target).sum(1, keepdims=True)
     target = target * np.minimum(1.0, max_gross / np.maximum(gross, 1e-12))
