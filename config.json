@@ -43,7 +43,8 @@
     "fold_days": 30,
     "validation_days": 45,
     "evolve_every_hours": 24,
-    "mirror_training": true
+    "mirror_training": true,
+    "daily_minutes": 15
   },
   "deploy_gate": {
     "min_val_sharpe": 0.5,

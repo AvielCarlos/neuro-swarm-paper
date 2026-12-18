@@ -12,7 +12,7 @@ concurrency:
 jobs:
   run:
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 60
     steps:
       - name: Save free minutes while the repo is private (run every 6h instead of 3h)
         if: github.event_name == 'schedule' && github.event.repository.private

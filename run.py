@@ -93,31 +93,38 @@ def load_pop(p, state):
 def evolve_and_deploy(state, cfg, ts, X, R, rng, close=None):
     ev, gate = cfg["evolution"], cfg["deploy_gate"]
     G, sig = state.pop("_G", None), state.pop("_sig", None)
-    gens = ev["daily_generations"] if G is not None else ev["bootstrap_generations"]
-    end = len(ts) - 1
-    start = max(features.WARMUP, end - (ev["train_days"] + ev["validation_days"]) * 24)
-    tr, va = evolve.interleaved_blocks(end, start, ev["fold_days"] * 24)
-    log(f"evolving {gens} generations on {len(tr)} train blocks, {len(va)} interleaved validation blocks")
+    # daily live evolution = one short island on ALL data up to now (no held-out test: the live
+    # market is the test), seeded with the current population, mini-batch regime sampling
     t0 = time.time()
     vol = state.pop("_vol", None)
-    Xa, Ra, tra = research.augmented(X[:end], R[:end], tr, ts, close, vol, cfg)
-    G, sig, fit, hist = evolve.run(G, sig, Xa, Ra, cfg, gens, rng, log, blocks=tra)
-    state["generations"] += gens
-    top = np.argsort(-fit)[:10]
-    expo = evolve.simulate.last_expo[top]
-    rr = evolve.run.last_rets[:end, top]
-    vs, _, vt = research.metrics(research.concat(rr, va))
-    vd = research.block_dd(rr, va)
-    frac = (np.stack([research.metrics(rr[a:b])[0] for a, b in va]) > 0).mean(0)
+    c2 = dict(cfg)
+    c2["test_days"] = 0
+    Xl, Rl = np.concatenate([X, X[-1:]]), np.concatenate([R, np.zeros((1, R.shape[1]))])
+    import tempfile
+    tmp = os.path.join(tempfile.mkdtemp(), "live_island.npz")
+    research.island(int(ts[-1]) % 1000, ev.get("daily_minutes", 15), Xl, Rl, c2, tmp, log,
+                    ts=np.concatenate([ts, ts[-1:] + 3600]), close=None if close is None else np.concatenate([close, close[-1:]]),
+                    vol=None if vol is None else np.concatenate([vol, vol[-1:]]), hall=G, force_seed=G is not None)
+    z = np.load(tmp)
+    G, sig = z["pop"], z["sig"]
+    hallG = z["G"]
+    gens_done = json.loads(str(z["curve"]))[-1][0] if len(json.loads(str(z["curve"]))) else 0
+    state["generations"] += gens_done
+    _, va, _ = research.split(len(Xl), c2)
+    Xv, Rv, vb = research.compact(Xl, Rl, va)
+    vs, vd, vt, expo = research.score_val(hallG, ev["hidden"], Xv, Rv, vb, cfg)
+    frac, worst = research.score_val.last["frac_pos"], research.score_val.last["worst"]
     cand = []
-    for k, i in enumerate(top):
-        ok = (fit[i] > 0 and vs[k] >= gate["min_val_sharpe"] and vd[k] <= gate["max_val_drawdown"]
-              and expo[k] >= evolve.MIN_EXPOSURE and frac[k] >= 0.6)
-        cand.append(dict(i=int(i), fit=float(fit[i]), vs=float(vs[k]), vd=float(vd[k]), vt=float(vt[k]), ok=bool(ok)))
-    passed = sorted([c for c in cand if c["ok"]], key=lambda c: -c["vs"])
-    rec = {"ts": int(ts[-1]), "gens": state["generations"], "best_fit": float(fit.max()),
-           "median_fit": float(np.median(fit)), "top_val_sharpe": float(vs.max()),
-           "passed_gate": len(passed), "min_val_dd": float(vd.min()), "secs": round(time.time() - t0, 1), "deployed": None}
+    for i in range(len(hallG)):
+        ok = (vs[i] >= gate["min_val_sharpe"] and vd[i] <= gate["max_val_drawdown"]
+              and expo[i] >= evolve.MIN_EXPOSURE and frac[i] >= 0.6)
+        cand.append(dict(i=i, fit=float(research.consistent_score(vs[i], vd[i], worst[i])), vs=float(vs[i]),
+                         vd=float(vd[i]), vt=float(vt[i]), ok=bool(ok)))
+    passed = sorted([c for c in cand if c["ok"]], key=lambda c: -c["fit"])
+    G_deploy = hallG
+    rec = {"ts": int(ts[-1]), "gens": state["generations"], "best_fit": float(max([c["fit"] for c in cand] or [0])),
+           "median_fit": float(np.median([c["fit"] for c in cand] or [0])), "top_val_sharpe": float(vs.max() if len(vs) else 0),
+           "passed_gate": len(passed), "min_val_dd": float(vd.min() if len(vd) else 0), "secs": round(time.time() - t0, 1), "deployed": None}
     now = int(ts[-1])
     alive = [a for a in state["agents"] if a["status"] == "live"]
     if passed:
@@ -136,7 +143,7 @@ def evolve_and_deploy(state, cfg, ts, X, R, rng, close=None):
             state["next_id"] += 1
             val = {k: round(c[k], 3) for k in ("fit", "vs", "vd", "vt")}
             val["gen"] = state["generations"]
-            state["agents"].append(live.new_agent(aid, G[c["i"]], now, X[-1], cfg, val))
+            state["agents"].append(live.new_agent(aid, G_deploy[c["i"]], now, X[-1], cfg, val))
             rec["deployed"] = aid
             state["events"].append([now, f"{aid} deployed (val Sharpe {c['vs']:.2f}, val DD {c['vd']:.1%})"])
             if state["start_ts"] is None:
@@ -321,6 +328,7 @@ def cmd_finalize():
         k = len(LG) // 4
         LG[-k:], Lsig[-k:] = G[:k], 0.15
         np.savez_compressed(popf, G=LG, sig=Lsig)
+    state["last_evolve_ts"] = max(state.get("last_evolve_ts", 0), now)
     lim = cfg["deploy_gate"]
     alive = [a for a in state["agents"] if a["status"] == "live"]
     free = max(0, min(2, lim["max_live_agents"] - len(alive)))
