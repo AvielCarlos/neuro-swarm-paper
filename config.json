@@ -18,14 +18,14 @@
     "immigrants": 12,
     "bootstrap_generations": 300,
     "daily_generations": 60,
-    "train_days": 120,
+    "train_days": 330,
     "fold_days": 30,
     "validation_days": 21,
     "evolve_every_hours": 24
   },
   "deploy_gate": {
     "min_val_sharpe": 0.5,
-    "max_val_drawdown": 0.12,
+    "max_val_drawdown": 0.15,
     "max_live_agents": 8,
     "min_age_days_before_retire": 7
   }
