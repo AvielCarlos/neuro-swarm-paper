@@ -2,11 +2,28 @@
 
 **Paper trading only.** No exchange account, no API keys, no orders. Simulated $10,000 per agent on free Coinbase public hourly candles (BTC, ETH, SOL, XRP, DOGE, ADA, AVAX, LINK, LTC, DOT, BCH, XLM, ATOM, UNI, AAVE, NEAR, FIL, ETC, HBAR, ICP), with 0.2% cost per trade side and financing on leverage and shorts.
 
-Updated 2026-12-18 19:53 UTC. Kill switch off.
+Updated 2026-12-18 21:35 UTC. Kill switch off.
 
-## Live paper results
+## Live paper results (0.0 days since first deploy, Dec 18 17:00 UTC)
 
-No agent has passed the deploy gate yet.
+![equity](docs/equity.svg)
+
+Blue = swarm consensus (average of live agents), grey = individual agents.
+
+| Strategy | Equity | Return | Sharpe (ann.) | Max drawdown |
+|---|---:|---:|---:|---:|
+| **Swarm consensus** | $10,000 | +0.0% | 0.00 | 0.0% |
+| Buy & hold, all 20 coins | $10,000 | +0.0% | 0.00 | 0.0% |
+| Buy & hold BTC | $10,000 | +0.0% | 0.00 | 0.0% |
+
+Sharpe on under ~2 weeks of hourly data is mostly noise; read it at the 30-day mark.
+
+## Agents
+
+| Agent | Status | Born (UTC) | Equity | Return | Sharpe | Max DD | Val Sharpe at deploy |
+|---|---|---|---:|---:|---:|---:|---:|
+| A001 | live | Dec 18 17:00 | $10,000 | +0.0% | 0.00 | 0.0% | 1.25 |
+| A002 | live | Dec 18 17:00 | $10,000 | +0.0% | 0.00 | 0.0% | 1.44 |
 
 ## Evolution
 
@@ -25,5 +42,7 @@ No agent has passed the deploy gate yet.
 
 ## Recent events
 
+- Dec 18 17:00 UTC: A002 deployed from research island 6 (val Sharpe 1.44, test Sharpe 4.48)
+- Dec 18 17:00 UTC: A001 deployed from research island 11 (val Sharpe 1.25, test Sharpe 4.81)
 
 Overnight research results and top performers: [docs/leaderboard.md](docs/leaderboard.md)
