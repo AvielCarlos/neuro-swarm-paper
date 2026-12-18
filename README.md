@@ -2,7 +2,7 @@
 
 **Paper trading only.** No exchange account, no API keys, no orders. Simulated $10,000 per agent on free Coinbase public hourly candles (BTC, ETH, SOL, XRP, DOGE, ADA, AVAX, LINK, LTC, DOT), with 0.2% cost per trade side and financing on leverage and shorts.
 
-Updated 2026-12-18 07:40 UTC. Kill switch off.
+Updated 2026-12-18 10:25 UTC. Kill switch off.
 
 ## Live paper results
 
