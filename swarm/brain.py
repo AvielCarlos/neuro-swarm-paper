@@ -117,12 +117,51 @@ def simulate(G, H, X, R, cost, fin, max_gross, max_dd, resets=()):
     out = np.zeros((T, G.shape[0]))
     resets = set(resets)
     expo = np.zeros(G.shape[0])
-    for t in range(T):
-        if t in resets:
-            book = Book(G.shape[0], A)
-        tgt = decide(net, X[t], book.pos, max_gross, book.mem)
-        out[t], _ = apply(book, tgt, R[t], cost, fin, max_dd)
-        expo += np.abs(book.pos).sum(1)
+    if net.get("kind") == "formula":
+        for t in range(T):
+            if t in resets:
+                book = Book(G.shape[0], A)
+            tgt = decide(net, X[t], book.pos, max_gross, book.mem)
+            out[t], _ = apply(book, tgt, R[t], cost, fin, max_dd)
+            expo += np.abs(book.pos).sum(1)
+    else:
+        # fast path: the feature part of layer 1 doesn't depend on the agent's state, so it is
+        # computed for a whole chunk of hours in one big matrix multiply; only the small
+        # recurrent part (own position + memory) runs hour by hour. Same maths as decide().
+        F = X.shape[-1]
+        P = G.shape[0]
+        Weff = (net["gate"][:, :, None] * net["W1"][:, :F, :]).astype(np.float32)   # (P, F, H)
+        Wf = Weff.transpose(1, 0, 2).reshape(F, -1)                                 # (F, P*H)
+        f32 = lambda a: np.ascontiguousarray(a, dtype=np.float32)
+        wpos = f32(net["W1"][:, F, :][:, None, :])
+        Wmem = f32(net["W1"][:, F + 1:, :])
+        b1 = f32(net["b1"][:, None, :])
+        Wout = f32(np.concatenate([net["Wm"], net["W2"][:, :, None]], 2))        # memory + output heads
+        bout = f32(np.concatenate([net["bm"], net["b2"][:, None]], 1)[:, None, :])
+        nm = net["Wm"].shape[2]
+        neut, lev, band = net["neut"][:, None], net["lev"][:, None] / A, net["band"][:, None] / A
+        CH = 256
+        for c0 in range(0, T, CH):
+            Xc = X[c0:c0 + CH].astype(np.float32)
+            n = len(Xc)
+            Z = (Xc.reshape(n * A, F) @ Wf).reshape(n, A, P, -1).transpose(0, 2, 1, 3)   # (n, P, A, H)
+            for k in range(n):
+                t = c0 + k
+                if t in resets:
+                    book = Book(P, A)
+                pos = book.pos
+                h = np.tanh(Z[k] + pos.astype(np.float32)[..., None] * wpos
+                            + np.matmul(book.mem.astype(np.float32), Wmem) + b1)
+                y = np.tanh(np.matmul(h, Wout) + bout)
+                book.mem = y[..., :nm]
+                o = y[..., nm].astype(np.float64)
+                o = o - neut * o.mean(1, keepdims=True)
+                tgt = o * lev
+                gross = np.abs(tgt).sum(1, keepdims=True)
+                tgt = tgt * np.minimum(1.0, max_gross / np.maximum(gross, 1e-12))
+                tgt = np.where(np.abs(tgt - pos) < band, pos, tgt)
+                out[t], _ = apply(book, tgt, R[t], cost, fin, max_dd)
+                expo += np.abs(book.pos).sum(1)
     simulate.last_expo = expo / max(T, 1)   # mean gross exposure per genome
     return out
 

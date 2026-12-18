@@ -1,6 +1,6 @@
 name: heartbeat
 # Backup clock: GitHub's cron can be delayed or skipped, so this job starts the swarm step
-# every ~3 hours, starts a new research batch whenever none is running, then restarts itself.
+# every ~100 minutes, starts a new research batch whenever none is running, then restarts itself.
 # Only one heartbeat can live at a time (a newer one cancels the older one).
 on:
   workflow_dispatch: {}
@@ -31,10 +31,10 @@ jobs:
           done
           echo "research runs active: $N"
           if [ "$N" = "0" ]; then
-            gh api -X POST repos/$REPO/actions/workflows/research.yml/dispatches -f ref=main -f 'inputs[minutes]=150'
+            gh api -X POST repos/$REPO/actions/workflows/research.yml/dispatches -f ref=main -f 'inputs[minutes]=90'
           fi
-      - name: Wait about 3 hours
-        run: sleep 10200
+      - name: Wait about 100 minutes
+        run: sleep 6000
       - name: Restart the heartbeat
         if: success()
         run: gh api -X POST repos/$REPO/actions/workflows/heartbeat.yml/dispatches -f ref=main

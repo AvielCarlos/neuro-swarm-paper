@@ -7,7 +7,7 @@ on:
     inputs:
       minutes:
         description: "Minutes each island evolves"
-        default: "150"
+        default: "90"
 jobs:
   prep:
     # scheduled research only runs while the repo is public (free unlimited minutes)
@@ -39,7 +39,7 @@ jobs:
       - run: pip install -r requirements.txt
       - uses: actions/download-artifact@v4
         with: { name: data, path: data }
-      - run: python run.py islands ${{ matrix.island }} ${{ inputs.minutes || '150' }} 4   # 4 specialists + 1 crossbred island per runner
+      - run: python run.py islands ${{ matrix.island }} ${{ inputs.minutes || '90' }} 4   # 4 specialists + 1 crossbred island per runner
       - uses: actions/upload-artifact@v4
         with: { name: "island-${{ matrix.island }}", path: "out/island_*.npz", retention-days: 14 }
   finalize:
