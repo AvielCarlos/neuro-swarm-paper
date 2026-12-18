@@ -13,7 +13,7 @@ import time
 import numpy as np
 
 from . import evolve, features
-from .brain import Book, apply, decide, decode, metrics, random_genomes, simulate
+from .brain import Book, apply, decide, decode, genome_len, metrics, random_genomes, simulate
 from .features import NAMES
 
 TEST_DAYS = 60
@@ -77,7 +77,7 @@ def regimes(R, blocks):
 
 
 def score_val(G, H, Xv, Rv, vb, cfg):
-    rets = simulate(G, H, Xv, Rv, *_args(cfg), resets=[a for a, _ in vb])
+    rets = simulate(G, H, Xv, Rv, *_args(cfg), resets=[a for a, _ in vb], every=cfg.get("decide_every", 1))
     expo = simulate.last_expo.copy()
     s, _, tot = metrics(rets)
     d = block_dd(rets, vb)
@@ -104,12 +104,54 @@ def initial_population(rng, cfg, hall, species="neural", ledger=None):
     return G, np.full(P, 0.2)
 
 
+MAJORS = ["BTC", "ETH", "SOL", "XRP", "DOGE", "ADA"]
+# Parallel swarms: same data with different seeds/brains, and different data
+# (coin universe, decision timeframe, history length, mirrored training on/off).
+# Every swarm's genomes are then judged on the same common exam and cross-tested on the others' data.
+SWARMS = [
+    dict(name="Core 1h", coins="all", every=1, recent=None, islands=["bull", "bear", "chop", "style"]),
+    dict(name="Core 1h twin", coins="all", every=1, recent=None, islands=["formula", "style", "all", "bear"]),
+    dict(name="Core 1h triplet", coins="all", every=1, recent=None, islands=["style", "formula", "bull", "chop"]),
+    dict(name="Bot styles", coins="all", every=1, recent=None, islands=["style", "style", "style", "formula"]),
+    dict(name="4h swing", coins="all", every=4, recent=None, islands=["bull", "bear", "chop", "style"]),
+    dict(name="4h swing twin", coins="all", every=4, recent=None, islands=["formula", "style", "all", "chop"]),
+    dict(name="Majors 1h", coins="majors", every=1, recent=None, islands=["bull", "bear", "chop", "style"]),
+    dict(name="Majors 4h", coins="majors", every=4, recent=None, islands=["formula", "style", "all", "bull"]),
+    dict(name="Alts 1h", coins="alts", every=1, recent=None, islands=["bull", "bear", "chop", "style"]),
+    dict(name="Alts 4h", coins="alts", every=4, recent=None, islands=["formula", "style", "all", "bear"]),
+    dict(name="Recent year 1h", coins="all", every=1, recent=365, islands=["bull", "bear", "chop", "style"]),
+    dict(name="Recent year 4h", coins="all", every=4, recent=365, islands=["formula", "style", "all", "chop"]),
+    dict(name="Recent majors", coins="majors", every=1, recent=365, islands=["style", "formula", "all", "bear"]),
+    dict(name="Recent alts", coins="alts", every=1, recent=365, islands=["style", "formula", "all", "bull"]),
+    dict(name="No mirror 1h", coins="all", every=1, recent=None, mirror=False, islands=["bull", "bear", "style", "formula"]),
+    dict(name="No mirror 4h", coins="all", every=4, recent=None, mirror=False, islands=["all", "chop", "style", "formula"]),
+]
+
+
+def coin_cols(coins, products):
+    syms = [p.split("-")[0] for p in products]
+    if coins == "majors":
+        return [i for i, s in enumerate(syms) if s in MAJORS]
+    if coins == "alts":
+        return [i for i, s in enumerate(syms) if s not in MAJORS]
+    return list(range(len(syms)))
+
+
 def island(seed, minutes, X, R, cfg, out_path, log=print, ts=None, close=None, vol=None, hall=None,
-           per_regime=2, regime_only=None, force_seed=False, species="neural", ledger=None):
+           per_regime=2, regime_only=None, force_seed=False, species="neural", ledger=None, lens=None):
     rng = np.random.default_rng(int(time.time()) % 100000 * 10 + seed)
+    lens = lens or SWARMS[0]
+    cols = coin_cols(lens["coins"], cfg["products"])
+    X, R = X[:, cols], R[:, cols]
+    close = close[:, cols] if close is not None else None
+    vol = vol[:, cols] if vol is not None else None
+    cfg = dict(cfg, decide_every=lens["every"],
+               evolution=dict(cfg["evolution"], mirror_training=lens.get("mirror", True) and cfg["evolution"].get("mirror_training")))
     ev = cfg["evolution"]
     H = ev["hidden"]
     tr, va, te = split(len(X), cfg)
+    if lens.get("recent"):
+        tr = [b for b in tr if b[0] >= te.start - lens["recent"] * 24] or tr[-4:]
     Xp, Rp, tr_aug = augmented(X[:te.start], R[:te.start], tr, ts, close, vol, cfg)
     labels = regimes(Rp, tr_aug)
     by = {r: [b for b, l in zip(tr_aug, labels) if l == r] for r in ("bull", "bear", "chop")}
@@ -146,7 +188,8 @@ def island(seed, minutes, X, R, cfg, out_path, log=print, ts=None, close=None, v
                 continue
             hall_G.append(G[i].copy())
             hall_s.append(float(vs[k]))
-            hall_meta.append(dict(island=seed, gen=gens, seeded=seeded, kind=("formula" if species == "formula" else regime_only or ("crossbred" if force_seed else "all"))))
+            hall_meta.append(dict(island=seed, gen=gens, seeded=seeded, swarm=lens["name"],
+                                  kind=(species if species in ("formula", "style") else regime_only or ("crossbred" if force_seed else "all"))))
         if len(hall_G) > 60:
             keep = np.argsort(-np.array(hall_s))[:40]
             hall_G = [hall_G[i] for i in keep]
@@ -159,7 +202,7 @@ def island(seed, minutes, X, R, cfg, out_path, log=print, ts=None, close=None, v
     hall_G = [hall_G[i] for i in keep]
     hall_meta = [hall_meta[i] for i in keep]
     np.savez_compressed(out_path, G=np.array(hall_G), pop=G, sig=sig, island=seed,
-                        meta=json.dumps(hall_meta), curve=json.dumps(curve))
+                        meta=json.dumps(hall_meta), curve=json.dumps(curve), swarm=lens["name"])
     log(f"island {seed} done: {gens} generations, {regime_only or 'all'} markets, "
         f"{'seeded' if seeded else 'fresh start'}")
 
@@ -208,46 +251,117 @@ def _dedupe(G, meta):
     return G[uniq], [meta[k] for k in uniq]
 
 
-def finalize(files, X, R, ts, cfg, products, prior_hall=None, prior_formulas=None):
-    from . import formula
+def cross_test(Gs, top, X, R, te, H, cfg, products):
+    """Each swarm's top 3 genomes traded on every swarm's kind of data over the unseen test window."""
+    ctx = [("All coins 1h", "all", 1), ("All coins 4h", "all", 4), ("Majors 1h", "majors", 1), ("Alts 1h", "alts", 1)]
+    rows = []
+    for sw in SWARMS:
+        ms = [m for m in top if m.get("swarm") == sw["name"]][:3]
+        if not ms:
+            continue
+        vals = []
+        for _, coins, every in ctx:
+            c = coin_cols(coins, products)
+            r = [metrics(simulate(Gs[m["species"]][[m["idx"]]], H, X[te][:, c], R[te][:, c], *_args(cfg), every=every)[:, 0])[2]
+                 for m in ms]
+            vals.append(float(np.mean(r)))
+        rows.append(dict(swarm=sw["name"], native=f"{sw['coins']} {sw['every']}h" + (" recent" if sw.get("recent") else ""),
+                         vals=vals, n=len(ms), best_val=float(ms[0]["val_score"])))
+    return dict(cols=[c[0] for c in ctx], rows=rows)
+
+
+def finalize(files, X, R, ts, cfg, products, prior_hall=None, prior_formulas=None, prior_styles=None):
+    from . import formula, styles
     H = cfg["evolution"]["hidden"]
     tr, va, te = split(len(X), cfg)
-    groups = {"neural": ([], []), "formula": ([], [])}
-    pops, curves, kinds = [], {}, {}
+    sp_of = lambda g: "formula" if g.shape[1] == formula.LEN else "style" if g.shape[1] == styles.LEN else "neural"
+    groups = {"neural": ([], []), "formula": ([], []), "style": ([], [])}
+    pops, curves, kinds, swarms = [], {}, {}, {}
     for f in files:
         z = np.load(f, allow_pickle=False)
-        sp = "formula" if z["G"].ndim == 2 and z["G"].shape[1] == formula.LEN else "neural"
-        if len(z["G"]):
-            groups[sp][0].append(z["G"])
-            groups[sp][1].extend(json.loads(str(z["meta"])))
-        if sp == "neural":
-            pops.append(z["pop"])
-        curves[int(z["island"])] = json.loads(str(z["curve"]))
+        if z["G"].ndim != 2:
+            continue
+        from .brain import migrate
+        Gz = migrate(z["G"], H) if len(z["G"]) else z["G"]      # islands that ran on the previous layout
+        if Gz is None:
+            continue
+        sp = sp_of(Gz)
         mm = json.loads(str(z["meta"]))
-        kinds[int(z["island"])] = mm[0].get("kind", sp) if mm else sp
-    for sp, prior in (("neural", prior_hall), ("formula", prior_formulas)):
+        if len(Gz) and Gz.shape[1] in (formula.LEN, styles.LEN, genome_len(H)):
+            groups[sp][0].append(Gz)
+            groups[sp][1].extend(mm)
+        pz = migrate(z["pop"], H)
+        if sp == "neural" and pz is not None and pz.shape[1] == genome_len(H):
+            pops.append(pz)
+        k = int(z["island"])
+        curves[k] = json.loads(str(z["curve"]))
+        kinds[k] = mm[0].get("kind", sp) if mm else sp
+        swarms[k] = str(z["swarm"]) if "swarm" in z.files else (mm[0].get("swarm", "Core 1h") if mm else "Core 1h")
+    for sp, prior in (("neural", prior_hall), ("formula", prior_formulas), ("style", prior_styles)):
         if prior is not None and len(prior):
             groups[sp][0].append(prior)
-            groups[sp][1].extend(dict(island=-1, gen=0, seeded=True, kind="past best") for _ in range(len(prior)))
-    G, meta = _dedupe(np.vstack(groups["neural"][0]), groups["neural"][1])
-    by_val = _score_group(G, meta, X, R, va, te, H, cfg)
+            groups[sp][1].extend(dict(island=-1, gen=0, seeded=True, kind="past best", swarm="Past best")
+                                 for _ in range(len(prior)))
     gate = cfg["deploy_gate"]
     ok = lambda m: (m["val_sharpe"] >= gate["min_val_sharpe"] and m["val_dd"] <= gate["max_val_drawdown"]
                     and m["hist_expo"] >= evolve.MIN_EXPOSURE and m["val_frac_pos"] >= 0.6)
-    passed = [m for m in by_val if ok(m)]
-    team = (passed or by_val)[:5]
-    cons = consensus_returns(G[[m["idx"] for m in team]], H, X[te], R[te], cfg)
+    Gs, ranked, teams = {}, {}, {}
+    for sp, (gl, ml) in groups.items():
+        if not gl:
+            continue
+        Gx, mx = _dedupe(np.vstack(gl), ml)
+        for m in mx:
+            m["species"] = sp
+        Gs[sp] = Gx
+        ranked[sp] = _score_group(Gx, mx, X, R, va, te, H, cfg)
+        teams[sp] = ([m for m in ranked[sp] if ok(m)] or ranked[sp])[:5]
+    G, meta = Gs["neural"], [m for m in ranked["neural"]]
+    by_val = ranked["neural"]
+    everyone = sorted([m for v in ranked.values() for m in v], key=lambda m: -m["val_score"])
+    passed = [m for m in everyone if ok(m)]
+    team = (passed or everyone)[:5]
+    cons = _mixed_consensus(Gs, team, H, X[te], R[te], cfg)
     bench = {f"Buy & hold, all {R.shape[1]} equal weight": R[te].mean(1), "Buy & hold, BTC": R[te][:, 0]}
     gates = decode(G[[m["idx"] for m in by_val[:10]]], H)["gate"].mean(0)
     sig_rank = sorted(zip(NAMES, gates.tolist()), key=lambda x: -x[1])
-    out = dict(G=G, meta=meta, by_val=by_val, passed=passed, team=team, cons=cons, bench=bench,
-               sig_rank=sig_rank, pops=pops, curves=curves, kinds=kinds, windows=(tr, va, te), ts=ts,
-               val_bench=metrics(concat(R[:te.start].mean(1), va)))
-    if groups["formula"][0]:
-        GF, mf = _dedupe(np.vstack(groups["formula"][0]), groups["formula"][1])
-        fby = _score_group(GF, mf, X, R, va, te, H, cfg)
-        fteam = ([m for m in fby if ok(m)] or fby)[:5]
+    out = dict(G=G, Gs=Gs, meta=meta, by_val=by_val, everyone=everyone, passed=passed, team=team, cons=cons,
+               bench=bench, sig_rank=sig_rank, pops=pops, curves=curves, kinds=kinds, swarms=swarms,
+               windows=(tr, va, te), ts=ts, val_bench=metrics(concat(R[:te.start].mean(1), va)),
+               species_cons={sp: _mixed_consensus(Gs, t, H, X[te], R[te], cfg) for sp, t in teams.items()},
+               cross=cross_test(Gs, everyone, X, R, te, H, cfg, products))
+    if "formula" in Gs:
+        fby = ranked["formula"]
         for m in fby:
-            m["rule"] = formula.describe(GF[m["idx"]], NAMES)
-        out.update(GF=GF, f_by_val=fby, f_cons=consensus_returns(GF[[m["idx"] for m in fteam]], H, X[te], R[te], cfg))
+            m["rule"] = formula.describe(Gs["formula"][m["idx"]], NAMES)
+        out.update(GF=Gs["formula"], f_by_val=fby, f_cons=out["species_cons"]["formula"])
+    if "style" in Gs:
+        sby = ranked["style"]
+        for m in sby:
+            m["rule"] = styles.describe(Gs["style"][m["idx"]])
+        out.update(GS=Gs["style"], s_by_val=sby, s_cons=out["species_cons"]["style"])
     return out
+
+
+def _mixed_consensus(Gs, team, H, X, R, cfg):
+    """Consensus of a team that may mix species: average the members' target weights each bar."""
+    lim = cfg["limits"]
+    from .brain import risk_arrays
+    SIG, R24 = risk_arrays(R)
+    A = R.shape[1]
+    parts = []
+    for sp in {m["species"] for m in team}:
+        idx = [m["idx"] for m in team if m["species"] == sp]
+        parts.append((decode(Gs[sp][idx], H), Book(len(idx), A)))
+    cb = Book(1, A)
+    out = []
+    for t in range(len(X)):
+        tg = []
+        for net, b in parts:
+            tgt = decide(net, X[t], b.pos, lim["max_gross_leverage"], b.mem, (1 - b.eq / b.peak, SIG[t], R24[t]))
+            apply(b, tgt, R[t], cfg["cost_per_side"], cfg["financing_per_hour"], lim["agent_max_drawdown"])
+            tg.append(tgt[b.alive])
+        tg = np.vstack(tg)
+        r, _ = apply(cb, tg.mean(0, keepdims=True) if len(tg) else np.zeros((1, A)), R[t],
+                     cfg["cost_per_side"], cfg["financing_per_hour"], 1.01)
+        out.append(r[0])
+    return np.array(out)

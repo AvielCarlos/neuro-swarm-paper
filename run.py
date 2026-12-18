@@ -47,9 +47,12 @@ def market(cfg, p, synthetic, upto=None, fetch=True):
         if fetch:
             log("new candles:", data.update(p["data"], cfg["products"], cfg["backfill_days"]))
             log("context data:", ext.update(p["data"], int(time.time()) // 86400 - cfg["backfill_days"] - 70))
+            from swarm import edges
+            log("funding data:", edges.update_funding(p["data"], cfg["products"],
+                                                      int(time.time()) - (cfg["backfill_days"] + 10) * 86400))
         ts, close, vol = data.aligned(p["data"], cfg["products"])
         ddir = p["data"]
-    X = features.build(ts, close, vol, ddir)
+    X = features.build(ts, close, vol, ddir, cfg["products"])
     R = features.next_returns(close)
     return ts, close, X, R
 
@@ -65,8 +68,25 @@ def load_state(p):
     if os.path.exists(f):
         with open(f) as fh:
             st = json.load(fh)
-        if st.get("signature") == signature(load_cfg()):
+        cfg = load_cfg()
+        if st.get("signature") == signature(cfg):
             return st
+        old = st.get("signature") or {}
+        if old.get("products") == cfg["products"] and old.get("hidden") == cfg["evolution"]["hidden"]:
+            from swarm.brain import migrate
+            ok = True
+            for a in st["agents"]:
+                g = migrate(np.array([a["genome"]]), cfg["evolution"]["hidden"], old_F=old.get("features", 60))
+                if g is None:
+                    ok = False
+                    break
+                a["genome"] = [round(float(x), 5) for x in g[0]]
+            if ok:
+                st["signature"] = signature(cfg)
+                st["generations"] = 0           # live population is re-seeded from the migrated hall
+                st.setdefault("events", []).append([st.get("last_ts", 0), "Genome layout upgraded (new signals and risk genes); live agents carried over unchanged"])
+                log("state migrated to the new genome layout")
+                return st
         log("state was built for a different market/feature set: starting fresh")
     return {"signature": signature(load_cfg()), "last_ts": 0, "last_evolve_ts": 0, "generations": 0, "start_ts": None,
             "agents": [], "consensus": None, "events": [], "evolutions": [], "next_id": 1}
@@ -173,8 +193,10 @@ def cmd_step(synthetic=False, upto=None):
         seed = os.path.join(p["state"], "seed.npz")
         if os.path.exists(seed) and state.get("seeded"):
             z = np.load(seed)
-            if z["G"].shape[1] == signature(cfg)["genome"]:
-                G, sig = z["G"], z["sig"]
+            from swarm.brain import migrate
+            g = migrate(z["G"], cfg["evolution"]["hidden"])
+            if g is not None and g.shape[1] == signature(cfg)["genome"]:
+                G, sig = g, z["sig"]
     halted = os.path.exists(p["kill"])  # the file is the single source of truth
     if not halted and state.get("auto_kill"):
         # a person deleted KILL_SWITCH after an automatic trip: resume with fresh peaks
@@ -213,15 +235,26 @@ def cmd_prep():
 
 
 def load_formulas(p):
+    from swarm.brain import migrate
+    from swarm import formula
     f = os.path.join(p["state"], "formulas.npz")
+    if not os.path.exists(f):
+        return None
+    G = migrate(np.load(f)["G"], load_cfg()["evolution"]["hidden"])
+    return G if G is not None and len(G) and G.shape[1] == formula.LEN else None
+
+
+def load_styles(p):
+    f = os.path.join(p["state"], "styles.npz")
     return np.load(f)["G"] if os.path.exists(f) else None
 
 
 def load_hall(p, cfg):
+    from swarm.brain import migrate
     f = os.path.join(p["state"], "hall.npz")
     if os.path.exists(f):
-        G = np.load(f)["G"]
-        if len(G) and G.shape[1] == signature(cfg)["genome"]:
+        G = migrate(np.load(f)["G"], cfg["evolution"]["hidden"])
+        if G is not None and len(G) and G.shape[1] == signature(cfg)["genome"]:
             return G
     return None
 
@@ -242,16 +275,20 @@ def cmd_replay_stitch():
 
 
 def cmd_islands(k, minutes, procs):
-    """One runner, 4 cores: four specialist islands in parallel (bull-only, bear-only,
-    sideways-only, all markets), then a crossbreeding island seeded with all four halls of
-    fame that evolves on every regime, so only cross-regime survivors come out on top."""
+    """One runner = one swarm (research.SWARMS[k]): its own view of the data (coin universe,
+    timeframe, history length) and mix of species. Four islands run in parallel, then a
+    crossbreeding island seeded from their neural halls plus the all-time hall, which holds
+    survivors from every swarm of earlier batches, so swarms cross-pollinate."""
     import subprocess
+    cfg = load_cfg()
+    p = paths(False)
+    sw = research.SWARMS[k % len(research.SWARMS)]
     spec_min = minutes * 0.75
     ids = [k * (procs + 1) + j for j in range(procs)]
     kids = [subprocess.Popen([sys.executable, os.path.abspath(__file__), "island", str(i), str(spec_min),
-                              ["bull", "bear", "chop", "formula"][j % 4]]) for j, i in enumerate(ids)]
+                              sw["islands"][j % len(sw["islands"])], str(k)]) for j, i in enumerate(ids)]
     codes = [c.wait() for c in kids]
-    log("specialists done:", codes)
+    log(f"swarm {sw['name']}: islands done:", codes)
     halls = []
     for i in ids:
         f = os.path.join(ROOT, "out", f"island_{i}.npz")
@@ -259,28 +296,31 @@ def cmd_islands(k, minutes, procs):
             g = np.load(f)["G"]
             if g.ndim == 2 and len(g) and g.shape[1] == signature(cfg)["genome"]:
                 halls.append(g[:16])
+    past = load_hall(p, cfg)
+    if past is not None:
+        halls.append(past[:16])
     if not halls:
-        sys.exit(1)
-    cfg = load_cfg()
-    p = paths(False)
+        sys.exit(0)
     ts, close, X, R = market(cfg, p, False, fetch=False)
     _, _, vol = data.aligned(p["data"], cfg["products"])
-    research.island(k * (procs + 1) + procs, minutes - spec_min, X, R, cfg,
-                    os.path.join(ROOT, "out", f"island_{k * (procs + 1) + procs}.npz"), log,
-                    ts=ts, close=close, vol=vol, hall=np.vstack(halls), force_seed=True)
+    i = k * (procs + 1) + procs
+    research.island(i, minutes - spec_min, X, R, cfg, os.path.join(ROOT, "out", f"island_{i}.npz"), log,
+                    ts=ts, close=close, vol=vol, hall=np.vstack(halls), force_seed=True, lens=sw)
 
 
-def cmd_island(k, minutes, kind="all"):
+def cmd_island(k, minutes, kind="all", swarm=0):
     cfg = load_cfg()
     p = paths(False)
     ts, close, X, R = market(cfg, p, False, fetch=False)
     os.makedirs(os.path.join(ROOT, "out"), exist_ok=True)
     _, _, vol = data.aligned(p["data"], cfg["products"])
+    hall = load_formulas(p) if kind == "formula" else load_styles(p) if kind == "style" else load_hall(p, cfg)
     research.island(k, minutes, X, R, cfg, os.path.join(ROOT, "out", f"island_{k}.npz"), log,
-                    ts=ts, close=close, vol=vol, hall=load_hall(p, cfg) if kind != "formula" else load_formulas(p),
-                    regime_only=None if kind in ("all", "formula") else kind,
-                    species="formula" if kind == "formula" else "neural",
-                    ledger=ledger.vector(ledger.load(os.path.join(p["state"], "ledger.json")), features.NAMES))
+                    ts=ts, close=close, vol=vol, hall=hall,
+                    regime_only=None if kind in ("all", "formula", "style") else kind,
+                    species=kind if kind in ("formula", "style") else "neural",
+                    ledger=ledger.vector(ledger.load(os.path.join(p["state"], "ledger.json")), features.NAMES),
+                    lens=research.SWARMS[int(swarm) % len(research.SWARMS)])
 
 
 def cmd_finalize():
@@ -291,7 +331,7 @@ def cmd_finalize():
     files = sorted(glob.glob(os.path.join(ROOT, "out", "**", "island_*.npz"), recursive=True))
     log("islands:", files)
     res = research.finalize(files, X, R, ts, cfg, cfg["products"], prior_hall=load_hall(p, cfg),
-                            prior_formulas=load_formulas(p))
+                            prior_formulas=load_formulas(p), prior_styles=load_styles(p))
     lpath = os.path.join(p["state"], "ledger.json")
     from swarm import formula
     from swarm.brain import decode
@@ -301,6 +341,9 @@ def cmd_finalize():
     if "GF" in res:
         np.savez_compressed(os.path.join(p["state"], "formulas.npz"),
                             G=res["GF"][[m["idx"] for m in res["f_by_val"][:40]]])
+    if "GS" in res:
+        np.savez_compressed(os.path.join(p["state"], "styles.npz"),
+                            G=res["GS"][[m["idx"] for m in res["s_by_val"][:40]]])
     report.leaderboard(p, res, cfg)
     # persistent all-time hall of fame (re-scored every run on the current validation blocks)
     hall = res["G"][[m["idx"] for m in res["by_val"][:60]]]
@@ -338,9 +381,11 @@ def cmd_finalize():
         aid = f"A{state['next_id']:03d}"
         state["next_id"] += 1
         val = {"fit": round(m["train_fit"], 3), "vs": round(m["val_sharpe"], 3), "vd": round(m["val_dd"], 3),
-               "vt": round(m["val_ret"], 3), "test_sharpe": round(m["test_sharpe"], 3), "island": m["island"]}
-        state["agents"].append(live.new_agent(aid, res["G"][m["idx"]], now, X[bi], cfg, val))
-        state["events"].append([now, f"{aid} deployed from research island {m['island']} (val Sharpe {m['val_sharpe']:.2f}, test Sharpe {m['test_sharpe']:.2f})"])
+               "vt": round(m["val_ret"], 3), "test_sharpe": round(m["test_sharpe"], 3), "island": m["island"],
+               "species": m["species"], "swarm": m.get("swarm"), "kind": m.get("kind")}
+        state["agents"].append(live.new_agent(aid, res["Gs"][m["species"]][m["idx"]], now, X[bi], cfg, val))
+        state["events"].append([now, f"{aid} deployed: {m['species']} genome from swarm {m.get('swarm', '?')}, island {m['island']} "
+                                     f"(val Sharpe {m['val_sharpe']:.2f}, test Sharpe {m['test_sharpe']:.2f})"])
     if picks and state["consensus"] is None:
         state["start_ts"] = now
         state["consensus"] = {"id": "SWARM", "status": "live", "eq": eq0, "peak": eq0,
@@ -367,7 +412,7 @@ if __name__ == "__main__":
     elif args and args[0] == "islands":
         cmd_islands(int(args[1]), float(args[2]), int(args[3]))
     elif args and args[0] == "island":
-        cmd_island(int(args[1]), float(args[2]), args[3] if len(args) > 3 else "all")
+        cmd_island(int(args[1]), float(args[2]), args[3] if len(args) > 3 else "all", args[4] if len(args) > 4 else 0)
     elif args and args[0] == "finalize":
         cmd_finalize()
     else:

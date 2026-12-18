@@ -228,6 +228,25 @@ def leaderboard(p, res, cfg):
         for k, m in enumerate(fb[:10]):
             md.append(f"| {k+1} | {m['rule']} | {m['val_sharpe']:.2f} | {m['val_frac_pos']:.0%} | "
                       f"{m['test_ret']:+.1%} | {m['test_sharpe']:.2f} |")
+    if "s_by_val" in res:
+        sb = res["s_by_val"]
+        s_, d_, t_ = metrics(res["s_cons"])
+        md += ["", "## Bot styles (classic strategies mixed and tuned by evolution)", "",
+               f"Top-5 style team on the test window: {t_:+.1%} return, Sharpe {s_:.2f}, max drawdown {d_:.1%}.", "",
+               "| Rank | Style mix | Swarm | Val Sharpe | Val months won | Test return | Test Sharpe |",
+               "|---:|---|---|---:|---:|---:|---:|"]
+        for k, m in enumerate(sb[:10]):
+            md.append(f"| {k+1} | {m['rule']} | {m.get('swarm', '')} | {m['val_sharpe']:.2f} | {m['val_frac_pos']:.0%} | "
+                      f"{m['test_ret']:+.1%} | {m['test_sharpe']:.2f} |")
+    cr = res.get("cross")
+    if cr and cr["rows"]:
+        md += ["", "## Swarms cross-tested on each other's data (test window, average of each swarm's top 3)", "",
+               "| Swarm (trained on) | " + " | ".join(cr["cols"]) + " |", "|---|" + "---:|" * len(cr["cols"])]
+        for r in cr["rows"]:
+            md.append(f"| {r['swarm']} ({r['native']}) | " + " | ".join(f"{v:+.1%}" for v in r["vals"]) + " |")
+    if res.get("species_cons"):
+        md += ["", "Species teams on the test window: " + "; ".join(
+            f"{sp} {metrics(r)[2]:+.1%}" for sp, r in res["species_cons"].items()) + "."]
     led = res.get("ledger")
     if led and led.get("pairs"):
         pr = sorted(led["pairs"].items(), key=lambda x: -x[1])
@@ -271,12 +290,18 @@ def _research_feed(p, res, ts_, names, moon, day, te):
     feed = {
         "updated": int(time.time()),
         "test_window": [day(te.start), day(te.stop)],
-        "islands": [{"id": k, "kind": kinds.get(k, "?"),
+        "islands": [{"id": k, "kind": kinds.get(k, "?"), "swarm": res.get("swarms", {}).get(k),
                      "curve": [[int(g), r3(b), r3(m), r3(v)] for g, b, m, v in _thin(c)]}
                     for k, c in sorted(res["curves"].items()) if c],
         "top": [{k: (r3(v) if isinstance(v, float) else v) for k, v in m.items()
-                 if k in ("island", "kind", "gen", "val_sharpe", "val_dd", "test_ret", "test_sharpe", "test_dd",
-                          "val_frac_pos", "beta", "expo")} for m in res["by_val"][:10]],
+                 if k in ("island", "kind", "swarm", "species", "gen", "val_sharpe", "val_dd", "test_ret", "test_sharpe", "test_dd",
+                          "val_frac_pos", "beta", "expo")} for m in res.get("everyone", res["by_val"])[:10]],
+        "styles": [{"rule": m["rule"], "swarm": m.get("swarm"), "val_sharpe": r3(m["val_sharpe"]),
+                    "test_ret": r3(m["test_ret"]), "test_sharpe": r3(m["test_sharpe"])}
+                   for m in res.get("s_by_val", [])[:8]],
+        "cross": {"cols": res["cross"]["cols"], "rows": [dict(r, vals=[r3(v) for v in r["vals"]], best_val=r3(r["best_val"]))
+                                                          for r in res["cross"]["rows"]]} if res.get("cross") else None,
+        "species_test": {sp: r3(metrics(r)[2]) for sp, r in res.get("species_cons", {}).items()},
         "formulas": [{"rule": m["rule"], "val_sharpe": r3(m["val_sharpe"]), "val_frac_pos": r3(m["val_frac_pos"]),
                       "test_ret": r3(m["test_ret"]), "test_sharpe": r3(m["test_sharpe"])}
                      for m in res.get("f_by_val", [])[:8]],

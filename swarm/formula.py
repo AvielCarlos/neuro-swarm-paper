@@ -11,7 +11,8 @@ import numpy as np
 
 K = 4
 OPS = ["{a}", "{a} × {b}", "({a} - {b})", "max({a}, {b})", "min({a}, {b})", "{a} when {b} > 0"]
-LEN = K * 4 + 4          # per term: a, b, op, weight; then bias, leverage, dead-band, neutrality
+NB = 7
+LEN = K * 4 + 1 + NB     # per term: a, b, op, weight; then bias and the shared behaviour/risk genes
 
 
 def _idx(g, n):
@@ -19,14 +20,12 @@ def _idx(g, n):
 
 
 def decode(G, F):
+    from .brain import behaviour
     P = G.shape[0]
     T = G[:, :K * 4].reshape(P, K, 4)
     i = K * 4
     return dict(kind="formula", ia=_idx(T[..., 0], F), ib=_idx(T[..., 1], F), op=_idx(T[..., 2], len(OPS)),
-                w=T[..., 3], bias=G[:, i],
-                lev=0.25 + 1.75 / (1 + np.exp(-G[:, i + 1])),
-                band=0.02 + 0.30 / (1 + np.exp(-G[:, i + 2])),
-                neut=1 / (1 + np.exp(-2 * G[:, i + 3])))
+                w=T[..., 3], bias=G[:, i], **behaviour(G[:, i + 1:i + 1 + NB]))
 
 
 def raw_output(net, X_t):
@@ -53,7 +52,8 @@ def random(rng, P, F, ledger=None):
         G[:, k * 4] = (a + 0.5) / 10
         G[:, k * 4 + 1] = (b + 0.5) / 10
         G[:, k * 4 + 2] = (rng.integers(0, len(OPS), P) + 0.5) / 10
-    G[:, K * 4 + 1] = rng.normal(1.0, 0.5, P)
+    from .brain import random_behaviour
+    G[:, K * 4 + 1:] = random_behaviour(rng, P)
     return G
 
 

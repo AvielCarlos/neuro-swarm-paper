@@ -6,7 +6,7 @@ financing charge on borrowed or short notional.
 """
 import numpy as np
 
-from .brain import Book, apply, decide, decode
+from .brain import Book, apply, decide, decode, risk_inputs
 
 
 def _book_from(states, A):
@@ -45,8 +45,10 @@ def step(state, cfg, ts, X, R, halted, log):
         if len(new_idx):
             state["last_ts"] = int(ts[-1])
         return 0
-    G = np.array([a["genome"] for a in live])
-    net = decode(G, H)
+    groups = {}                               # species have different genome lengths: decide per species
+    for i, a in enumerate(live):
+        groups.setdefault(len(a["genome"]), []).append(i)
+    nets = {L: (np.array(ix), decode(np.array([live[i]["genome"] for i in ix]), H)) for L, ix in groups.items()}
     book = _book_from(live, A)
     cbook = _book_from([cons], A)
     pend = np.array([a["target"] for a in live])
@@ -79,12 +81,19 @@ def step(state, cfg, ts, X, R, halted, log):
             pend = np.zeros_like(pend)
             cpend = np.zeros_like(cpend)
         else:
-            pend = decide(net, X[t], book.pos, lim["max_gross_leverage"], book.mem)
+            sig, r24 = risk_inputs(R, t)
+            pend = np.zeros_like(book.pos)
+            for ix, net in nets.values():
+                mem = book.mem[ix]
+                pend[ix] = decide(net, X[t], book.pos[ix], lim["max_gross_leverage"], mem,
+                                  (1 - book.eq[ix] / book.peak[ix], sig, r24))
+                book.mem[ix] = mem
             pend[~book.alive] = 0
             alive_t = pend[book.alive]
             cpend = alive_t.mean(0, keepdims=True) if len(alive_t) else np.zeros((1, A))
     for i, a in enumerate(live):
         a["target"] = pend[i].round(6).tolist()
+        a["mem"] = book.mem[i].round(5).ravel().tolist()
     cons["target"] = cpend[0].round(6).tolist()
     state["last_ts"] = int(ts[-1])
     return len(new_idx)

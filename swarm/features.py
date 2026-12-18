@@ -1,14 +1,14 @@
 """Causal features: the value at bar t uses only data available at bar t."""
 import numpy as np
 
-from . import ext, mathx, ta
+from . import edges, ext, mathx, ta
 
 WARMUP = 340  # bars needed before features are valid
 BASE_NAMES = ["Return 1h", "Return 4h", "Return 12h", "Return 1d", "Return 3d", "Return 7d",
               "Volatility regime", "Distance from 1d mean", "Distance from 7d mean", "RSI",
               "Volume surprise", "BTC 1d move", "Hour sin", "Hour cos",
               "Relative strength 1d", "Relative strength 7d"]
-NAMES = BASE_NAMES + ta.NAMES + mathx.NAMES + ext.NAMES
+NAMES = BASE_NAMES + ta.NAMES + mathx.NAMES + ext.NAMES + edges.NAMES
 N_FEATURES = len(NAMES)
 
 
@@ -25,7 +25,7 @@ def _roll_std(x, w):
     return np.sqrt(np.maximum(m2 - m * m, 1e-12))
 
 
-def build(ts, close, vol, data_dir=None):
+def build(ts, close, vol, data_dir=None, products=None):
     """Returns X (T, A, F) float32. Rows before WARMUP are zeros."""
     T, A = close.shape
     lc = np.log(close)
@@ -70,7 +70,8 @@ def build(ts, close, vol, data_dir=None):
         E = np.zeros((T, len(ext.NAMES)))
     E = np.repeat(E[:, None, :], A, 1)
     M = mathx.build(ts, lc, r1, v24)
-    X = np.concatenate([X, T_, M, E], -1)
+    D = edges.build(ts, lc, r1, v24, vol, data_dir, products)
+    X = np.concatenate([X, T_, M, E, D], -1)
     X = np.nan_to_num(np.clip(X, -4, 4))
     X[:WARMUP] = 0
     assert X.shape[-1] == N_FEATURES
@@ -95,4 +96,8 @@ def mirror(ts, close, vol, X_real):
     for j, name in enumerate(ext.NAMES):
         col = k0 + j
         Xm[..., col] = X_real[..., col] if name.startswith("Wikipedia") else -X_real[..., col]
+    k1 = k0 + len(ext.NAMES)
+    for j, name in enumerate(edges.NAMES):
+        if name in edges.FUNDING:      # crowded longs become crowded shorts in the upside-down market
+            Xm[..., k1 + j] = -X_real[..., k1 + j]
     return Xm, next_returns(cm)

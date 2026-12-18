@@ -55,7 +55,7 @@ def fitness(G, H, X, R, cfg, blocks=None):
     lim = cfg["limits"]
     resets = [a for a, _ in blocks] + [b for _, b in blocks] if blocks else ()
     rets = simulate(G, H, X, R, cfg["cost_per_side"], cfg["financing_per_hour"],
-                    lim["max_gross_leverage"], lim["agent_max_drawdown"], resets)
+                    lim["max_gross_leverage"], lim["agent_max_drawdown"], resets, cfg.get("decide_every", 1))
     if blocks:
         fit = block_scores(rets, blocks)
         mask = np.zeros(len(rets), bool)
@@ -115,8 +115,8 @@ def next_generation(rng, G, sig, fit, ev, ledger=None):
         kids[i], ks[i] = child, s
     newG.append(kids)
     newS.append(ks)
-    from .formula import LEN
-    species = "formula" if L == LEN else "neural"
+    from . import formula, styles
+    species = "formula" if L == formula.LEN else "style" if L == styles.LEN else "neural"
     newG.append(random_genomes(rng, ev["immigrants"], ev["hidden"], species=species, ledger=ledger))
     newS.append(np.full(ev["immigrants"], 0.2))
     return np.vstack(newG), np.concatenate(newS)

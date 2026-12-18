@@ -30,7 +30,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        island: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]   # 16 runners x 5 islands = 80 islands
+        island: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]   # 16 parallel swarms (research.SWARMS) x 5 islands = 80 islands
     steps:
       - uses: actions/checkout@v4
         with: { ref: main }
@@ -41,9 +41,10 @@ jobs:
         with: { name: data, path: data }
       - run: python run.py islands ${{ matrix.island }} ${{ inputs.minutes || '90' }} 4   # 4 specialists + 1 crossbred island per runner
       - uses: actions/upload-artifact@v4
-        with: { name: "island-${{ matrix.island }}", path: "out/island_*.npz", retention-days: 14 }
+        if: always()
+        with: { name: "island-${{ matrix.island }}", path: "out/island_*.npz", retention-days: 14, if-no-files-found: ignore }
   finalize:
-    needs: island
+    needs: [prep, island]
     if: always() && needs.prep.result == 'success'
     runs-on: ubuntu-latest
     timeout-minutes: 30
