@@ -139,6 +139,9 @@ def write(p, state, cfg, ts, close, halted):
            "## Recent events", ""]
     for t, msg in state.get("events", [])[-12:][::-1]:
         md.append(f"- {_d(t)} UTC: {msg}")
+    if os.path.exists(os.path.join(p["docs"], "replay.md")):
+        md += ["", "Past-year walk-forward replay (12 months, no look-ahead): [docs/replay.md](docs/replay.md)",
+               "", "![replay](docs/replay.svg)"]
     if os.path.exists(os.path.join(p["docs"], "leaderboard.md")):
         md += ["", "Overnight research results and top performers: [docs/leaderboard.md](docs/leaderboard.md)"]
     base = os.path.dirname(p["docs"])

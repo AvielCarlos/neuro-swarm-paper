@@ -23,7 +23,7 @@ def split(T, cfg):
     """Returns (train_blocks, val_blocks, test_slice). Blocks index into X[:test.start]."""
     from .features import WARMUP
     end = T - 1
-    te0 = end - TEST_DAYS * 24
+    te0 = end - cfg.get("test_days", TEST_DAYS) * 24
     start = max(WARMUP, te0 - (cfg["evolution"]["train_days"] + cfg["evolution"]["validation_days"]) * 24)
     tr, va = evolve.interleaved_blocks(te0, start, cfg["evolution"]["fold_days"] * 24)
     return tr, va, slice(te0, end)

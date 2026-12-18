@@ -13,7 +13,7 @@ import time
 
 import numpy as np
 
-from swarm import data, evolve, ext, features, live, report, research
+from swarm import data, evolve, ext, features, live, replay, report, research
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
 
@@ -214,6 +214,21 @@ def load_hall(p, cfg):
     return None
 
 
+def cmd_replay_fold(m, minutes):
+    cfg = load_cfg()
+    p = paths(False)
+    ts, close, X, R = market(cfg, p, False, fetch=False)
+    _, _, vol = data.aligned(p["data"], cfg["products"])
+    replay.run_fold(m, minutes, X, R, ts, close, vol, cfg, os.path.join(ROOT, "out"), log)
+
+
+def cmd_replay_stitch():
+    cfg = load_cfg()
+    p = paths(False)
+    ts, close, X, R = market(cfg, p, False, fetch=False)
+    replay.stitch(os.path.join(ROOT, "out"), X, R, ts, cfg, p["docs"], log)
+
+
 def cmd_islands(k, minutes, procs):
     """One runner, 4 cores: four specialist islands in parallel (bull-only, bear-only,
     sideways-only, all markets), then a crossbreeding island seeded with all four halls of
@@ -319,6 +334,10 @@ if __name__ == "__main__":
     syn = "--synthetic" in args
     if args and args[0] == "prep":
         cmd_prep()
+    elif args and args[0] == "replay_fold":
+        cmd_replay_fold(int(args[1]), float(args[2]))
+    elif args and args[0] == "replay_stitch":
+        cmd_replay_stitch()
     elif args and args[0] == "islands":
         cmd_islands(int(args[1]), float(args[2]), int(args[3]))
     elif args and args[0] == "island":

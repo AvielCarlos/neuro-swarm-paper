@@ -1,0 +1,66 @@
+name: replay
+# Past-year walk-forward replay. PAPER TRADING ONLY.
+permissions:
+  contents: write
+on:
+  workflow_dispatch:
+    inputs:
+      minutes:
+        description: "Minutes of evolution per month"
+        default: "100"
+jobs:
+  prep:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: main }
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12", cache: pip }
+      - run: pip install -r requirements.txt
+      - run: python run.py prep
+      - uses: actions/upload-artifact@v4
+        with: { name: replay-data, path: data, retention-days: 3 }
+  fold:
+    needs: prep
+    runs-on: ubuntu-latest
+    timeout-minutes: 240
+    strategy:
+      fail-fast: false
+      matrix:
+        month: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: main }
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12", cache: pip }
+      - run: pip install -r requirements.txt
+      - uses: actions/download-artifact@v4
+        with: { name: replay-data, path: data }
+      - run: python run.py replay_fold ${{ matrix.month }} ${{ inputs.minutes || '100' }}
+      - uses: actions/upload-artifact@v4
+        with: { name: "fold-${{ matrix.month }}", path: "out/fold*", retention-days: 14 }
+  stitch:
+    needs: fold
+    if: always() && needs.prep.result == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    concurrency: { group: swarm, cancel-in-progress: false }
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: main }
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12", cache: pip }
+      - run: pip install -r requirements.txt
+      - uses: actions/download-artifact@v4
+        with: { name: replay-data, path: data }
+      - uses: actions/download-artifact@v4
+        with: { pattern: "fold-*", path: out, merge-multiple: true }
+      - run: python run.py replay_stitch
+      - name: Save replay report
+        run: |
+          git config user.name "swarm-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add docs/replay.md docs/replay.svg
+          git diff --cached --quiet || git commit -m "past-year replay $(date -u +%Y-%m-%dT%H:%MZ)"
+          for i in 1 2 3; do git pull --rebase -q && git push -q && break; sleep 5; done
