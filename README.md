@@ -2,9 +2,9 @@
 
 **Paper trading only.** No exchange account, no API keys, no orders. Simulated $10,000 per agent on free Coinbase public hourly candles (BTC, ETH, SOL, XRP, DOGE, ADA, AVAX, LINK, LTC, DOT, BCH, XLM, ATOM, UNI, AAVE, NEAR, FIL, ETC, HBAR, ICP), with 0.2% cost per trade side and financing on leverage and shorts.
 
-Updated 2026-12-18 21:35 UTC. Kill switch off.
+Updated 2026-12-18 21:37 UTC. Kill switch off.
 
-## Live paper results (0.0 days since first deploy, Dec 18 17:00 UTC)
+## Live paper results (0.1 days since first deploy, Dec 18 17:00 UTC)
 
 ![equity](docs/equity.svg)
 
@@ -12,9 +12,9 @@ Blue = swarm consensus (average of live agents), grey = individual agents.
 
 | Strategy | Equity | Return | Sharpe (ann.) | Max drawdown |
 |---|---:|---:|---:|---:|
-| **Swarm consensus** | $10,000 | +0.0% | 0.00 | 0.0% |
-| Buy & hold, all 20 coins | $10,000 | +0.0% | 0.00 | 0.0% |
-| Buy & hold BTC | $10,000 | +0.0% | 0.00 | 0.0% |
+| **Swarm consensus** | $9,960 | -0.4% | -80.46 | 0.4% |
+| Buy & hold, all 20 coins | $10,073 | +0.7% | 84.01 | 0.0% |
+| Buy & hold BTC | $10,005 | +0.0% | 6.76 | 0.3% |
 
 Sharpe on under ~2 weeks of hourly data is mostly noise; read it at the 30-day mark.
 
@@ -22,8 +22,8 @@ Sharpe on under ~2 weeks of hourly data is mostly noise; read it at the 30-day m
 
 | Agent | Status | Born (UTC) | Equity | Return | Sharpe | Max DD | Val Sharpe at deploy |
 |---|---|---|---:|---:|---:|---:|---:|
-| A001 | live | Dec 18 17:00 | $10,000 | +0.0% | 0.00 | 0.0% | 1.25 |
-| A002 | live | Dec 18 17:00 | $10,000 | +0.0% | 0.00 | 0.0% | 1.44 |
+| A001 | live | Dec 18 17:00 | $9,957 | -0.4% | -80.45 | 0.4% | 1.25 |
+| A002 | live | Dec 18 17:00 | $9,962 | -0.4% | -80.48 | 0.4% | 1.44 |
 
 ## Evolution
 
