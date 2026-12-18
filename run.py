@@ -13,7 +13,7 @@ import time
 
 import numpy as np
 
-from swarm import data, evolve, ext, features, live, replay, report, research
+from swarm import data, evolve, ext, features, ledger, live, replay, report, research
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
 
@@ -205,6 +205,11 @@ def cmd_prep():
     market(cfg, p, False)
 
 
+def load_formulas(p):
+    f = os.path.join(p["state"], "formulas.npz")
+    return np.load(f)["G"] if os.path.exists(f) else None
+
+
 def load_hall(p, cfg):
     f = os.path.join(p["state"], "hall.npz")
     if os.path.exists(f):
@@ -237,7 +242,7 @@ def cmd_islands(k, minutes, procs):
     spec_min = minutes * 0.75
     ids = [k * (procs + 1) + j for j in range(procs)]
     kids = [subprocess.Popen([sys.executable, os.path.abspath(__file__), "island", str(i), str(spec_min),
-                              ["bull", "bear", "chop", "all"][j % 4]]) for j, i in enumerate(ids)]
+                              ["bull", "bear", "chop", "formula"][j % 4]]) for j, i in enumerate(ids)]
     codes = [c.wait() for c in kids]
     log("specialists done:", codes)
     halls = []
@@ -245,7 +250,8 @@ def cmd_islands(k, minutes, procs):
         f = os.path.join(ROOT, "out", f"island_{i}.npz")
         if os.path.exists(f):
             g = np.load(f)["G"]
-            halls.append(g[:16])
+            if g.ndim == 2 and len(g) and g.shape[1] == signature(cfg)["genome"]:
+                halls.append(g[:16])
     if not halls:
         sys.exit(1)
     cfg = load_cfg()
@@ -264,8 +270,10 @@ def cmd_island(k, minutes, kind="all"):
     os.makedirs(os.path.join(ROOT, "out"), exist_ok=True)
     _, _, vol = data.aligned(p["data"], cfg["products"])
     research.island(k, minutes, X, R, cfg, os.path.join(ROOT, "out", f"island_{k}.npz"), log,
-                    ts=ts, close=close, vol=vol, hall=load_hall(p, cfg),
-                    regime_only=None if kind == "all" else kind)
+                    ts=ts, close=close, vol=vol, hall=load_hall(p, cfg) if kind != "formula" else load_formulas(p),
+                    regime_only=None if kind in ("all", "formula") else kind,
+                    species="formula" if kind == "formula" else "neural",
+                    ledger=ledger.vector(ledger.load(os.path.join(p["state"], "ledger.json")), features.NAMES))
 
 
 def cmd_finalize():
@@ -275,7 +283,17 @@ def cmd_finalize():
     ts, close, X, R = market(cfg, p, False, fetch=False)
     files = sorted(glob.glob(os.path.join(ROOT, "out", "**", "island_*.npz"), recursive=True))
     log("islands:", files)
-    res = research.finalize(files, X, R, ts, cfg, cfg["products"], prior_hall=load_hall(p, cfg))
+    res = research.finalize(files, X, R, ts, cfg, cfg["products"], prior_hall=load_hall(p, cfg),
+                            prior_formulas=load_formulas(p))
+    lpath = os.path.join(p["state"], "ledger.json")
+    from swarm import formula
+    from swarm.brain import decode
+    led = ledger.update(ledger.load(lpath), res, features.NAMES, cfg["evolution"]["hidden"], decode, formula.pairs)
+    ledger.save(led, lpath)
+    res["ledger"] = led
+    if "GF" in res:
+        np.savez_compressed(os.path.join(p["state"], "formulas.npz"),
+                            G=res["GF"][[m["idx"] for m in res["f_by_val"][:40]]])
     report.leaderboard(p, res, cfg)
     # persistent all-time hall of fame (re-scored every run on the current validation blocks)
     hall = res["G"][[m["idx"] for m in res["by_val"][:60]]]

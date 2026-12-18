@@ -21,7 +21,10 @@ def genome_len(H):
 
 
 def decode(G, H):
-    """G (P, L) -> dict of batched weights."""
+    """G (P, L) -> dict of batched weights. A formula-species genome is recognised by its length."""
+    from . import formula
+    if G.shape[1] == formula.LEN:
+        return formula.decode(G, N_FEATURES)
     P = G.shape[0]
     i = 0
     W1 = G[:, i:i + IN * H].reshape(P, IN, H); i += IN * H
@@ -37,8 +40,13 @@ def decode(G, H):
     return dict(W1=W1, b1=b1, W2=W2, b2=b2, Wm=Wm, bm=bm, lev=lev, band=band, neut=neut, gate=gate)
 
 
-def random_genomes(rng, P, H, scale=0.5):
+def random_genomes(rng, P, H, scale=0.5, species="neural", ledger=None):
+    if species == "formula":
+        from . import formula
+        return formula.random(rng, P, N_FEATURES, ledger)
     G = rng.normal(0, scale, (P, genome_len(H)))
+    if ledger is not None and len(ledger) == N_FEATURES:   # signals that worked before start more open
+        G[:, -N_FEATURES:] += 0.5 * np.clip(np.asarray(ledger, float), -2, 2)
     G[:, -(3 + N_FEATURES):] = rng.normal(0, 1.0, (P, 3 + N_FEATURES))
     G[:, -(3 + N_FEATURES)] = rng.normal(1.0, 0.5, P)   # start with real leverage appetite, not a flat book
     return G
@@ -59,12 +67,16 @@ def decide(net, X_t, pos, max_gross, mem=None):
     """X_t (A, F), pos (P, A) -> target weights (P, A) within hard limits.
     `mem` (P, A, MEM) is the agent's recurrent memory; it is read and then overwritten in place."""
     P, A = pos.shape
-    if mem is None:
-        mem = np.zeros((P, A, MEM))
-    inp = np.concatenate([X_t[None, :, :] * net["gate"][:, None, :], pos[..., None], mem], -1)
-    h = np.tanh(np.matmul(inp, net["W1"]) + net["b1"][:, None, :])
-    mem[...] = np.tanh(np.matmul(h, net["Wm"]) + net["bm"][:, None, :])
-    out = np.tanh(np.matmul(h, net["W2"][:, :, None])[..., 0] + net["b2"][:, None])
+    if net.get("kind") == "formula":
+        from . import formula
+        out = formula.raw_output(net, X_t)
+    else:
+        if mem is None:
+            mem = np.zeros((P, A, MEM))
+        inp = np.concatenate([X_t[None, :, :] * net["gate"][:, None, :], pos[..., None], mem], -1)
+        h = np.tanh(np.matmul(inp, net["W1"]) + net["b1"][:, None, :])
+        mem[...] = np.tanh(np.matmul(h, net["Wm"]) + net["bm"][:, None, :])
+        out = np.tanh(np.matmul(h, net["W2"][:, :, None])[..., 0] + net["b2"][:, None])
     out = out - net["neut"][:, None] * out.mean(1, keepdims=True)   # evolved market neutrality
     target = out * net["lev"][:, None] / A
     gross = np.abs(target).sum(1, keepdims=True)

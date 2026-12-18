@@ -66,7 +66,9 @@ def fitness(G, H, X, R, cfg, blocks=None):
         fit = fold_scores(rets, cfg["evolution"]["fold_days"] * 24)
         active = (np.abs(rets) > 0).mean(0)
     fit = np.where(active < 0.05, np.minimum(fit, 0.0), fit)  # do-nothing genomes can't win
-    fit = fit - PARSIMONY * decode(G, H)["gate"].mean(1)      # prefer agents using fewer signals
+    net = decode(G, H)
+    if "gate" in net:
+        fit = fit - PARSIMONY * net["gate"].mean(1)               # prefer agents using fewer signals
     fit = fit - 3 * np.maximum(MIN_EXPOSURE - simulate.last_expo, 0)
     fit = fit - crowding(fit, rets)
     return fit, rets
@@ -92,7 +94,7 @@ def crowding(fit, rets, thresh=0.97, penalty=1.0):
     return pen
 
 
-def next_generation(rng, G, sig, fit, ev):
+def next_generation(rng, G, sig, fit, ev, ledger=None):
     P, L = G.shape
     order = np.argsort(-fit)
     newG = [G[order[:ev["elite"]]]]
@@ -113,7 +115,9 @@ def next_generation(rng, G, sig, fit, ev):
         kids[i], ks[i] = child, s
     newG.append(kids)
     newS.append(ks)
-    newG.append(random_genomes(rng, ev["immigrants"], ev["hidden"]))
+    from .formula import LEN
+    species = "formula" if L == LEN else "neural"
+    newG.append(random_genomes(rng, ev["immigrants"], ev["hidden"], species=species, ledger=ledger))
     newS.append(np.full(ev["immigrants"], 0.2))
     return np.vstack(newG), np.concatenate(newS)
 

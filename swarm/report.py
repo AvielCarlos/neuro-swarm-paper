@@ -191,6 +191,22 @@ def leaderboard(p, res, cfg):
            "| Signal | Attention |", "|---|---:|"]
     for name, g in res["sig_rank"][:15]:
         md.append(f"| {name} | {g:.2f} |")
+    if "f_by_val" in res:
+        fb = res["f_by_val"]
+        s_, d_, t_ = metrics(res["f_cons"])
+        md += ["", "## Formula species (readable rule genomes)", "",
+               f"Top-5 formula team on the test window: {t_:+.1%} return, Sharpe {s_:.2f}, max drawdown {d_:.1%}.", "",
+               "| Rank | Rule (signal = tanh of the sum) | Val Sharpe | Val months won | Test return | Test Sharpe |",
+               "|---:|---|---:|---:|---:|---:|"]
+        for k, m in enumerate(fb[:10]):
+            md.append(f"| {k+1} | {m['rule']} | {m['val_sharpe']:.2f} | {m['val_frac_pos']:.0%} | "
+                      f"{m['test_ret']:+.1%} | {m['test_sharpe']:.2f} |")
+    led = res.get("ledger")
+    if led and led.get("pairs"):
+        pr = sorted(led["pairs"].items(), key=lambda x: -x[1])
+        md += ["", f"## What works with what (ledger after {led['runs']} batch(es), older votes fade)", "",
+               "Worked best together: " + "; ".join(f"{k} ({v:+.2f})" for k, v in pr[:6]) + ".", "",
+               "Did not work: " + "; ".join(f"{k} ({v:+.2f})" for k, v in pr[-6:][::-1] if v < 0) + "."]
     names = [n for n, _ in res["sig_rank"]]
     moon = [(names.index(n) + 1, g) for n, g in res["sig_rank"] if "placebo" in n]
     if moon:
