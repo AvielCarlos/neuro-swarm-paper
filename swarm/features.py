@@ -1,14 +1,14 @@
 """Causal features: the value at bar t uses only data available at bar t."""
 import numpy as np
 
-from . import ext, ta
+from . import ext, mathx, ta
 
 WARMUP = 340  # bars needed before features are valid
 BASE_NAMES = ["Return 1h", "Return 4h", "Return 12h", "Return 1d", "Return 3d", "Return 7d",
               "Volatility regime", "Distance from 1d mean", "Distance from 7d mean", "RSI",
               "Volume surprise", "BTC 1d move", "Hour sin", "Hour cos",
               "Relative strength 1d", "Relative strength 7d"]
-NAMES = BASE_NAMES + ta.NAMES + ext.NAMES
+NAMES = BASE_NAMES + ta.NAMES + mathx.NAMES + ext.NAMES
 N_FEATURES = len(NAMES)
 
 
@@ -69,7 +69,8 @@ def build(ts, close, vol, data_dir=None):
     else:
         E = np.zeros((T, len(ext.NAMES)))
     E = np.repeat(E[:, None, :], A, 1)
-    X = np.concatenate([X, T_, E], -1)
+    M = mathx.build(ts, lc, r1, v24)
+    X = np.concatenate([X, T_, M, E], -1)
     X = np.nan_to_num(np.clip(X, -4, 4))
     X[:WARMUP] = 0
     assert X.shape[-1] == N_FEATURES
@@ -90,7 +91,7 @@ def mirror(ts, close, vol, X_real):
     stocks, dollar, yields) is flipped too; attention (Wikipedia views) is not directional."""
     cm = close[0] ** 2 / close
     Xm = build(ts, cm, vol, None)
-    k0 = len(BASE_NAMES) + len(ta.NAMES)
+    k0 = len(BASE_NAMES) + len(ta.NAMES) + len(mathx.NAMES)
     for j, name in enumerate(ext.NAMES):
         col = k0 + j
         Xm[..., col] = X_real[..., col] if name.startswith("Wikipedia") else -X_real[..., col]
