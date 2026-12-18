@@ -65,8 +65,20 @@ def update(data_dir, products, backfill_days):
     out = {}
     for prod in products:
         rows = load_csv(data_dir, prod)
-        start = (max(rows) + HOUR) if rows else last_complete - backfill_days * 24 * HOUR
+        want = last_complete - backfill_days * 24 * HOUR
         added = 0
+        if rows and min(rows) > want + 48 * HOUR:   # extend history backwards
+            s0 = want
+            while s0 < min(rows):
+                e0 = min(s0 + 299 * HOUR, min(rows) - HOUR)
+                for c in _get(API.format(p=prod, s=_iso(s0), e=_iso(e0))):
+                    ts = int(c[0])
+                    if ts not in rows:
+                        rows[ts] = [c[3], c[2], c[1], c[4], c[5]]
+                        added += 1
+                s0 = e0 + HOUR
+                time.sleep(0.25)
+        start = (max(rows) + HOUR) if rows else want
         while start <= last_complete:
             end = min(start + 299 * HOUR, last_complete)
             data = _get(API.format(p=prod, s=_iso(start), e=_iso(end)))

@@ -83,13 +83,17 @@ def apply(book, target, R_t, cost, fin, max_dd, halted=False):
     return ret, breach
 
 
-def simulate(G, H, X, R, cost, fin, max_gross, max_dd):
-    """Run a population over a window. Returns bar returns (T, P)."""
+def simulate(G, H, X, R, cost, fin, max_gross, max_dd, resets=()):
+    """Run a population over a window. Returns bar returns (T, P).
+    `resets`: bar indices where every account restarts fresh (independent 30-day trials)."""
     T, A, _ = X.shape
     net = decode(G, H)
     book = Book(G.shape[0], A)
     out = np.zeros((T, G.shape[0]))
+    resets = set(resets)
     for t in range(T):
+        if t in resets:
+            book = Book(G.shape[0], A)
         tgt = decide(net, X[t], book.pos, max_gross)
         out[t], _ = apply(book, tgt, R[t], cost, fin, max_dd)
     return out

@@ -88,27 +88,21 @@ def load_pop(p, state):
     return None, None
 
 
-def windows(T, cfg):
-    ev = cfg["evolution"]
-    v = ev["validation_days"] * 24
-    tr = ev["train_days"] * 24
-    end = T - 1                      # last bar has no next return yet
-    v0 = end - v
-    t0 = max(features.WARMUP, v0 - tr)
-    return slice(t0, v0), slice(v0, end)
-
-
 def evolve_and_deploy(state, cfg, ts, X, R, rng):
     ev, gate = cfg["evolution"], cfg["deploy_gate"]
     G, sig = state.pop("_G", None), state.pop("_sig", None)
     gens = ev["daily_generations"] if G is not None else ev["bootstrap_generations"]
-    tr, va = windows(len(ts), cfg)
-    log(f"evolving {gens} generations on {tr.stop - tr.start} train bars, {va.stop - va.start} validation bars")
+    end = len(ts) - 1
+    start = max(features.WARMUP, end - (ev["train_days"] + ev["validation_days"]) * 24)
+    tr, va = evolve.interleaved_blocks(end, start, ev["fold_days"] * 24)
+    log(f"evolving {gens} generations on {len(tr)} train blocks, {len(va)} interleaved validation blocks")
     t0 = time.time()
-    G, sig, fit, hist = evolve.run(G, sig, X[tr], R[tr], cfg, gens, rng, log)
+    G, sig, fit, hist = evolve.run(G, sig, X[:end], R[:end], cfg, gens, rng, log, blocks=tr)
     state["generations"] += gens
     top = np.argsort(-fit)[:10]
-    vs, vd, vt = evolve.validate(G, top, X[va], R[va], cfg)
+    rr = evolve.run.last_rets[:, top]
+    vs, _, vt = research.metrics(research.concat(rr, va))
+    vd = research.block_dd(rr, va)
     cand = []
     for k, i in enumerate(top):
         ok = fit[i] > 0 and vs[k] >= gate["min_val_sharpe"] and vd[k] <= gate["max_val_drawdown"]

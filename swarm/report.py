@@ -157,12 +157,14 @@ def leaderboard(p, res, cfg):
     tr, va, te = res["windows"]
     ts = res["ts"]
     day = lambda i: time.strftime("%Y-%m-%d", time.gmtime(int(ts[min(i, len(ts) - 1)])))
+    nb = lambda b: len(b)
     md = ["# Overnight research leaderboard", "",
-          f"Train {day(tr.start)} to {day(tr.stop)} ({(tr.stop - tr.start) // 24} days), "
-          f"validation {day(va.start)} to {day(va.stop)}, "
-          f"**test {day(te.start)} to {day(te.stop)}** ({(te.stop - te.start) // 24} days that no island ever saw). "
+          f"History {day(tr[0][0])} to {day(te.start)} cut into 30-day blocks: every 4th block is validation "
+          f"({nb(va)} blocks spread across bull, bear and sideways markets), the other {nb(tr)} are training. "
+          f"**Test {day(te.start)} to {day(te.stop)}** ({(te.stop - te.start) // 24} days) was never seen by any island. "
           f"{len(cfg['products'])} markets: {', '.join(x.split('-')[0] for x in cfg['products'])}. "
-          "Costs 0.2% per side plus financing. Genomes are ranked by validation score; the test columns are the honest exam.", "",
+          "Costs 0.2% per side plus financing. Genomes are ranked by validation score; the test columns are the honest exam. "
+          f"Buy-and-hold over the validation blocks: Sharpe {res['val_bench'][0]:.2f}.", "",
           "## Test window: swarm vs buy-and-hold", "",
           "| Strategy | Return | Sharpe | Max drawdown |", "|---|---:|---:|---:|"]
     rows = [("**Swarm consensus (top 5 by validation)**", res["cons"])] + list(res["bench"].items())

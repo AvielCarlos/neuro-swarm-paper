@@ -26,9 +26,13 @@ NAMES = ["Fear & Greed level", "Fear & Greed 7d change", "Wikipedia crypto atten
 LAG_DAYS = 2
 
 
-def _get(url):
+YAHOO = {"VIXCLS": "%5EVIX", "SP500": "%5EGSPC", "NASDAQCOM": "%5EIXIC", "DTWEXBGS": "DX-Y.NYB", "DGS10": "%5ETNX"}
+YAHOO_SCALE = {}
+
+
+def _get(url, timeout=40):
     req = urllib.request.Request(url, headers=UA)
-    with urllib.request.urlopen(req, timeout=40) as r:
+    with urllib.request.urlopen(req, timeout=timeout) as r:
         return r.read().decode()
 
 
@@ -75,14 +79,24 @@ def update(data_dir, start_day):
             status["wiki_" + art] = f"failed: {ex}"
         time.sleep(0.5)
     for sid in FRED:
-        try:
-            txt = _get(f"https://fred.stlouisfed.org/graph/fredgraph.csv?id={sid}")
-            rows = {}
-            for r in list(csv.reader(io.StringIO(txt)))[1:]:
-                if len(r) == 2 and r[1] not in (".", ""):
-                    rows[_day(r[0])] = float(r[1])
+        try:   # primary: FRED; fallback: Yahoo Finance daily chart (same series, public)
+            try:
+                txt = _get(f"https://fred.stlouisfed.org/graph/fredgraph.csv?id={sid}", timeout=20)
+                rows = {}
+                for r in list(csv.reader(io.StringIO(txt)))[1:]:
+                    if len(r) == 2 and r[1] not in (".", ""):
+                        rows[_day(r[0])] = float(r[1])
+                src = "fred"
+            except Exception:
+                j = json.loads(_get("https://query1.finance.yahoo.com/v8/finance/chart/"
+                                    f"{YAHOO[sid]}?range=5y&interval=1d", timeout=30))["chart"]["result"][0]
+                rows = {}
+                for t, v in zip(j["timestamp"], j["indicators"]["quote"][0]["close"]):
+                    if v is not None:
+                        rows[int(t) // 86400] = float(v) * (YAHOO_SCALE.get(sid, 1.0))
+                src = "yahoo"
             _save(d, sid, rows)
-            status[sid] = len(rows)
+            status[sid] = f"{len(rows)} ({src})"
         except Exception as ex:
             status[sid] = f"failed: {ex}"
         time.sleep(0.5)

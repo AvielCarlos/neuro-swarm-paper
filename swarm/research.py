@@ -20,14 +20,21 @@ TEST_DAYS = 60
 
 
 def split(T, cfg):
-    ev = cfg["evolution"]
-    test = TEST_DAYS * 24
-    end = T - 1
-    te0 = end - test
-    va0 = te0 - ev["validation_days"] * 24
+    """Returns (train_blocks, val_blocks, test_slice). Blocks index into X[:test.start]."""
     from .features import WARMUP
-    tr0 = max(WARMUP, va0 - ev["train_days"] * 24)
-    return slice(tr0, va0), slice(va0, te0), slice(te0, end)
+    end = T - 1
+    te0 = end - TEST_DAYS * 24
+    start = max(WARMUP, te0 - (cfg["evolution"]["train_days"] + cfg["evolution"]["validation_days"]) * 24)
+    tr, va = evolve.interleaved_blocks(te0, start, cfg["evolution"]["fold_days"] * 24)
+    return tr, va, slice(te0, end)
+
+
+def concat(rets, blocks):
+    return np.concatenate([rets[a:b] for a, b in blocks], 0)
+
+
+def block_dd(rets, blocks):
+    return np.max([metrics(rets[a:b])[1] for a, b in blocks], 0)
 
 
 def _args(cfg, max_dd=None):
@@ -44,18 +51,20 @@ def island(seed, minutes, X, R, cfg, out_path, log=print):
     rng = np.random.default_rng(1000 + seed)
     ev = cfg["evolution"]
     H = ev["hidden"]
-    tr, va, _ = split(len(X), cfg)
+    tr, va, te = split(len(X), cfg)
+    Xp, Rp = X[:te.start], R[:te.start]
     G, sig = None, None
     hall_G, hall_s, hall_meta = [], [], []
     t_end = time.time() + minutes * 60
     gens, epoch, curve = 0, 0, []
     while time.time() < t_end:
-        G, sig, fit, hist = evolve.run(G, sig, X[tr], R[tr], cfg, 25, rng, log=lambda *a: None)
+        G, sig, fit, hist = evolve.run(G, sig, Xp, Rp, cfg, 25, rng, log=lambda *a: None, blocks=tr)
+        rets_all = evolve.run.last_rets
         gens += 25
         epoch += 1
         top = np.argsort(-fit)[:16]
-        rets = simulate(G[top], H, X[va], R[va], *_args(cfg))
-        s, d, tot = metrics(rets)
+        s, _, tot = metrics(concat(rets_all[:, top], va))
+        d = block_dd(rets_all[:, top], va)
         vs = val_score(s, d)
         curve.append([gens, float(fit.max()), float(np.median(fit)), float(vs.max())])
         for k, i in enumerate(top):
@@ -122,4 +131,5 @@ def finalize(files, X, R, ts, cfg, products):
     gates = decode(G[[m["idx"] for m in by_val[:10]]], H)["gate"].mean(0)
     sig_rank = sorted(zip(NAMES, gates.tolist()), key=lambda x: -x[1])
     return dict(G=G, meta=meta, by_val=by_val, passed=passed, team=team, cons=cons, bench=bench,
-                sig_rank=sig_rank, pops=pops, curves=curves, windows=(tr, va, te), ts=ts)
+                sig_rank=sig_rank, pops=pops, curves=curves, windows=(tr, va, te), ts=ts,
+                val_bench=metrics(concat(R[:te.start].mean(1), va)))

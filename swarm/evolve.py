@@ -28,12 +28,42 @@ def fold_scores(rets, fold_len):
     return 0.5 * S.mean(0) + 0.5 * worst   # average month and the worst quarter of months
 
 
-def fitness(G, H, X, R, cfg):
+def block_scores(rets, blocks):
+    S = []
+    for a, b in blocks:
+        s, mdd, _ = metrics(rets[a:b])
+        S.append(s - FOLD_DD_PENALTY * np.maximum(mdd - FOLD_DD_FREE, 0))
+    S = np.stack(S)
+    k = max(1, len(S) // 4)
+    return 0.5 * S.mean(0) + 0.5 * np.sort(S, 0)[:k].mean(0)
+
+
+def interleaved_blocks(T, start, block, every=4):
+    """Cut [start, T) into blocks; every `every`-th block is validation, the rest train.
+    Validation then spans bull, bear and chop regimes instead of one recent stretch."""
+    tr, va = [], []
+    k = 0
+    for a in range(start, T - block // 2, block):
+        b = min(a + block, T)
+        (va if k % every == every - 1 else tr).append((a, b))
+        k += 1
+    return tr, va
+
+
+def fitness(G, H, X, R, cfg, blocks=None):
     lim = cfg["limits"]
+    resets = [a for a, _ in blocks] + [b for _, b in blocks] if blocks else ()
     rets = simulate(G, H, X, R, cfg["cost_per_side"], cfg["financing_per_hour"],
-                    lim["max_gross_leverage"], lim["agent_max_drawdown"])
-    fit = fold_scores(rets, cfg["evolution"]["fold_days"] * 24)
-    active = (np.abs(rets) > 0).mean(0)
+                    lim["max_gross_leverage"], lim["agent_max_drawdown"], resets)
+    if blocks:
+        fit = block_scores(rets, blocks)
+        mask = np.zeros(len(rets), bool)
+        for a, b in blocks:
+            mask[a:b] = True
+        active = (np.abs(rets[mask]) > 0).mean(0)
+    else:
+        fit = fold_scores(rets, cfg["evolution"]["fold_days"] * 24)
+        active = (np.abs(rets) > 0).mean(0)
     fit = np.where(active < 0.05, np.minimum(fit, 0.0), fit)  # do-nothing genomes can't win
     fit = fit - PARSIMONY * decode(G, H)["gate"].mean(1)      # prefer agents using fewer signals
     return fit, rets
@@ -65,7 +95,7 @@ def next_generation(rng, G, sig, fit, ev):
     return np.vstack(newG), np.concatenate(newS)
 
 
-def run(G, sig, X, R, cfg, generations, rng, log=print):
+def run(G, sig, X, R, cfg, generations, rng, log=print, blocks=None):
     ev = cfg["evolution"]
     H = ev["hidden"]
     if G is None:
@@ -74,12 +104,13 @@ def run(G, sig, X, R, cfg, generations, rng, log=print):
     assert G.shape[1] == genome_len(H)
     history = []
     for g in range(generations):
-        fit, _ = fitness(G, H, X, R, cfg)
+        fit, rets = fitness(G, H, X, R, cfg, blocks)
         history.append([float(fit.max()), float(np.median(fit))])
         if g % 10 == 0 or g == generations - 1:
             log(f"  gen {g:3d}  best {fit.max():+.2f}  median {np.median(fit):+.2f}")
         if g < generations - 1:
             G, sig = next_generation(rng, G, sig, fit, ev)
+    run.last_rets = rets
     return G, sig, fit, history
 
 
