@@ -68,9 +68,9 @@ def update(data_dir, products, backfill_days):
         want = last_complete - backfill_days * 24 * HOUR
         added = 0
         if rows and min(rows) > want + 48 * HOUR:   # extend history backwards
-            s0 = want
-            while s0 < min(rows):
-                e0 = min(s0 + 299 * HOUR, min(rows) - HOUR)
+            s0, first = want, min(rows)
+            while s0 < first:
+                e0 = min(s0 + 299 * HOUR, first - HOUR)
                 for c in _get(API.format(p=prod, s=_iso(s0), e=_iso(e0))):
                     ts = int(c[0])
                     if ts not in rows:
@@ -113,6 +113,11 @@ def aligned(data_dir, products):
         for i in range(1, len(ts)):
             if np.isnan(close[i, j]):
                 close[i, j] = close[i - 1, j]
+    for j, s in enumerate(series):
+        have = np.array(sorted(t for t in s if start <= t <= end))
+        gap = np.diff(have).max() // HOUR if len(have) > 1 else 0
+        if gap > 48:
+            raise RuntimeError(f"{products[j]}: data gap of {gap} hours, refusing to forward-fill it")
     keep = ~np.isnan(close).any(axis=1)
     return ts[keep], close[keep], vol[keep]
 
