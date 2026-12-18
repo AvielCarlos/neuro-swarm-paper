@@ -11,21 +11,28 @@ concurrency:
   cancel-in-progress: false
 jobs:
   run:
-    # if the repo is ever private again, skip every other scheduled run to save free minutes
-    if: github.event_name != 'schedule' || github.event.repository.private == false || github.run_number % 2 == 0
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
+      - name: Save free minutes while the repo is private (run every 6h instead of 3h)
+        if: github.event_name == 'schedule' && github.event.repository.private
+        run: |
+          if [ $(( 10#$(date -u +%H) % 6 )) -ge 3 ]; then echo "SKIP=1" >> "$GITHUB_ENV"; fi
       - uses: actions/checkout@v4
+        if: env.SKIP != '1'
         with: { ref: main }
       - uses: actions/setup-python@v5
+        if: env.SKIP != '1'
         with:
           python-version: "3.12"
           cache: pip
       - run: pip install -r requirements.txt
+        if: env.SKIP != '1'
       - name: Step the swarm
+        if: env.SKIP != '1'
         run: python run.py step
       - name: Save state and dashboard
+        if: env.SKIP != '1'
         run: |
           git config user.name "swarm-bot"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
