@@ -2,7 +2,7 @@ name: swarm
 # PAPER TRADING ONLY. No secrets, keys or order code are used anywhere in this workflow.
 on:
   schedule:
-    - cron: "17 */3 * * *"   # every 3 hours; missed bars are caught up on the next run
+    - cron: "23 */3 * * *"   # every 3 hours; missed bars are caught up on the next run
   workflow_dispatch: {}
 permissions:
   contents: write

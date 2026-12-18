@@ -100,12 +100,14 @@ def evolve_and_deploy(state, cfg, ts, X, R, rng):
     G, sig, fit, hist = evolve.run(G, sig, X[:end], R[:end], cfg, gens, rng, log, blocks=tr)
     state["generations"] += gens
     top = np.argsort(-fit)[:10]
+    expo = evolve.simulate.last_expo[top]
     rr = evolve.run.last_rets[:, top]
     vs, _, vt = research.metrics(research.concat(rr, va))
     vd = research.block_dd(rr, va)
     cand = []
     for k, i in enumerate(top):
-        ok = fit[i] > 0 and vs[k] >= gate["min_val_sharpe"] and vd[k] <= gate["max_val_drawdown"]
+        ok = (fit[i] > 0 and vs[k] >= gate["min_val_sharpe"] and vd[k] <= gate["max_val_drawdown"]
+              and expo[k] >= evolve.MIN_EXPOSURE)
         cand.append(dict(i=int(i), fit=float(fit[i]), vs=float(vs[k]), vd=float(vd[k]), vt=float(vt[k]), ok=bool(ok)))
     passed = sorted([c for c in cand if c["ok"]], key=lambda c: -c["vs"])
     rec = {"ts": int(ts[-1]), "gens": state["generations"], "best_fit": float(fit.max()),

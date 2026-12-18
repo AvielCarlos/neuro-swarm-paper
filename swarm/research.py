@@ -117,18 +117,23 @@ def finalize(files, X, R, ts, cfg, products):
         pops.append(z["pop"])
         curves[int(z["island"])] = json.loads(str(z["curve"]))
     G = np.vstack(Gs)
+    resets = [a for a, _ in va] + [b for _, b in va]
+    simulate(G, H, X[:te.start], R[:te.start], *_args(cfg), resets=resets)
+    vexpo = simulate.last_expo.copy()
     rets = simulate(G, H, X[te], R[te], *_args(cfg))
+    texpo = simulate.last_expo.copy()
     s, d, tot = metrics(rets)
     mk = R[te].mean(1)
     beta = ((rets - rets.mean(0)) * (mk - mk.mean())[:, None]).mean(0) / mk.var()
     neut = decode(G, H)["neut"]
     for k, m in enumerate(meta):
         m.update(test_sharpe=float(s[k]), test_dd=float(d[k]), test_ret=float(tot[k]), idx=k,
-                 beta=float(beta[k]), neut=float(neut[k]))
+                 beta=float(beta[k]), neut=float(neut[k]), expo=float(texpo[k]), hist_expo=float(vexpo[k]))
         m["val_score"] = float(val_score(m["val_sharpe"], m["val_dd"]))
     by_val = sorted(meta, key=lambda m: -m["val_score"])
     gate = cfg["deploy_gate"]
-    passed = [m for m in by_val if m["val_sharpe"] >= gate["min_val_sharpe"] and m["val_dd"] <= gate["max_val_drawdown"]]
+    passed = [m for m in by_val if m["val_sharpe"] >= gate["min_val_sharpe"] and m["val_dd"] <= gate["max_val_drawdown"]
+              and m["hist_expo"] >= evolve.MIN_EXPOSURE]
     team = (passed or by_val)[:5]
     cons = consensus_returns(G[[m["idx"] for m in team]], H, X[te], R[te], cfg)
     bench = {"Buy & hold, all 10 equal weight": R[te].mean(1), "Buy & hold, BTC": R[te][:, 0]}

@@ -94,11 +94,14 @@ def simulate(G, H, X, R, cost, fin, max_gross, max_dd, resets=()):
     book = Book(G.shape[0], A)
     out = np.zeros((T, G.shape[0]))
     resets = set(resets)
+    expo = np.zeros(G.shape[0])
     for t in range(T):
         if t in resets:
             book = Book(G.shape[0], A)
         tgt = decide(net, X[t], book.pos, max_gross)
         out[t], _ = apply(book, tgt, R[t], cost, fin, max_dd)
+        expo += np.abs(book.pos).sum(1)
+    simulate.last_expo = expo / max(T, 1)   # mean gross exposure per genome
     return out
 
 

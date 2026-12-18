@@ -12,6 +12,7 @@ from .brain import decode, genome_len, metrics, random_genomes, simulate
 FOLD_DD_FREE = 0.10   # drawdown tolerated before penalty
 FOLD_DD_PENALTY = 3.0
 PARSIMONY = 0.15
+MIN_EXPOSURE = 0.3   # genomes must actually take risk: near-flat books score noise Sharpes
 
 
 def fold_scores(rets, fold_len):
@@ -66,6 +67,7 @@ def fitness(G, H, X, R, cfg, blocks=None):
         active = (np.abs(rets) > 0).mean(0)
     fit = np.where(active < 0.05, np.minimum(fit, 0.0), fit)  # do-nothing genomes can't win
     fit = fit - PARSIMONY * decode(G, H)["gate"].mean(1)      # prefer agents using fewer signals
+    fit = fit - 10 * np.maximum(MIN_EXPOSURE - simulate.last_expo, 0)
     return fit, rets
 
 
