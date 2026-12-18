@@ -213,7 +213,7 @@ def finalize(files, X, R, ts, cfg, products, prior_hall=None, prior_formulas=Non
     H = cfg["evolution"]["hidden"]
     tr, va, te = split(len(X), cfg)
     groups = {"neural": ([], []), "formula": ([], [])}
-    pops, curves = [], {}
+    pops, curves, kinds = [], {}, {}
     for f in files:
         z = np.load(f, allow_pickle=False)
         sp = "formula" if z["G"].ndim == 2 and z["G"].shape[1] == formula.LEN else "neural"
@@ -223,6 +223,8 @@ def finalize(files, X, R, ts, cfg, products, prior_hall=None, prior_formulas=Non
         if sp == "neural":
             pops.append(z["pop"])
         curves[int(z["island"])] = json.loads(str(z["curve"]))
+        mm = json.loads(str(z["meta"]))
+        kinds[int(z["island"])] = mm[0].get("kind", sp) if mm else sp
     for sp, prior in (("neural", prior_hall), ("formula", prior_formulas)):
         if prior is not None and len(prior):
             groups[sp][0].append(prior)
@@ -239,7 +241,7 @@ def finalize(files, X, R, ts, cfg, products, prior_hall=None, prior_formulas=Non
     gates = decode(G[[m["idx"] for m in by_val[:10]]], H)["gate"].mean(0)
     sig_rank = sorted(zip(NAMES, gates.tolist()), key=lambda x: -x[1])
     out = dict(G=G, meta=meta, by_val=by_val, passed=passed, team=team, cons=cons, bench=bench,
-               sig_rank=sig_rank, pops=pops, curves=curves, windows=(tr, va, te), ts=ts,
+               sig_rank=sig_rank, pops=pops, curves=curves, kinds=kinds, windows=(tr, va, te), ts=ts,
                val_bench=metrics(concat(R[:te.start].mean(1), va)))
     if groups["formula"][0]:
         GF, mf = _dedupe(np.vstack(groups["formula"][0]), groups["formula"][1])

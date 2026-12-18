@@ -152,6 +152,33 @@ def write(p, state, cfg, ts, close, halted):
                "live_agents": sum(a["status"] == "live" for a in state["agents"])}
     with open(os.path.join(p["docs"], "summary.json"), "w") as f:
         json.dump(summary, f)
+    hud(p, state, cfg, ts, close, halted)
+
+
+def hud(p, state, cfg, ts, close, halted):
+    """docs/hud.json: one small file with everything the live HUD page draws."""
+    eq0 = cfg["limits"]["starting_equity"]
+    r2 = lambda x: round(float(x), 2)
+    th = lambda h: [[int(t), r2(e)] for t, e in _thin(h, 300)]
+    cons = state.get("consensus")
+    live = None
+    if cons and state.get("start_ts"):
+        bts, bh, btc = benchmarks(ts, close, state["start_ts"], eq0)
+        live = {"start": int(state["start_ts"]), "swarm": th(cons["hist"]),
+                "bh": th(list(zip(bts.tolist(), bh.tolist()))), "btc": th(list(zip(bts.tolist(), btc.tolist()))),
+                "agents": [{"id": a["id"], "status": a["status"], "reason": a.get("reason"), "eq": r2(a["eq"]),
+                            "val": r2(a["val"].get("vs", 0)), "hist": th(a["hist"])} for a in state["agents"]]}
+    out = {"updated": int(time.time()), "halted": halted, "generations": state.get("generations", 0),
+           "products": [x.split("-")[0] for x in cfg["products"]], "limits": cfg["limits"],
+           "live": live, "events": state.get("events", [])[-14:],
+           "evolutions": state.get("evolutions", [])[-12:]}
+    for name in ("research_feed", "batches"):
+        fp = os.path.join(p["docs"], name + ".json")
+        if os.path.exists(fp):
+            with open(fp) as f:
+                out[name] = json.load(f)
+    with open(os.path.join(p["docs"], "hud.json"), "w") as f:
+        json.dump(out, f, separators=(",", ":"), default=float)
 
 
 def leaderboard(p, res, cfg):
@@ -223,3 +250,56 @@ def leaderboard(p, res, cfg):
           "cons": metrics(res["cons"]), "bench": {k: metrics(v) for k, v in res["bench"].items()}}
     with open(os.path.join(p["docs"], "leaderboard.json"), "w") as f:
         json.dump(js, f, default=float)
+    _research_feed(p, res, ts_, names, moon, day, te)
+
+
+def _thin(c, n=40):
+    step = max(1, len(c) // n)
+    out = c[::step]
+    return out if not c or out[-1] is c[-1] else out + [c[-1]]
+
+
+def _research_feed(p, res, ts_, names, moon, day, te):
+    """docs/research_feed.json + docs/batches.json: what the live HUD shows about the last batch."""
+    from .brain import metrics
+    r3 = lambda x: round(float(x), 3)
+    kinds = res.get("kinds", {})
+    led = res.get("ledger") or {}
+    pr = sorted(led.get("pairs", {}).items(), key=lambda x: -x[1])
+    fe = sorted(led.get("features", {}).items(), key=lambda x: -x[1])
+    cons, fc = metrics(res["cons"]), (metrics(res["f_cons"]) if "f_cons" in res else None)
+    feed = {
+        "updated": int(time.time()),
+        "test_window": [day(te.start), day(te.stop)],
+        "islands": [{"id": k, "kind": kinds.get(k, "?"),
+                     "curve": [[int(g), r3(b), r3(m), r3(v)] for g, b, m, v in _thin(c)]}
+                    for k, c in sorted(res["curves"].items()) if c],
+        "top": [{k: (r3(v) if isinstance(v, float) else v) for k, v in m.items()
+                 if k in ("island", "kind", "gen", "val_sharpe", "val_dd", "test_ret", "test_sharpe", "test_dd",
+                          "val_frac_pos", "beta", "expo")} for m in res["by_val"][:10]],
+        "formulas": [{"rule": m["rule"], "val_sharpe": r3(m["val_sharpe"]), "val_frac_pos": r3(m["val_frac_pos"]),
+                      "test_ret": r3(m["test_ret"]), "test_sharpe": r3(m["test_sharpe"])}
+                     for m in res.get("f_by_val", [])[:8]],
+        "signals": [[n, r3(g)] for n, g in res["sig_rank"][:14]],
+        "n_signals": len(names),
+        "placebo": [[n, names.index(n) + 1, r3(g)] for n, g in res["sig_rank"] if "placebo" in n],
+        "ledger": {"runs": led.get("runs", 0), "best_pairs": [[k, r3(v)] for k, v in pr[:6]],
+                   "worst_pairs": [[k, r3(v)] for k, v in pr[-6:][::-1] if v < 0],
+                   "best_signals": [[k, r3(v)] for k, v in fe[:6]],
+                   "worst_signals": [[k, r3(v)] for k, v in fe[-6:][::-1] if v < 0]},
+        "swarm_test": [r3(x) for x in cons], "formula_test": [r3(x) for x in fc] if fc else None,
+        "bench_test": {k: [r3(x) for x in metrics(v)] for k, v in res["bench"].items()},
+        "hall": len(res["meta"]), "pct_positive": r3((ts_ > 0).mean()),
+        "val_test_corr": r3(np.nan_to_num(np.corrcoef([m["val_score"] for m in res["meta"]], ts_)[0, 1])),
+    }
+    with open(os.path.join(p["docs"], "research_feed.json"), "w") as f:
+        json.dump(feed, f, separators=(",", ":"))
+    bp = os.path.join(p["docs"], "batches.json")
+    hist = json.load(open(bp)) if os.path.exists(bp) else []
+    bh = list(feed["bench_test"].values())[0]
+    hist.append({"t": feed["updated"], "islands": len(feed["islands"]), "swarm_ret": feed["swarm_test"][2],
+                 "swarm_sharpe": feed["swarm_test"][0], "bh_ret": bh[2],
+                 "best_val": max((c["curve"][-1][3] for c in feed["islands"]), default=0),
+                 "pct_positive": feed["pct_positive"]})
+    with open(bp, "w") as f:
+        json.dump(hist[-200:], f, separators=(",", ":"))
