@@ -175,7 +175,8 @@ def leaderboard(p, res, cfg):
            "| Rank | Island | Generation | Val Sharpe | Val DD | Test return | Test Sharpe | Test DD | Market beta | Neutrality gene | Avg exposure |",
            "|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|"]
     for k, m in enumerate(res["by_val"][:15]):
-        md.append(f"| {k+1} | {m['island']} | {m['gen']} | {m['val_sharpe']:.2f} | {m['val_dd']:.1%} | "
+        isl = "past best" if m['island'] < 0 else m['island']
+        md.append(f"| {k+1} | {isl} | {m['gen']} | {m['val_sharpe']:.2f} | {m['val_dd']:.1%} | "
                   f"{m['test_ret']:+.1%} | {m['test_sharpe']:.2f} | {m['test_dd']:.1%} | {m.get('beta', 0):.2f} | {m.get('neut', 0):.2f} | {m.get('expo', 0):.0%} |")
     ts_ = np.array([m["test_sharpe"] for m in res["meta"]])
     md += ["", f"Across all {len(res['meta'])} hall-of-fame genomes: median test Sharpe {np.median(ts_):.2f}, "

@@ -12,8 +12,8 @@ import time
 
 import numpy as np
 
-from . import evolve
-from .brain import Book, apply, decide, decode, metrics, simulate
+from . import evolve, features
+from .brain import Book, apply, decide, decode, metrics, random_genomes, simulate
 from .features import NAMES
 
 TEST_DAYS = 60
@@ -47,46 +47,110 @@ def val_score(s, d):
     return s - 3.0 * np.maximum(d - 0.10, 0)
 
 
-def island(seed, minutes, X, R, cfg, out_path, log=print):
-    rng = np.random.default_rng(1000 + seed)
+def augmented(X, R, blocks, ts, close, vol, cfg):
+    """Training arrays: real history, plus (if enabled) the mirrored history appended after it."""
+    if not cfg["evolution"].get("mirror_training") or close is None or vol is None:
+        return X, R, blocks
+    T = len(X)
+    Xm, Rm = features.mirror(ts[:T], close[:T], vol[:T], X)
+    return np.concatenate([X, Xm]), np.concatenate([R, Rm]), blocks + [(a + T, b + T) for a, b in blocks]
+
+
+def compact(X, R, blocks):
+    """Concatenate blocks into one short array; each block restarts as a fresh account."""
+    Xc = np.concatenate([X[a:b] for a, b in blocks])
+    Rc = np.concatenate([R[a:b] for a, b in blocks])
+    cb, k = [], 0
+    for a, b in blocks:
+        cb.append((k, k + b - a))
+        k += b - a
+    return Xc, Rc, cb
+
+
+def regimes(R, blocks):
+    """Label each block bull / bear / sideways by the equal-weight market move in it."""
+    out = []
+    for a, b in blocks:
+        m = float(np.prod(1 + R[a:b].mean(1)) - 1)
+        out.append("bull" if m > 0.08 else "bear" if m < -0.08 else "chop")
+    return out
+
+
+def score_val(G, H, Xv, Rv, vb, cfg):
+    rets = simulate(G, H, Xv, Rv, *_args(cfg), resets=[a for a, _ in vb])
+    expo = simulate.last_expo.copy()
+    s, _, tot = metrics(rets)
+    d = block_dd(rets, vb)
+    return s, d, tot, expo
+
+
+def initial_population(rng, cfg, hall):
+    """Half the islands start from the all-time hall of fame (plus mutants), half from scratch."""
+    ev = cfg["evolution"]
+    P, H = ev["population"], ev["hidden"]
+    G = random_genomes(rng, P, H)
+    if hall is not None and len(hall):
+        n = min(len(hall), P // 2)
+        G[:n] = hall[:n]
+        m = min(P - n, P // 4)
+        G[n:n + m] = hall[rng.integers(0, n, m)] + rng.normal(0, 0.1, (m, G.shape[1]))
+    return G, np.full(P, 0.2)
+
+
+def island(seed, minutes, X, R, cfg, out_path, log=print, ts=None, close=None, vol=None, hall=None,
+           per_regime=2):
+    rng = np.random.default_rng(int(time.time()) % 100000 * 10 + seed)
     ev = cfg["evolution"]
     H = ev["hidden"]
     tr, va, te = split(len(X), cfg)
-    Xp, Rp = X[:te.start], R[:te.start]
-    G, sig = None, None
+    Xp, Rp, tr_aug = augmented(X[:te.start], R[:te.start], tr, ts, close, vol, cfg)
+    labels = regimes(Rp, tr_aug)
+    by = {r: [b for b, l in zip(tr_aug, labels) if l == r] for r in ("bull", "bear", "chop")}
+    log(f"island {seed}: train blocks by regime " + ", ".join(f"{k} {len(v)}" for k, v in by.items()))
+    Xv, Rv, vb = compact(X[:te.start], R[:te.start], va)
+    seeded = hall is not None and seed % 2 == 0
+    G, sig = initial_population(rng, cfg, hall if seeded else None)
     hall_G, hall_s, hall_meta = [], [], []
     t_end = time.time() + minutes * 60
-    gens, epoch, curve = 0, 0, []
+    gens, curve = 0, []
     while time.time() < t_end:
-        G, sig, fit, hist = evolve.run(G, sig, Xp, Rp, cfg, 25, rng, log=lambda *a: None, blocks=tr)
-        rets_all = evolve.run.last_rets
-        gens += 25
-        epoch += 1
+        for _ in range(10):
+            # mini-batch: a fresh regime-balanced sample of months every generation
+            pick = []
+            for r, bl in by.items():
+                if bl:
+                    pick += [bl[i] for i in rng.choice(len(bl), min(per_regime, len(bl)), replace=False)]
+            Xc, Rc, cb = compact(Xp, Rp, pick)
+            fit, _ = evolve.fitness(G, H, Xc, Rc, cfg, cb)
+            gens += 1
+            last_fit = fit
+            G, sig = evolve.next_generation(rng, G, sig, fit, ev)
+        # judge the current population (pre-reproduction ranking approximated by last fitness)
+        fit, _ = evolve.fitness(G, H, Xc, Rc, cfg, cb)
         top = np.argsort(-fit)[:16]
-        s, _, tot = metrics(concat(rets_all[:, top], va))
-        d = block_dd(rets_all[:, top], va)
-        vs = val_score(s, d)
+        s, d, tot, expo = score_val(G[top], H, Xv, Rv, vb, cfg)
+        vs = val_score(s, d) - 10 * np.maximum(evolve.MIN_EXPOSURE - expo, 0)
         curve.append([gens, float(fit.max()), float(np.median(fit)), float(vs.max())])
         for k, i in enumerate(top):
             if any(np.linalg.norm(G[i] - g) < 0.5 for g in hall_G):
                 continue
             hall_G.append(G[i].copy())
             hall_s.append(float(vs[k]))
-            hall_meta.append(dict(island=seed, gen=gens, train_fit=float(fit[i]), val_sharpe=float(s[k]),
-                                  val_dd=float(d[k]), val_ret=float(tot[k])))
-        if len(hall_G) > 40:
-            keep = np.argsort(-np.array(hall_s))[:30]
+            hall_meta.append(dict(island=seed, gen=gens, seeded=seeded))
+        if len(hall_G) > 60:
+            keep = np.argsort(-np.array(hall_s))[:40]
             hall_G = [hall_G[i] for i in keep]
             hall_s = [hall_s[i] for i in keep]
             hall_meta = [hall_meta[i] for i in keep]
-        log(f"island {seed} gen {gens}: train best {fit.max():+.2f} median {np.median(fit):+.2f} | "
-            f"val best {vs.max():+.2f} | hall {len(hall_G)}")
-    keep = np.argsort(-np.array(hall_s))[:30]
+        if len(curve) % 5 == 1:
+            log(f"island {seed} gen {gens}: sample best {fit.max():+.2f} median {np.median(fit):+.2f} | "
+                f"val best {vs.max():+.2f} | hall {len(hall_G)}")
+    keep = np.argsort(-np.array(hall_s))[:40]
     hall_G = [hall_G[i] for i in keep]
     hall_meta = [hall_meta[i] for i in keep]
     np.savez_compressed(out_path, G=np.array(hall_G), pop=G, sig=sig, island=seed,
                         meta=json.dumps(hall_meta), curve=json.dumps(curve))
-    log(f"island {seed} done: {gens} generations")
+    log(f"island {seed} done: {gens} generations ({'seeded from hall of fame' if seeded else 'fresh start'})")
 
 
 def consensus_returns(Gs, H, X, R, cfg):
@@ -97,7 +161,7 @@ def consensus_returns(Gs, H, X, R, cfg):
     b, cb = Book(len(Gs), A), Book(1, A)
     out = []
     for t in range(len(X)):
-        tgt = decide(net, X[t], b.pos, lim["max_gross_leverage"])
+        tgt = decide(net, X[t], b.pos, lim["max_gross_leverage"], b.mem)
         apply(b, tgt, R[t], cfg["cost_per_side"], cfg["financing_per_hour"], lim["agent_max_drawdown"])
         tg = tgt[b.alive].mean(0, keepdims=True) if b.alive.any() else np.zeros((1, A))
         r, _ = apply(cb, tg, R[t], cfg["cost_per_side"], cfg["financing_per_hour"], 1.01)
@@ -105,7 +169,7 @@ def consensus_returns(Gs, H, X, R, cfg):
     return np.array(out)
 
 
-def finalize(files, X, R, ts, cfg, products):
+def finalize(files, X, R, ts, cfg, products, prior_hall=None):
     H = cfg["evolution"]["hidden"]
     tr, va, te = split(len(X), cfg)
     Gs, meta, pops, curves = [], [], [], {}
@@ -116,10 +180,20 @@ def finalize(files, X, R, ts, cfg, products):
             meta += json.loads(str(z["meta"]))
         pops.append(z["pop"])
         curves[int(z["island"])] = json.loads(str(z["curve"]))
+    if prior_hall is not None and len(prior_hall):
+        Gs.append(prior_hall)
+        meta += [dict(island=-1, gen=0, seeded=True) for _ in range(len(prior_hall))]
     G = np.vstack(Gs)
-    resets = [a for a, _ in va] + [b for _, b in va]
-    simulate(G, H, X[:te.start], R[:te.start], *_args(cfg), resets=resets)
-    vexpo = simulate.last_expo.copy()
+    uniq = []
+    for k in range(len(G)):       # drop exact repeats (a hall-of-fame genome can survive in several places)
+        if not any(np.abs(G[k] - G[j]).max() < 1e-6 for j in uniq):
+            uniq.append(k)
+    G = G[uniq]
+    meta = [meta[k] for k in uniq]
+    Xv, Rv, vb = compact(X[:te.start], R[:te.start], va)
+    vs_, vd_, vt_, vexpo = score_val(G, H, Xv, Rv, vb, cfg)
+    for k, m in enumerate(meta):
+        m.update(val_sharpe=float(vs_[k]), val_dd=float(vd_[k]), val_ret=float(vt_[k]), train_fit=0.0)
     rets = simulate(G, H, X[te], R[te], *_args(cfg))
     texpo = simulate.last_expo.copy()
     s, d, tot = metrics(rets)
@@ -129,7 +203,7 @@ def finalize(files, X, R, ts, cfg, products):
     for k, m in enumerate(meta):
         m.update(test_sharpe=float(s[k]), test_dd=float(d[k]), test_ret=float(tot[k]), idx=k,
                  beta=float(beta[k]), neut=float(neut[k]), expo=float(texpo[k]), hist_expo=float(vexpo[k]))
-        m["val_score"] = float(val_score(m["val_sharpe"], m["val_dd"]))
+        m["val_score"] = float(val_score(m["val_sharpe"], m["val_dd"]) - 10 * max(evolve.MIN_EXPOSURE - m["hist_expo"], 0))
     by_val = sorted(meta, key=lambda m: -m["val_score"])
     gate = cfg["deploy_gate"]
     passed = [m for m in by_val if m["val_sharpe"] >= gate["min_val_sharpe"] and m["val_dd"] <= gate["max_val_drawdown"]

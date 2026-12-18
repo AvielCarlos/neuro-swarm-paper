@@ -3,6 +3,8 @@ name: research
 permissions:
   contents: write
 on:
+  schedule:
+    - cron: "7 5 * * *"   # nightly, ~10 PM Pacific
   workflow_dispatch:
     inputs:
       minutes:
@@ -10,6 +12,8 @@ on:
         default: "150"
 jobs:
   prep:
+    # scheduled research only runs while the repo is public (free unlimited minutes)
+    if: github.event_name == 'workflow_dispatch' || github.event.repository.private == false
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -28,7 +32,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        island: [0, 1, 2, 3]
+        island: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]
     steps:
       - uses: actions/checkout@v4
         with: { ref: main }

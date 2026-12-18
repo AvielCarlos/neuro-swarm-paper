@@ -16,6 +16,8 @@ def _book_from(states, A):
         b.eq[i] = s["eq"]
         b.peak[i] = s["peak"]
         b.alive[i] = s["status"] == "live"
+        if "mem" in s:
+            b.mem[i] = np.array(s["mem"]).reshape(b.mem[i].shape)
     return b
 
 
@@ -24,6 +26,8 @@ def _write_back(states, b, ts, record):
         s["pos"] = b.pos[i].round(6).tolist()
         s["eq"] = float(b.eq[i])
         s["peak"] = float(b.peak[i])
+        if s.get("id") != "SWARM":
+            s["mem"] = b.mem[i].round(5).ravel().tolist()
         if record:
             s["hist"].append([int(ts), round(float(b.eq[i]), 2)])
 
@@ -75,7 +79,7 @@ def step(state, cfg, ts, X, R, halted, log):
             pend = np.zeros_like(pend)
             cpend = np.zeros_like(cpend)
         else:
-            pend = decide(net, X[t], book.pos, lim["max_gross_leverage"])
+            pend = decide(net, X[t], book.pos, lim["max_gross_leverage"], book.mem)
             pend[~book.alive] = 0
             alive_t = pend[book.alive]
             cpend = alive_t.mean(0, keepdims=True) if len(alive_t) else np.zeros((1, A))
@@ -90,9 +94,12 @@ def new_agent(aid, genome, ts_now, X_now, cfg, val):
     H = cfg["evolution"]["hidden"]
     eq0 = cfg["limits"]["starting_equity"]
     G = np.array([genome])
-    tgt = decide(decode(G, H), X_now, np.zeros((1, X_now.shape[0])), cfg["limits"]["max_gross_leverage"])[0]
+    from .brain import MEM
+    mem = np.zeros((1, X_now.shape[0], MEM))
+    tgt = decide(decode(G, H), X_now, np.zeros((1, X_now.shape[0])), cfg["limits"]["max_gross_leverage"], mem)[0]
     return {
         "id": aid, "genome": [round(float(x), 5) for x in genome], "born_ts": int(ts_now),
         "status": "live", "eq": eq0, "peak": eq0, "pos": [0.0] * X_now.shape[0],
-        "target": tgt.round(6).tolist(), "val": val, "hist": [[int(ts_now), eq0]],
+        "target": tgt.round(6).tolist(), "mem": mem[0].round(5).ravel().tolist(), "val": val,
+        "hist": [[int(ts_now), eq0]],
     }

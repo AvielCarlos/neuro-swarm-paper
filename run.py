@@ -55,7 +55,9 @@ def market(cfg, p, synthetic, upto=None, fetch=True):
 
 
 def signature(cfg):
-    return {"products": cfg["products"], "features": features.N_FEATURES, "hidden": cfg["evolution"]["hidden"]}
+    from swarm.brain import genome_len
+    return {"products": cfg["products"], "features": features.N_FEATURES, "hidden": cfg["evolution"]["hidden"],
+            "genome": genome_len(cfg["evolution"]["hidden"])}
 
 
 def load_state(p):
@@ -88,7 +90,7 @@ def load_pop(p, state):
     return None, None
 
 
-def evolve_and_deploy(state, cfg, ts, X, R, rng):
+def evolve_and_deploy(state, cfg, ts, X, R, rng, close=None):
     ev, gate = cfg["evolution"], cfg["deploy_gate"]
     G, sig = state.pop("_G", None), state.pop("_sig", None)
     gens = ev["daily_generations"] if G is not None else ev["bootstrap_generations"]
@@ -97,11 +99,13 @@ def evolve_and_deploy(state, cfg, ts, X, R, rng):
     tr, va = evolve.interleaved_blocks(end, start, ev["fold_days"] * 24)
     log(f"evolving {gens} generations on {len(tr)} train blocks, {len(va)} interleaved validation blocks")
     t0 = time.time()
-    G, sig, fit, hist = evolve.run(G, sig, X[:end], R[:end], cfg, gens, rng, log, blocks=tr)
+    vol = state.pop("_vol", None)
+    Xa, Ra, tra = research.augmented(X[:end], R[:end], tr, ts, close, vol, cfg)
+    G, sig, fit, hist = evolve.run(G, sig, Xa, Ra, cfg, gens, rng, log, blocks=tra)
     state["generations"] += gens
     top = np.argsort(-fit)[:10]
     expo = evolve.simulate.last_expo[top]
-    rr = evolve.run.last_rets[:, top]
+    rr = evolve.run.last_rets[:end, top]
     vs, _, vt = research.metrics(research.concat(rr, va))
     vd = research.block_dd(rr, va)
     cand = []
@@ -161,7 +165,8 @@ def cmd_step(synthetic=False, upto=None):
         seed = os.path.join(p["state"], "seed.npz")
         if os.path.exists(seed) and state.get("seeded"):
             z = np.load(seed)
-            G, sig = z["G"], z["sig"]
+            if z["G"].shape[1] == signature(cfg)["genome"]:
+                G, sig = z["G"], z["sig"]
     halted = os.path.exists(p["kill"])  # the file is the single source of truth
     if not halted and state.get("auto_kill"):
         # a person deleted KILL_SWITCH after an automatic trip: resume with fresh peaks
@@ -186,7 +191,9 @@ def cmd_step(synthetic=False, upto=None):
         log("waiting for the overnight research run to seed the population")
     if not halted and not waiting and ts[-1] - state["last_evolve_ts"] >= cfg["evolution"]["evolve_every_hours"] * 3600:
         state["_G"], state["_sig"] = G, sig
-        G, sig = evolve_and_deploy(state, cfg, ts, X, R, rng)
+        if not synthetic:
+            state["_vol"] = data.aligned(p["data"], cfg["products"])[2]
+        G, sig = evolve_and_deploy(state, cfg, ts, X, R, rng, close)
     save_state(p, state, G, sig)
     report.write(p, state, cfg, ts, close, halted)
 
@@ -197,12 +204,23 @@ def cmd_prep():
     market(cfg, p, False)
 
 
+def load_hall(p, cfg):
+    f = os.path.join(p["state"], "hall.npz")
+    if os.path.exists(f):
+        G = np.load(f)["G"]
+        if len(G) and G.shape[1] == signature(cfg)["genome"]:
+            return G
+    return None
+
+
 def cmd_island(k, minutes):
     cfg = load_cfg()
     p = paths(False)
     ts, close, X, R = market(cfg, p, False, fetch=False)
     os.makedirs(os.path.join(ROOT, "out"), exist_ok=True)
-    research.island(k, minutes, X, R, cfg, os.path.join(ROOT, "out", f"island_{k}.npz"), log)
+    _, _, vol = data.aligned(p["data"], cfg["products"])
+    research.island(k, minutes, X, R, cfg, os.path.join(ROOT, "out", f"island_{k}.npz"), log,
+                    ts=ts, close=close, vol=vol, hall=load_hall(p, cfg))
 
 
 def cmd_finalize():
@@ -212,41 +230,55 @@ def cmd_finalize():
     ts, close, X, R = market(cfg, p, False, fetch=False)
     files = sorted(glob.glob(os.path.join(ROOT, "out", "**", "island_*.npz"), recursive=True))
     log("islands:", files)
-    res = research.finalize(files, X, R, ts, cfg, cfg["products"])
+    res = research.finalize(files, X, R, ts, cfg, cfg["products"], prior_hall=load_hall(p, cfg))
     report.leaderboard(p, res, cfg)
+    # persistent all-time hall of fame (re-scored every run on the current validation blocks)
+    hall = res["G"][[m["idx"] for m in res["by_val"][:60]]]
+    np.savez_compressed(os.path.join(p["state"], "hall.npz"), G=hall)
     # seed the live population with a mix of every island's final population
     pops = [q for q in res["pops"] if q is not None and len(q)]
     P = cfg["evolution"]["population"]
     per = max(1, P // len(pops))
     G = np.vstack([q[:per] for q in pops])[:P]
     np.savez_compressed(os.path.join(p["state"], "seed.npz"), G=G, sig=np.full(len(G), 0.15))
-    # fresh live book; deploy the validated team members that also held up on the test window
-    for f in ("swarm.json", "population.npz"):
-        if os.path.exists(os.path.join(p["state"], f)):
-            os.remove(os.path.join(p["state"], f))
+    # keep the live book running; add up to 2 new agents per research run if slots are free
     state = load_state(p)
     state["seeded"] = True
-    state["generations"] = 0
-    now = int(ts[-1])
-    state["last_ts"] = now
-    state["last_evolve_ts"] = now
+    if state["last_ts"] and state["last_ts"] in set(ts.tolist()):
+        bi = int(np.searchsorted(ts, state["last_ts"]))   # join the live book at its current bar
+    else:
+        bi = len(ts) - 1
+        state["last_ts"] = int(ts[bi])
+    now = int(ts[bi])
+    # fresh research genomes also flow into the live evolving population (replace its weakest quarter)
+    popf = os.path.join(p["state"], "population.npz")
+    if state.get("generations", 0) > 0 and os.path.exists(popf):
+        z = np.load(popf)
+        LG, Lsig = z["G"].copy(), z["sig"].copy()
+        k = len(LG) // 4
+        LG[-k:], Lsig[-k:] = G[:k], 0.15
+        np.savez_compressed(popf, G=LG, sig=Lsig)
     lim = cfg["deploy_gate"]
-    picks = [m for m in res["passed"] if m["test_sharpe"] > 0 and m["test_dd"] <= lim["max_val_drawdown"]][:5]
+    alive = [a for a in state["agents"] if a["status"] == "live"]
+    free = max(0, min(2, lim["max_live_agents"] - len(alive)))
+    picks = [m for m in res["passed"] if m["test_sharpe"] > 0 and m["test_dd"] <= lim["max_val_drawdown"]][:free]
     eq0 = cfg["limits"]["starting_equity"]
     for m in picks:
         aid = f"A{state['next_id']:03d}"
         state["next_id"] += 1
         val = {"fit": round(m["train_fit"], 3), "vs": round(m["val_sharpe"], 3), "vd": round(m["val_dd"], 3),
                "vt": round(m["val_ret"], 3), "test_sharpe": round(m["test_sharpe"], 3), "island": m["island"]}
-        state["agents"].append(live.new_agent(aid, res["G"][m["idx"]], now, X[-1], cfg, val))
-        state["events"].append([now, f"{aid} deployed from island {m['island']} (val Sharpe {m['val_sharpe']:.2f}, test Sharpe {m['test_sharpe']:.2f})"])
-    if picks:
+        state["agents"].append(live.new_agent(aid, res["G"][m["idx"]], now, X[bi], cfg, val))
+        state["events"].append([now, f"{aid} deployed from research island {m['island']} (val Sharpe {m['val_sharpe']:.2f}, test Sharpe {m['test_sharpe']:.2f})"])
+    if picks and state["consensus"] is None:
         state["start_ts"] = now
-        tg = np.array([a["target"] for a in state["agents"]])
         state["consensus"] = {"id": "SWARM", "status": "live", "eq": eq0, "peak": eq0,
-                              "pos": [0.0] * X.shape[1], "target": tg.mean(0).round(6).tolist(), "hist": [[now, eq0]]}
+                              "pos": [0.0] * X.shape[1], "target": [0.0] * X.shape[1], "hist": [[now, eq0]]}
+    if picks:
+        tg = np.array([a["target"] for a in state["agents"] if a["status"] == "live"])
+        state["consensus"]["target"] = tg.mean(0).round(6).tolist()
     else:
-        state["events"].append([now, "research finished: no genome passed both validation and test, nothing deployed yet"])
+        state["events"].append([now, "research run finished: no new genome passed validation + test"])
     save_state(p, state, None, None)
     report.write(p, state, cfg, ts, close, os.path.exists(p["kill"]))
     log(f"deployed {len(picks)} agents")

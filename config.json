@@ -10,7 +10,17 @@
     "AVAX-USD",
     "LINK-USD",
     "LTC-USD",
-    "DOT-USD"
+    "DOT-USD",
+    "BCH-USD",
+    "XLM-USD",
+    "ATOM-USD",
+    "UNI-USD",
+    "AAVE-USD",
+    "NEAR-USD",
+    "FIL-USD",
+    "ETC-USD",
+    "HBAR-USD",
+    "ICP-USD"
   ],
   "backfill_days": 730,
   "cost_per_side": 0.002,
@@ -23,7 +33,7 @@
   },
   "evolution": {
     "population": 128,
-    "hidden": 8,
+    "hidden": 16,
     "elite": 8,
     "tournament": 3,
     "immigrants": 12,
@@ -32,7 +42,8 @@
     "train_days": 540,
     "fold_days": 30,
     "validation_days": 45,
-    "evolve_every_hours": 24
+    "evolve_every_hours": 24,
+    "mirror_training": true
   },
   "deploy_gate": {
     "min_val_sharpe": 0.5,

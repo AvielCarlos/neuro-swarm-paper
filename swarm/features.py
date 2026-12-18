@@ -81,3 +81,17 @@ def next_returns(close):
     R = np.zeros_like(close)
     R[:-1] = close[1:] / close[:-1] - 1
     return R
+
+
+def mirror(ts, close, vol, X_real):
+    """Upside-down market: every price path inverted (rallies become crashes and vice versa).
+    Training on real + mirrored history means a permanent long (or short) bias scores zero,
+    so genomes must learn WHEN to be long or short. Directional context (sentiment, VIX,
+    stocks, dollar, yields) is flipped too; attention (Wikipedia views) is not directional."""
+    cm = close[0] ** 2 / close
+    Xm = build(ts, cm, vol, None)
+    k0 = len(BASE_NAMES) + len(ta.NAMES)
+    for j, name in enumerate(ext.NAMES):
+        col = k0 + j
+        Xm[..., col] = X_real[..., col] if name.startswith("Wikipedia") else -X_real[..., col]
+    return Xm, next_returns(cm)
