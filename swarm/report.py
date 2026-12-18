@@ -100,7 +100,7 @@ def write(p, state, cfg, ts, close, halted):
                "Blue = swarm consensus (average of live agents), grey = individual agents.", "",
                "| Strategy | Equity | Return | Sharpe (ann.) | Max drawdown |", "|---|---:|---:|---:|---:|"]
         rows = [("**Swarm consensus**", [h[1] for h in cons["hist"]]),
-                ("Buy & hold BTC/ETH/SOL", bh.tolist()), ("Buy & hold BTC", btc.tolist())]
+                (f"Buy & hold, all {close.shape[1]} coins", bh.tolist()), ("Buy & hold BTC", btc.tolist())]
         for name, e in rows:
             s, d, r = _sharpe_dd(e)
             md.append(f"| {name} | ${e[-1]:,.0f} | {r:+.1%} | {s:.2f} | {d:.1%} |")
@@ -159,7 +159,7 @@ def leaderboard(p, res, cfg):
     day = lambda i: time.strftime("%Y-%m-%d", time.gmtime(int(ts[min(i, len(ts) - 1)])))
     nb = lambda b: len(b)
     md = ["# Overnight research leaderboard", "",
-          f"History {day(tr[0][0])} to {day(te.start)} cut into 30-day blocks: every 4th block is validation "
+          f"History {day(tr[0][0])} to {day(te.start)} cut into 30-day blocks: every 3rd block is validation "
           f"({nb(va)} blocks spread across bull, bear and sideways markets), the other {nb(tr)} are training. "
           f"**Test {day(te.start)} to {day(te.stop)}** ({(te.stop - te.start) // 24} days) was never seen by any island. "
           f"{len(cfg['products'])} markets: {', '.join(x.split('-')[0] for x in cfg['products'])}. "
@@ -172,12 +172,12 @@ def leaderboard(p, res, cfg):
         s, d, t = metrics(r)
         md.append(f"| {name} | {t:+.1%} | {s:.2f} | {d:.1%} |")
     md += ["", "## Top genomes (ranked by validation, then scored on test)", "",
-           "| Rank | Island | Generation | Val Sharpe | Val DD | Test return | Test Sharpe | Test DD | Market beta | Neutrality gene | Avg exposure |",
-           "|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|"]
+           "| Rank | Island | Generation | Val Sharpe | Val DD | Test return | Test Sharpe | Test DD | Val months won | Market beta | Neutrality gene | Avg exposure |",
+           "|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|"]
     for k, m in enumerate(res["by_val"][:15]):
         isl = "past best" if m['island'] < 0 else m['island']
         md.append(f"| {k+1} | {isl} | {m['gen']} | {m['val_sharpe']:.2f} | {m['val_dd']:.1%} | "
-                  f"{m['test_ret']:+.1%} | {m['test_sharpe']:.2f} | {m['test_dd']:.1%} | {m.get('beta', 0):.2f} | {m.get('neut', 0):.2f} | {m.get('expo', 0):.0%} |")
+                  f"{m['test_ret']:+.1%} | {m['test_sharpe']:.2f} | {m['test_dd']:.1%} | {m.get('val_frac_pos', 0):.0%} | {m.get('beta', 0):.2f} | {m.get('neut', 0):.2f} | {m.get('expo', 0):.0%} |")
     ts_ = np.array([m["test_sharpe"] for m in res["meta"]])
     md += ["", f"Across all {len(res['meta'])} hall-of-fame genomes: median test Sharpe {np.median(ts_):.2f}, "
            f"{(ts_ > 0).mean():.0%} positive. Correlation between validation score and test Sharpe: "

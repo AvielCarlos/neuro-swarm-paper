@@ -108,10 +108,11 @@ def evolve_and_deploy(state, cfg, ts, X, R, rng, close=None):
     rr = evolve.run.last_rets[:end, top]
     vs, _, vt = research.metrics(research.concat(rr, va))
     vd = research.block_dd(rr, va)
+    frac = (np.stack([research.metrics(rr[a:b])[0] for a, b in va]) > 0).mean(0)
     cand = []
     for k, i in enumerate(top):
         ok = (fit[i] > 0 and vs[k] >= gate["min_val_sharpe"] and vd[k] <= gate["max_val_drawdown"]
-              and expo[k] >= evolve.MIN_EXPOSURE)
+              and expo[k] >= evolve.MIN_EXPOSURE and frac[k] >= 0.6)
         cand.append(dict(i=int(i), fit=float(fit[i]), vs=float(vs[k]), vd=float(vd[k]), vt=float(vt[k]), ok=bool(ok)))
     passed = sorted([c for c in cand if c["ok"]], key=lambda c: -c["vs"])
     rec = {"ts": int(ts[-1]), "gens": state["generations"], "best_fit": float(fit.max()),

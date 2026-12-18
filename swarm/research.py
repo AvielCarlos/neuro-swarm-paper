@@ -81,7 +81,14 @@ def score_val(G, H, Xv, Rv, vb, cfg):
     expo = simulate.last_expo.copy()
     s, _, tot = metrics(rets)
     d = block_dd(rets, vb)
+    bs = np.stack([metrics(rets[a:b])[0] for a, b in vb])     # Sharpe in each validation month
+    score_val.last = dict(frac_pos=(bs > 0).mean(0), worst=bs.min(0))
     return s, d, tot, expo
+
+
+def consistent_score(s, d, worst):
+    """Validation score: overall Sharpe and the worst single month count equally."""
+    return 0.5 * s + 0.5 * worst - 3.0 * np.maximum(d - 0.10, 0)
 
 
 def initial_population(rng, cfg, hall):
@@ -129,7 +136,7 @@ def island(seed, minutes, X, R, cfg, out_path, log=print, ts=None, close=None, v
         fit, _ = evolve.fitness(G, H, Xc, Rc, cfg, cb)
         top = np.argsort(-fit)[:16]
         s, d, tot, expo = score_val(G[top], H, Xv, Rv, vb, cfg)
-        vs = val_score(s, d) - 10 * np.maximum(evolve.MIN_EXPOSURE - expo, 0)
+        vs = consistent_score(s, d, score_val.last["worst"]) - 10 * np.maximum(evolve.MIN_EXPOSURE - expo, 0)
         curve.append([gens, float(fit.max()), float(np.median(fit)), float(vs.max())])
         for k, i in enumerate(top):
             if any(np.linalg.norm(G[i] - g) < 0.5 for g in hall_G):
@@ -192,8 +199,10 @@ def finalize(files, X, R, ts, cfg, products, prior_hall=None):
     meta = [meta[k] for k in uniq]
     Xv, Rv, vb = compact(X[:te.start], R[:te.start], va)
     vs_, vd_, vt_, vexpo = score_val(G, H, Xv, Rv, vb, cfg)
+    vfp, vw = score_val.last["frac_pos"], score_val.last["worst"]
     for k, m in enumerate(meta):
-        m.update(val_sharpe=float(vs_[k]), val_dd=float(vd_[k]), val_ret=float(vt_[k]), train_fit=0.0)
+        m.update(val_sharpe=float(vs_[k]), val_dd=float(vd_[k]), val_ret=float(vt_[k]), train_fit=0.0,
+                 val_frac_pos=float(vfp[k]), val_worst=float(vw[k]))
     rets = simulate(G, H, X[te], R[te], *_args(cfg))
     texpo = simulate.last_expo.copy()
     s, d, tot = metrics(rets)
@@ -203,14 +212,15 @@ def finalize(files, X, R, ts, cfg, products, prior_hall=None):
     for k, m in enumerate(meta):
         m.update(test_sharpe=float(s[k]), test_dd=float(d[k]), test_ret=float(tot[k]), idx=k,
                  beta=float(beta[k]), neut=float(neut[k]), expo=float(texpo[k]), hist_expo=float(vexpo[k]))
-        m["val_score"] = float(val_score(m["val_sharpe"], m["val_dd"]) - 10 * max(evolve.MIN_EXPOSURE - m["hist_expo"], 0))
+        m["val_score"] = float(consistent_score(m["val_sharpe"], m["val_dd"], m["val_worst"])
+                               - 10 * max(evolve.MIN_EXPOSURE - m["hist_expo"], 0))
     by_val = sorted(meta, key=lambda m: -m["val_score"])
     gate = cfg["deploy_gate"]
     passed = [m for m in by_val if m["val_sharpe"] >= gate["min_val_sharpe"] and m["val_dd"] <= gate["max_val_drawdown"]
-              and m["hist_expo"] >= evolve.MIN_EXPOSURE]
+              and m["hist_expo"] >= evolve.MIN_EXPOSURE and m["val_frac_pos"] >= 0.6]
     team = (passed or by_val)[:5]
     cons = consensus_returns(G[[m["idx"] for m in team]], H, X[te], R[te], cfg)
-    bench = {"Buy & hold, all 10 equal weight": R[te].mean(1), "Buy & hold, BTC": R[te][:, 0]}
+    bench = {f"Buy & hold, all {R.shape[1]} equal weight": R[te].mean(1), "Buy & hold, BTC": R[te][:, 0]}
     gates = decode(G[[m["idx"] for m in by_val[:10]]], H)["gate"].mean(0)
     sig_rank = sorted(zip(NAMES, gates.tolist()), key=lambda x: -x[1])
     return dict(G=G, meta=meta, by_val=by_val, passed=passed, team=team, cons=cons, bench=bench,

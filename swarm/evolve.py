@@ -39,7 +39,7 @@ def block_scores(rets, blocks):
     return 0.5 * S.mean(0) + 0.5 * np.sort(S, 0)[:k].mean(0)
 
 
-def interleaved_blocks(T, start, block, every=4):
+def interleaved_blocks(T, start, block, every=3):
     """Cut [start, T) into blocks; every `every`-th block is validation, the rest train.
     Validation then spans bull, bear and chop regimes instead of one recent stretch."""
     tr, va = [], []
@@ -67,8 +67,29 @@ def fitness(G, H, X, R, cfg, blocks=None):
         active = (np.abs(rets) > 0).mean(0)
     fit = np.where(active < 0.05, np.minimum(fit, 0.0), fit)  # do-nothing genomes can't win
     fit = fit - PARSIMONY * decode(G, H)["gate"].mean(1)      # prefer agents using fewer signals
-    fit = fit - 10 * np.maximum(MIN_EXPOSURE - simulate.last_expo, 0)
+    fit = fit - 3 * np.maximum(MIN_EXPOSURE - simulate.last_expo, 0)
+    fit = fit - crowding(fit, rets)
     return fit, rets
+
+
+def crowding(fit, rets, thresh=0.97, penalty=1.0):
+    """Behaviour diversity: a genome whose hour-by-hour P&L is a near copy of a fitter
+    genome's is penalised, so the swarm keeps exploring different strategies."""
+    order = np.argsort(-fit)
+    r = rets[:, order]
+    sd = r.std(0)
+    z = (r - r.mean(0)) / np.where(sd > 0, sd, 1)
+    C = (z.T @ z) / len(r)
+    pen = np.zeros(len(fit))
+    kept = []
+    for k in range(len(order)):
+        if sd[k] == 0:
+            continue
+        if kept and C[k, kept].max() > thresh:
+            pen[order[k]] = penalty
+        else:
+            kept.append(k)
+    return pen
 
 
 def next_generation(rng, G, sig, fit, ev):

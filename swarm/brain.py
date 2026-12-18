@@ -40,6 +40,7 @@ def decode(G, H):
 def random_genomes(rng, P, H, scale=0.5):
     G = rng.normal(0, scale, (P, genome_len(H)))
     G[:, -(3 + N_FEATURES):] = rng.normal(0, 1.0, (P, 3 + N_FEATURES))
+    G[:, -(3 + N_FEATURES)] = rng.normal(1.0, 0.5, P)   # start with real leverage appetite, not a flat book
     return G
 
 
