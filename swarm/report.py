@@ -188,6 +188,11 @@ def leaderboard(p, res, cfg):
            "| Signal | Attention |", "|---|---:|"]
     for name, g in res["sig_rank"][:15]:
         md.append(f"| {name} | {g:.2f} |")
+    names = [n for n, _ in res["sig_rank"]]
+    moon = [(names.index(n) + 1, g) for n, g in res["sig_rank"] if "placebo" in n]
+    if moon:
+        md += ["", f"**Placebo check:** moon-phase inputs rank {moon[0][0]} and {moon[1][0]} of {len(names)} "
+               f"(attention {moon[0][1]:.2f} / {moon[1][1]:.2f}). A high rank would mean genomes are fitting noise."]
     md += ["", "Least used: " + ", ".join(n for n, _ in res["sig_rank"][-6:]) + ".", "",
            "## Islands", "", "| Island | Generations | Final best train fitness | Best val score seen |", "|---:|---:|---:|---:|"]
     for k, c in sorted(res["curves"].items()):
