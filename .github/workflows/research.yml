@@ -1,0 +1,66 @@
+name: research
+# Overnight evolution islands + honest test-window leaderboard. PAPER TRADING ONLY.
+permissions:
+  contents: write
+on:
+  workflow_dispatch:
+    inputs:
+      minutes:
+        description: "Minutes each island evolves"
+        default: "150"
+jobs:
+  prep:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: main }
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12", cache: pip }
+      - run: pip install -r requirements.txt
+      - run: python run.py prep
+      - uses: actions/upload-artifact@v4
+        with: { name: data, path: data, retention-days: 3 }
+  island:
+    needs: prep
+    runs-on: ubuntu-latest
+    timeout-minutes: 200
+    strategy:
+      fail-fast: false
+      matrix:
+        island: [0, 1, 2, 3]
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: main }
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12", cache: pip }
+      - run: pip install -r requirements.txt
+      - uses: actions/download-artifact@v4
+        with: { name: data, path: data }
+      - run: python run.py island ${{ matrix.island }} ${{ inputs.minutes || '150' }}
+      - uses: actions/upload-artifact@v4
+        with: { name: "island-${{ matrix.island }}", path: "out/island_${{ matrix.island }}.npz", retention-days: 14 }
+  finalize:
+    needs: island
+    if: always() && needs.prep.result == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    concurrency: { group: swarm, cancel-in-progress: false }
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: main }
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12", cache: pip }
+      - run: pip install -r requirements.txt
+      - uses: actions/download-artifact@v4
+        with: { name: data, path: data }
+      - uses: actions/download-artifact@v4
+        with: { pattern: "island-*", path: out }
+      - run: python run.py finalize
+      - name: Save leaderboard, seed and live state
+        run: |
+          git config user.name "swarm-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A data state docs README.md
+          git diff --cached --quiet || git commit -m "overnight research results $(date -u +%Y-%m-%dT%H:%MZ)"
+          for i in 1 2 3; do git pull --rebase -q && git push -q && break; sleep 5; done

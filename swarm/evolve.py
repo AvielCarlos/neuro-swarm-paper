@@ -7,10 +7,11 @@ evolution never sees; the real out-of-sample test is the live paper run after de
 """
 import numpy as np
 
-from .brain import genome_len, metrics, random_genomes, simulate
+from .brain import decode, genome_len, metrics, random_genomes, simulate
 
 FOLD_DD_FREE = 0.10   # drawdown tolerated before penalty
 FOLD_DD_PENALTY = 3.0
+PARSIMONY = 0.15
 
 
 def fold_scores(rets, fold_len):
@@ -22,7 +23,9 @@ def fold_scores(rets, fold_len):
         s, mdd, _ = metrics(seg)
         scores.append(s - FOLD_DD_PENALTY * np.maximum(mdd - FOLD_DD_FREE, 0))
     S = np.stack(scores)  # (folds, P)
-    return 0.5 * S.mean(0) + 0.5 * S.min(0)
+    k = max(1, len(S) // 4)
+    worst = np.sort(S, 0)[:k].mean(0)
+    return 0.5 * S.mean(0) + 0.5 * worst   # average month and the worst quarter of months
 
 
 def fitness(G, H, X, R, cfg):
@@ -32,6 +35,7 @@ def fitness(G, H, X, R, cfg):
     fit = fold_scores(rets, cfg["evolution"]["fold_days"] * 24)
     active = (np.abs(rets) > 0).mean(0)
     fit = np.where(active < 0.05, np.minimum(fit, 0.0), fit)  # do-nothing genomes can't win
+    fit = fit - PARSIMONY * decode(G, H)["gate"].mean(1)      # prefer agents using fewer signals
     return fit, rets
 
 

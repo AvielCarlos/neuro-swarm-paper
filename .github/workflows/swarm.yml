@@ -12,17 +12,15 @@ concurrency:
 jobs:
   run:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
+        with: { ref: main }
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
           cache: pip
       - run: pip install -r requirements.txt
-      - name: Backtest honesty check (first run only)
-        run: |
-          if [ ! -f docs/backtest.md ]; then python run.py backtest; fi
       - name: Step the swarm
         run: python run.py step
       - name: Save state and dashboard

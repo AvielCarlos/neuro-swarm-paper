@@ -1,12 +1,23 @@
 {
   "_note": "PAPER TRADING ONLY. No exchange keys, no orders, no real money anywhere in this repo.",
-  "products": ["BTC-USD", "ETH-USD", "SOL-USD"],
-  "backfill_days": 400,
+  "products": [
+    "BTC-USD",
+    "ETH-USD",
+    "SOL-USD",
+    "XRP-USD",
+    "DOGE-USD",
+    "ADA-USD",
+    "AVAX-USD",
+    "LINK-USD",
+    "LTC-USD",
+    "DOT-USD"
+  ],
+  "backfill_days": 730,
   "cost_per_side": 0.002,
-  "financing_per_hour": 0.0000125,
+  "financing_per_hour": 1.25e-05,
   "limits": {
     "max_gross_leverage": 2.0,
-    "agent_max_drawdown": 0.20,
+    "agent_max_drawdown": 0.2,
     "swarm_max_drawdown": 0.25,
     "starting_equity": 10000
   },
@@ -18,9 +29,9 @@
     "immigrants": 12,
     "bootstrap_generations": 300,
     "daily_generations": 60,
-    "train_days": 330,
+    "train_days": 540,
     "fold_days": 30,
-    "validation_days": 21,
+    "validation_days": 45,
     "evolve_every_hours": 24
   },
   "deploy_gate": {

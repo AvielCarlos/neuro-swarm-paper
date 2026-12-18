@@ -1,7 +1,9 @@
 """Entry point.  PAPER TRADING ONLY: there is no broker, key or order code in this repo.
 
-  python run.py step              fetch new candles, step live agents, evolve daily, redraw dashboard
-  python run.py backtest          one-off honesty test on history (writes docs/backtest.md)
+  python run.py step              fetch new data, step live agents, evolve daily, redraw dashboard
+  python run.py prep              fetch candles + context data only
+  python run.py island K MINUTES  overnight research: evolve island K for MINUTES (writes out/island_K.npz)
+  python run.py finalize          score all islands on the untouched test window, seed the live swarm
   python run.py step --synthetic  offline test on made-up data (writes to ./_synthetic)
 """
 import json
@@ -11,7 +13,7 @@ import time
 
 import numpy as np
 
-from swarm import data, evolve, features, live, report
+from swarm import data, evolve, ext, features, live, report, research
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
 
@@ -34,27 +36,37 @@ def paths(synthetic):
     return p
 
 
-def market(cfg, p, synthetic, upto=None):
+def market(cfg, p, synthetic, upto=None, fetch=True):
     if synthetic:
-        ts, close, vol = data.synthetic(seed=1)
+        ts, close, vol = data.synthetic(seed=1, n_assets=len(cfg["products"]))
         if upto is not None:
             k = np.searchsorted(ts, upto, side="right")
             ts, close, vol = ts[:k], close[:k], vol[:k]
+        ddir = None
     else:
-        added = data.update(p["data"], cfg["products"], cfg["backfill_days"])
-        log("new candles:", added)
+        if fetch:
+            log("new candles:", data.update(p["data"], cfg["products"], cfg["backfill_days"]))
+            log("context data:", ext.update(p["data"], int(time.time()) // 86400 - cfg["backfill_days"] - 70))
         ts, close, vol = data.aligned(p["data"], cfg["products"])
-    X = features.build(ts, close, vol)
+        ddir = p["data"]
+    X = features.build(ts, close, vol, ddir)
     R = features.next_returns(close)
     return ts, close, X, R
+
+
+def signature(cfg):
+    return {"products": cfg["products"], "features": features.N_FEATURES, "hidden": cfg["evolution"]["hidden"]}
 
 
 def load_state(p):
     f = os.path.join(p["state"], "swarm.json")
     if os.path.exists(f):
         with open(f) as fh:
-            return json.load(fh)
-    return {"last_ts": 0, "last_evolve_ts": 0, "generations": 0, "start_ts": None,
+            st = json.load(fh)
+        if st.get("signature") == signature(load_cfg()):
+            return st
+        log("state was built for a different market/feature set: starting fresh")
+    return {"signature": signature(load_cfg()), "last_ts": 0, "last_evolve_ts": 0, "generations": 0, "start_ts": None,
             "agents": [], "consensus": None, "events": [], "evolutions": [], "next_id": 1}
 
 
@@ -68,9 +80,9 @@ def save_state(p, state, G, sig):
         np.savez_compressed(os.path.join(p["state"], "population.npz"), G=G, sig=sig)
 
 
-def load_pop(p):
+def load_pop(p, state):
     f = os.path.join(p["state"], "population.npz")
-    if os.path.exists(f):
+    if state.get("generations", 0) > 0 and os.path.exists(f):
         z = np.load(f)
         return z["G"], z["sig"]
     return None, None
@@ -148,7 +160,12 @@ def cmd_step(synthetic=False, upto=None):
     p = paths(synthetic)
     ts, close, X, R = market(cfg, p, synthetic, upto)
     state = load_state(p)
-    G, sig = load_pop(p)
+    G, sig = load_pop(p, state)
+    if G is None and not synthetic:
+        seed = os.path.join(p["state"], "seed.npz")
+        if os.path.exists(seed) and state.get("seeded"):
+            z = np.load(seed)
+            G, sig = z["G"], z["sig"]
     halted = os.path.exists(p["kill"])  # the file is the single source of truth
     if not halted and state.get("auto_kill"):
         # a person deleted KILL_SWITCH after an automatic trip: resume with fresh peaks
@@ -168,72 +185,86 @@ def cmd_step(synthetic=False, upto=None):
             halted = True
     else:
         state["last_ts"] = int(ts[-1])
-    if not halted and ts[-1] - state["last_evolve_ts"] >= cfg["evolution"]["evolve_every_hours"] * 3600:
+    waiting = G is None and not synthetic
+    if waiting:
+        log("waiting for the overnight research run to seed the population")
+    if not halted and not waiting and ts[-1] - state["last_evolve_ts"] >= cfg["evolution"]["evolve_every_hours"] * 3600:
         state["_G"], state["_sig"] = G, sig
         G, sig = evolve_and_deploy(state, cfg, ts, X, R, rng)
     save_state(p, state, G, sig)
     report.write(p, state, cfg, ts, close, halted)
 
 
-def cmd_backtest(synthetic=False):
-    """Evolve on old data, pick champions on a validation window, then score them on a
-    final 60-day window nobody touched. Honest preview, not a promise."""
+def cmd_prep():
     cfg = load_cfg()
-    p = paths(synthetic)
-    ts, close, X, R = market(cfg, p, synthetic)
-    test = 60 * 24
-    T = len(ts) - test
-    tr, va = windows(T, cfg)
-    rng = np.random.default_rng(7)
-    G, sig, fit, _ = evolve.run(None, None, X[tr], R[tr], cfg, int(os.environ.get("BT_GENS", cfg["evolution"]["bootstrap_generations"])), rng, log)
-    top = np.argsort(-fit)[:10]
-    vs, vd, _ = evolve.validate(G, top, X[va], R[va], cfg)
-    order = top[np.argsort(-vs)]
-    champ, five = order[:1], order[:5]
-    te = slice(T - 1, len(ts) - 1)
-    from swarm.brain import decode, simulate, metrics, Book, decide, apply
-    lim = cfg["limits"]
-    args = (cfg["cost_per_side"], cfg["financing_per_hour"], lim["max_gross_leverage"], lim["agent_max_drawdown"])
-    H = cfg["evolution"]["hidden"]
-    rc = simulate(G[champ], H, X[te], R[te], *args)[:, 0]
-    r5 = simulate(G[five], H, X[te], R[te], *args)
-    # consensus of five: average target each bar
-    net = decode(G[five], H)
-    A = R.shape[1]
-    b, cb = Book(5, A), Book(1, A)
-    rs = []
-    for t in range(te.start, te.stop):
-        tgt = decide(net, X[t], b.pos, lim["max_gross_leverage"])
-        apply(b, tgt, R[t], *args[:2], lim["agent_max_drawdown"])
-        tg = tgt[b.alive].mean(0, keepdims=True) if b.alive.any() else np.zeros((1, A))
-        r, _ = apply(cb, tg, R[t], *args[:2], 1.01)
-        rs.append(r[0])
-    rs = np.array(rs)
-    bh = R[te].mean(1)
-    btc = R[te][:, 0]
-    rows = [("Swarm consensus (top 5)", rs), ("Champion genome", rc), ("Buy & hold, equal weight", bh), ("Buy & hold, BTC", btc)]
-    rows += [(f"  agent {k+1} of 5", r5[:, k]) for k in range(5)]
-    lines = ["# Backtest honesty check", "",
-             f"Evolved on {tr.stop - tr.start} hourly bars, chose champions on the next {va.stop - va.start}, "
-             f"then scored on the final {test} bars (60 days) that evolution and selection never saw. "
-             "Costs: 0.2% per side plus financing on leverage and shorts.", "",
-             "| Strategy | Return | Sharpe | Max drawdown |", "|---|---:|---:|---:|"]
-    for name, r in rows:
-        s, d, tot = metrics(r)
-        lines.append(f"| {name} | {tot:+.1%} | {s:.2f} | {d:.1%} |")
-    lines += ["", f"Test window: {time.strftime('%Y-%m-%d', time.gmtime(ts[T]))} to "
-              f"{time.strftime('%Y-%m-%d', time.gmtime(ts[-1]))} UTC.",
-              "One window is one sample: treat this as a smoke test, the live month is the real score."]
-    with open(os.path.join(p["docs"], "backtest.md"), "w") as f:
-        f.write("\n".join(lines) + "\n")
-    log("\n".join(lines))
+    p = paths(False)
+    market(cfg, p, False)
+
+
+def cmd_island(k, minutes):
+    cfg = load_cfg()
+    p = paths(False)
+    ts, close, X, R = market(cfg, p, False, fetch=False)
+    os.makedirs(os.path.join(ROOT, "out"), exist_ok=True)
+    research.island(k, minutes, X, R, cfg, os.path.join(ROOT, "out", f"island_{k}.npz"), log)
+
+
+def cmd_finalize():
+    import glob
+    cfg = load_cfg()
+    p = paths(False)
+    ts, close, X, R = market(cfg, p, False, fetch=False)
+    files = sorted(glob.glob(os.path.join(ROOT, "out", "**", "island_*.npz"), recursive=True))
+    log("islands:", files)
+    res = research.finalize(files, X, R, ts, cfg, cfg["products"])
+    report.leaderboard(p, res, cfg)
+    # seed the live population with a mix of every island's final population
+    pops = [q for q in res["pops"] if q is not None and len(q)]
+    P = cfg["evolution"]["population"]
+    per = max(1, P // len(pops))
+    G = np.vstack([q[:per] for q in pops])[:P]
+    np.savez_compressed(os.path.join(p["state"], "seed.npz"), G=G, sig=np.full(len(G), 0.15))
+    # fresh live book; deploy the validated team members that also held up on the test window
+    for f in ("swarm.json", "population.npz"):
+        if os.path.exists(os.path.join(p["state"], f)):
+            os.remove(os.path.join(p["state"], f))
+    state = load_state(p)
+    state["seeded"] = True
+    state["generations"] = 0
+    now = int(ts[-1])
+    state["last_ts"] = now
+    state["last_evolve_ts"] = now
+    lim = cfg["deploy_gate"]
+    picks = [m for m in res["passed"] if m["test_sharpe"] > 0 and m["test_dd"] <= lim["max_val_drawdown"]][:5]
+    eq0 = cfg["limits"]["starting_equity"]
+    for m in picks:
+        aid = f"A{state['next_id']:03d}"
+        state["next_id"] += 1
+        val = {"fit": round(m["train_fit"], 3), "vs": round(m["val_sharpe"], 3), "vd": round(m["val_dd"], 3),
+               "vt": round(m["val_ret"], 3), "test_sharpe": round(m["test_sharpe"], 3), "island": m["island"]}
+        state["agents"].append(live.new_agent(aid, res["G"][m["idx"]], now, X[-1], cfg, val))
+        state["events"].append([now, f"{aid} deployed from island {m['island']} (val Sharpe {m['val_sharpe']:.2f}, test Sharpe {m['test_sharpe']:.2f})"])
+    if picks:
+        state["start_ts"] = now
+        tg = np.array([a["target"] for a in state["agents"]])
+        state["consensus"] = {"id": "SWARM", "status": "live", "eq": eq0, "peak": eq0,
+                              "pos": [0.0] * X.shape[1], "target": tg.mean(0).round(6).tolist(), "hist": [[now, eq0]]}
+    else:
+        state["events"].append([now, "research finished: no genome passed both validation and test, nothing deployed yet"])
+    save_state(p, state, None, None)
+    report.write(p, state, cfg, ts, close, os.path.exists(p["kill"]))
+    log(f"deployed {len(picks)} agents")
 
 
 if __name__ == "__main__":
     args = sys.argv[1:]
     syn = "--synthetic" in args
-    if args and args[0] == "backtest":
-        cmd_backtest(syn)
+    if args and args[0] == "prep":
+        cmd_prep()
+    elif args and args[0] == "island":
+        cmd_island(int(args[1]), float(args[2]))
+    elif args and args[0] == "finalize":
+        cmd_finalize()
     else:
         upto = None
         for a in args:

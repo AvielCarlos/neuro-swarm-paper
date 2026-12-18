@@ -80,8 +80,8 @@ def write(p, state, cfg, ts, close, halted):
     eq0 = cfg["limits"]["starting_equity"]
     now = time.strftime("%Y-%m-%d %H:%M UTC", time.gmtime())
     md = ["# Neuro-swarm paper trader", "",
-          "**Paper trading only.** No exchange account, no API keys, no orders. Simulated $10,000 per agent "
-          "on free Coinbase public hourly candles (BTC, ETH, SOL), with 0.2% cost per trade side and "
+          f"**Paper trading only.** No exchange account, no API keys, no orders. Simulated $10,000 per agent "
+          f"on free Coinbase public hourly candles ({', '.join(x.split('-')[0] for x in cfg['products'])}), with 0.2% cost per trade side and "
           "financing on leverage and shorts.", "",
           f"Updated {now}. " + ("**KILL SWITCH ON: all positions flat.**" if halted else "Kill switch off."), ""]
     cons = state.get("consensus")
@@ -139,8 +139,8 @@ def write(p, state, cfg, ts, close, halted):
            "## Recent events", ""]
     for t, msg in state.get("events", [])[-12:][::-1]:
         md.append(f"- {_d(t)} UTC: {msg}")
-    if os.path.exists(os.path.join(p["docs"], "backtest.md")):
-        md += ["", "Backtest honesty check (before going live): [docs/backtest.md](docs/backtest.md)"]
+    if os.path.exists(os.path.join(p["docs"], "leaderboard.md")):
+        md += ["", "Overnight research results and top performers: [docs/leaderboard.md](docs/leaderboard.md)"]
     base = os.path.dirname(p["docs"])
     with open(os.path.join(base, "README.md"), "w") as f:
         f.write("\n".join(md) + "\n")
@@ -149,3 +149,50 @@ def write(p, state, cfg, ts, close, halted):
                "live_agents": sum(a["status"] == "live" for a in state["agents"])}
     with open(os.path.join(p["docs"], "summary.json"), "w") as f:
         json.dump(summary, f)
+
+
+def leaderboard(p, res, cfg):
+    """docs/leaderboard.md: the overnight research results, honest test-window scores."""
+    from .brain import metrics
+    tr, va, te = res["windows"]
+    ts = res["ts"]
+    day = lambda i: time.strftime("%Y-%m-%d", time.gmtime(int(ts[min(i, len(ts) - 1)])))
+    md = ["# Overnight research leaderboard", "",
+          f"Train {day(tr.start)} to {day(tr.stop)} ({(tr.stop - tr.start) // 24} days), "
+          f"validation {day(va.start)} to {day(va.stop)}, "
+          f"**test {day(te.start)} to {day(te.stop)}** ({(te.stop - te.start) // 24} days that no island ever saw). "
+          f"{len(cfg['products'])} markets: {', '.join(x.split('-')[0] for x in cfg['products'])}. "
+          "Costs 0.2% per side plus financing. Genomes are ranked by validation score; the test columns are the honest exam.", "",
+          "## Test window: swarm vs buy-and-hold", "",
+          "| Strategy | Return | Sharpe | Max drawdown |", "|---|---:|---:|---:|"]
+    rows = [("**Swarm consensus (top 5 by validation)**", res["cons"])] + list(res["bench"].items())
+    for name, r in rows:
+        s, d, t = metrics(r)
+        md.append(f"| {name} | {t:+.1%} | {s:.2f} | {d:.1%} |")
+    md += ["", "## Top genomes (ranked by validation, then scored on test)", "",
+           "| Rank | Island | Generation | Val Sharpe | Val DD | Test return | Test Sharpe | Test DD |",
+           "|---:|---:|---:|---:|---:|---:|---:|---:|"]
+    for k, m in enumerate(res["by_val"][:15]):
+        md.append(f"| {k+1} | {m['island']} | {m['gen']} | {m['val_sharpe']:.2f} | {m['val_dd']:.1%} | "
+                  f"{m['test_ret']:+.1%} | {m['test_sharpe']:.2f} | {m['test_dd']:.1%} |")
+    ts_ = np.array([m["test_sharpe"] for m in res["meta"]])
+    md += ["", f"Across all {len(res['meta'])} hall-of-fame genomes: median test Sharpe {np.median(ts_):.2f}, "
+           f"{(ts_ > 0).mean():.0%} positive. Correlation between validation score and test Sharpe: "
+           f"{np.corrcoef([m['val_score'] for m in res['meta']], ts_)[0, 1]:.2f} "
+           "(near zero means validation skill did not carry forward).", "",
+           "## Signals the top genomes listen to most", "",
+           "Average attention gate (0 = ignored, 1 = fully used) across the top 10 genomes.", "",
+           "| Signal | Attention |", "|---|---:|"]
+    for name, g in res["sig_rank"][:15]:
+        md.append(f"| {name} | {g:.2f} |")
+    md += ["", "Least used: " + ", ".join(n for n, _ in res["sig_rank"][-6:]) + ".", "",
+           "## Islands", "", "| Island | Generations | Final best train fitness | Best val score seen |", "|---:|---:|---:|---:|"]
+    for k, c in sorted(res["curves"].items()):
+        if c:
+            md.append(f"| {k} | {c[-1][0]} | {c[-1][1]:.2f} | {max(x[3] for x in c):.2f} |")
+    with open(os.path.join(p["docs"], "leaderboard.md"), "w") as f:
+        f.write("\n".join(md) + "\n")
+    js = {"by_val": res["by_val"][:30], "sig_rank": res["sig_rank"],
+          "cons": metrics(res["cons"]), "bench": {k: metrics(v) for k, v in res["bench"].items()}}
+    with open(os.path.join(p["docs"], "leaderboard.json"), "w") as f:
+        json.dump(js, f, default=float)

@@ -1,8 +1,15 @@
-"""Causal features: the value at bar t uses only closes/volumes at bars <= t."""
+"""Causal features: the value at bar t uses only data available at bar t."""
 import numpy as np
 
-WARMUP = 170  # bars needed before features are valid
-N_FEATURES = 14
+from . import ext, ta
+
+WARMUP = 340  # bars needed before features are valid
+BASE_NAMES = ["Return 1h", "Return 4h", "Return 12h", "Return 1d", "Return 3d", "Return 7d",
+              "Volatility regime", "Distance from 1d mean", "Distance from 7d mean", "RSI",
+              "Volume surprise", "BTC 1d move", "Hour sin", "Hour cos",
+              "Relative strength 1d", "Relative strength 7d"]
+NAMES = BASE_NAMES + ta.NAMES + ext.NAMES
+N_FEATURES = len(NAMES)
 
 
 def _roll_mean(x, w):
@@ -18,7 +25,7 @@ def _roll_std(x, w):
     return np.sqrt(np.maximum(m2 - m * m, 1e-12))
 
 
-def build(ts, close, vol):
+def build(ts, close, vol, data_dir=None):
     """Returns X (T, A, F) float32. Rows before WARMUP are zeros."""
     T, A = close.shape
     lc = np.log(close)
@@ -47,7 +54,22 @@ def build(ts, close, vol):
     hour = (ts // 3600) % 24
     feats.append(np.repeat(np.sin(2 * np.pi * hour / 24)[:, None], A, 1))
     feats.append(np.repeat(np.cos(2 * np.pi * hour / 24)[:, None], A, 1))
+    # cross-sectional relative strength (asset vs the average of all assets)
+    for k in (24, 168):
+        rk = np.full_like(lc, np.nan)
+        rk[k:] = lc[k:] - lc[:-k]
+        feats.append((rk - rk.mean(1, keepdims=True)) / (v24 * np.sqrt(k)))
     X = np.stack(feats, -1)
+    T_ = np.stack([ta.build_asset(ts, close[:, j], vol[:, j], v24[:, j]) for j in range(A)], 1)
+    T_[..., ta.NAMES.index("Ichimoku cloud distance")] /= 2.5
+    T_[..., ta.NAMES.index("Regression projection 14d->3d")] /= 2.5
+    T_[..., ta.NAMES.index("Kaufman efficiency")] = (T_[..., ta.NAMES.index("Kaufman efficiency")] + 0.68) * 2.5
+    if data_dir is not None:
+        E = ext.build(data_dir, ts)
+    else:
+        E = np.zeros((T, len(ext.NAMES)))
+    E = np.repeat(E[:, None, :], A, 1)
+    X = np.concatenate([X, T_, E], -1)
     X = np.nan_to_num(np.clip(X, -4, 4))
     X[:WARMUP] = 0
     assert X.shape[-1] == N_FEATURES
