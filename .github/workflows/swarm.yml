@@ -1,0 +1,34 @@
+name: swarm
+# PAPER TRADING ONLY. No secrets, keys or order code are used anywhere in this workflow.
+on:
+  schedule:
+    - cron: "17 */3 * * *"   # every 3 hours; missed bars are caught up on the next run
+  workflow_dispatch: {}
+permissions:
+  contents: write
+concurrency:
+  group: swarm
+  cancel-in-progress: false
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -r requirements.txt
+      - name: Backtest honesty check (first run only)
+        run: |
+          if [ ! -f docs/backtest.md ]; then python run.py backtest; fi
+      - name: Step the swarm
+        run: python run.py step
+      - name: Save state and dashboard
+        run: |
+          git config user.name "swarm-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A data state docs README.md KILL_SWITCH 2>/dev/null || git add -A data state docs README.md
+          git diff --cached --quiet || git commit -m "swarm run $(date -u +%Y-%m-%dT%H:%MZ)"
+          for i in 1 2 3; do git pull --rebase -q && git push -q && break; sleep 5; done

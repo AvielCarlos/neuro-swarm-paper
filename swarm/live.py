@@ -1,0 +1,98 @@
+"""Live PAPER trading: steps every deployed agent through new hourly bars.
+
+Timing: a decision made at the close of bar t is held over bar t -> t+1, so no
+agent ever sees the price it is trading into. Costs: fee+slippage per side and a
+financing charge on borrowed or short notional.
+"""
+import numpy as np
+
+from .brain import Book, apply, decide, decode
+
+
+def _book_from(states, A):
+    b = Book(len(states), A)
+    for i, s in enumerate(states):
+        b.pos[i] = s["pos"]
+        b.eq[i] = s["eq"]
+        b.peak[i] = s["peak"]
+        b.alive[i] = s["status"] == "live"
+    return b
+
+
+def _write_back(states, b, ts, record):
+    for i, s in enumerate(states):
+        s["pos"] = b.pos[i].round(6).tolist()
+        s["eq"] = float(b.eq[i])
+        s["peak"] = float(b.peak[i])
+        if record:
+            s["hist"].append([int(ts), round(float(b.eq[i]), 2)])
+
+
+def step(state, cfg, ts, X, R, halted, log):
+    """Process every bar with ts > state['last_ts']. Mutates state."""
+    lim = cfg["limits"]
+    H = cfg["evolution"]["hidden"]
+    agents = state["agents"]
+    live = [a for a in agents if a["status"] == "live"]
+    cons = state["consensus"]
+    A = R.shape[1]
+    new_idx = np.where(ts > state["last_ts"])[0]
+    if not live or len(new_idx) == 0:
+        if len(new_idx):
+            state["last_ts"] = int(ts[-1])
+        return 0
+    G = np.array([a["genome"] for a in live])
+    net = decode(G, H)
+    book = _book_from(live, A)
+    cbook = _book_from([cons], A)
+    pend = np.array([a["target"] for a in live])
+    cpend = np.array([cons["target"]])
+    for t in new_idx:
+        if t == 0:
+            continue
+        # 1) hold the positions decided at t-1 over bar t-1 -> t
+        _, breach = apply(book, pend, R[t - 1], cfg["cost_per_side"], cfg["financing_per_hour"],
+                          lim["agent_max_drawdown"], halted)
+        for i in np.where(breach)[0]:
+            live[i]["status"] = "killed"
+            live[i]["died_ts"] = int(ts[t])
+            live[i]["reason"] = f"hit {lim['agent_max_drawdown']:.0%} drawdown limit"
+            state["events"].append([int(ts[t]), f"{live[i]['id']} killed by drawdown limit"])
+            log(f"KILL {live[i]['id']}")
+        apply(cbook, cpend, R[t - 1], cfg["cost_per_side"], cfg["financing_per_hour"],
+              1.01, halted)  # consensus has its own swarm-level limit below
+        _write_back(live, book, ts[t], True)
+        _write_back([cons], cbook, ts[t], True)
+        # 2) swarm-level breaker
+        cdd = 1 - cbook.eq[0] / cbook.peak[0]
+        if not halted and cdd >= lim["swarm_max_drawdown"]:
+            halted = True
+            state["auto_kill"] = True
+            state["events"].append([int(ts[t]), f"SWARM KILL SWITCH: consensus drawdown {cdd:.1%}"])
+            log("SWARM KILL SWITCH TRIPPED")
+        # 3) decide for the next bar
+        if halted:
+            pend = np.zeros_like(pend)
+            cpend = np.zeros_like(cpend)
+        else:
+            pend = decide(net, X[t], book.pos, lim["max_gross_leverage"])
+            pend[~book.alive] = 0
+            alive_t = pend[book.alive]
+            cpend = alive_t.mean(0, keepdims=True) if len(alive_t) else np.zeros((1, A))
+    for i, a in enumerate(live):
+        a["target"] = pend[i].round(6).tolist()
+    cons["target"] = cpend[0].round(6).tolist()
+    state["last_ts"] = int(ts[-1])
+    return len(new_idx)
+
+
+def new_agent(aid, genome, ts_now, X_now, cfg, val):
+    H = cfg["evolution"]["hidden"]
+    eq0 = cfg["limits"]["starting_equity"]
+    G = np.array([genome])
+    tgt = decide(decode(G, H), X_now, np.zeros((1, X_now.shape[0])), cfg["limits"]["max_gross_leverage"])[0]
+    return {
+        "id": aid, "genome": [round(float(x), 5) for x in genome], "born_ts": int(ts_now),
+        "status": "live", "eq": eq0, "peak": eq0, "pos": [0.0] * X_now.shape[0],
+        "target": tgt.round(6).tolist(), "val": val, "hist": [[int(ts_now), eq0]],
+    }

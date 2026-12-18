@@ -1,0 +1,151 @@
+"""Dashboard: README.md + docs/equity.svg, regenerated every run."""
+import json
+import os
+import time
+
+import numpy as np
+
+C_SWARM, C_BH, C_BTC, C_AGENT = "#257de0", "#f47230", "#00a888", "#b8b8b8"
+
+
+def _sharpe_dd(eq):
+    eq = np.asarray(eq, float)
+    if len(eq) < 3:
+        return 0.0, 0.0, 0.0
+    r = eq[1:] / eq[:-1] - 1
+    sd = r.std()
+    s = float(r.mean() / sd * np.sqrt(24 * 365)) if sd > 1e-12 else 0.0
+    dd = float((1 - eq / np.maximum.accumulate(eq)).max())
+    return s, dd, float(eq[-1] / eq[0] - 1)
+
+
+def agent_stats(a):
+    s, d, t = _sharpe_dd([h[1] for h in a["hist"]])
+    return {"sharpe": s, "dd": d, "ret": t, "days": (a["hist"][-1][0] - a["hist"][0][0]) / 86400}
+
+
+def _d(ts):
+    return time.strftime("%b %d %H:%M", time.gmtime(ts))
+
+
+def benchmarks(ts, close, start_ts, eq0):
+    i0 = int(np.searchsorted(ts, start_ts))
+    rel = close[i0:] / close[i0]
+    return ts[i0:], eq0 * rel.mean(1), eq0 * rel[:, 0]
+
+
+def svg(series, w=900, h=360):
+    """series: list of (label, color, width, [(ts, eq)...]). Static line chart."""
+    pts = [p for _, _, _, s in series for p in s]
+    if len(pts) < 2:
+        return f'<svg xmlns="http://www.w3.org/2000/svg" width="{w}" height="80"><text x="10" y="40" font-family="sans-serif" font-size="14" fill="#666">Waiting for the first live hours of paper trading…</text></svg>'
+    x0, x1 = min(p[0] for p in pts), max(p[0] for p in pts)
+    y0, y1 = min(p[1] for p in pts), max(p[1] for p in pts)
+    pad = (y1 - y0) * 0.08 or 50
+    y0, y1 = y0 - pad, y1 + pad
+    L, R, T, B = 64, 150, 16, 34
+    X = lambda t: L + (t - x0) / max(x1 - x0, 1) * (w - L - R)
+    Y = lambda v: T + (1 - (v - y0) / (y1 - y0)) * (h - T - B)
+    out = [f'<svg xmlns="http://www.w3.org/2000/svg" width="{w}" height="{h}" viewBox="0 0 {w} {h}" font-family="-apple-system,Segoe UI,sans-serif" font-size="12">',
+           f'<rect width="{w}" height="{h}" fill="#ffffff"/>']
+    for k in range(5):
+        v = y0 + (y1 - y0) * k / 4
+        out.append(f'<line x1="{L}" x2="{w-R}" y1="{Y(v):.1f}" y2="{Y(v):.1f}" stroke="#ececec"/>')
+        out.append(f'<text x="{L-8}" y="{Y(v)+4:.1f}" text-anchor="end" fill="#666">${v:,.0f}</text>')
+    for k in range(4):
+        t = x0 + (x1 - x0) * k / 3
+        out.append(f'<text x="{X(t):.1f}" y="{h-10}" text-anchor="middle" fill="#666">{time.strftime("%b %d", time.gmtime(t))}</text>')
+    eq0 = series[0][3][0][1] if series[0][3] else 10000
+    out.append(f'<line x1="{L}" x2="{w-R}" y1="{Y(eq0):.1f}" y2="{Y(eq0):.1f}" stroke="#999" stroke-dasharray="3 3"/>')
+    labels = []
+    for label, color, width, s in series:
+        if len(s) < 2:
+            continue
+        d = " ".join(f"{X(t):.1f},{Y(v):.1f}" for t, v in s[:: max(1, len(s) // 600)] + [s[-1]])
+        out.append(f'<polyline fill="none" stroke="{color}" stroke-width="{width}" stroke-linejoin="round" points="{d}"/>')
+        if label:
+            labels.append([Y(s[-1][1]), label, color, s[-1][1]])
+    labels.sort()
+    last = -99
+    for y, label, color, v in labels:  # nudge end labels apart
+        y = max(y, last + 15)
+        last = y
+        out.append(f'<circle cx="{w-R+8}" cy="{y-4:.1f}" r="4" fill="{color}"/>')
+        out.append(f'<text x="{w-R+16}" y="{y:.1f}" fill="#191919">{label} ${v:,.0f}</text>')
+    out.append("</svg>")
+    return "\n".join(out)
+
+
+def write(p, state, cfg, ts, close, halted):
+    eq0 = cfg["limits"]["starting_equity"]
+    now = time.strftime("%Y-%m-%d %H:%M UTC", time.gmtime())
+    md = ["# Neuro-swarm paper trader", "",
+          "**Paper trading only.** No exchange account, no API keys, no orders. Simulated $10,000 per agent "
+          "on free Coinbase public hourly candles (BTC, ETH, SOL), with 0.2% cost per trade side and "
+          "financing on leverage and shorts.", "",
+          f"Updated {now}. " + ("**KILL SWITCH ON: all positions flat.**" if halted else "Kill switch off."), ""]
+    cons = state.get("consensus")
+    if cons and state.get("start_ts"):
+        bts, bh, btc = benchmarks(ts, close, state["start_ts"], eq0)
+        series = []
+        for a in state["agents"]:
+            series.append(("", C_AGENT, 1, a["hist"]))
+        series = [("Swarm", C_SWARM, 2.5, cons["hist"])] + series
+        series.append(("Buy & hold", C_BH, 2, list(zip(bts.tolist(), bh.tolist()))))
+        series.append(("BTC only", C_BTC, 2, list(zip(bts.tolist(), btc.tolist()))))
+        chart = svg(series)
+        days = (cons["hist"][-1][0] - state["start_ts"]) / 86400
+        md += [f"## Live paper results ({days:.1f} days since first deploy, {_d(state['start_ts'])} UTC)", "",
+               "![equity](docs/equity.svg)", "",
+               "Blue = swarm consensus (average of live agents), grey = individual agents.", "",
+               "| Strategy | Equity | Return | Sharpe (ann.) | Max drawdown |", "|---|---:|---:|---:|---:|"]
+        rows = [("**Swarm consensus**", [h[1] for h in cons["hist"]]),
+                ("Buy & hold BTC/ETH/SOL", bh.tolist()), ("Buy & hold BTC", btc.tolist())]
+        for name, e in rows:
+            s, d, r = _sharpe_dd(e)
+            md.append(f"| {name} | ${e[-1]:,.0f} | {r:+.1%} | {s:.2f} | {d:.1%} |")
+        md += ["", "Sharpe on under ~2 weeks of hourly data is mostly noise; read it at the 30-day mark.", "",
+               "## Agents", "", "| Agent | Status | Born (UTC) | Equity | Return | Sharpe | Max DD | Val Sharpe at deploy |",
+               "|---|---|---|---:|---:|---:|---:|---:|"]
+        for a in sorted(state["agents"], key=lambda a: a["id"]):
+            st = agent_stats(a)
+            status = a["status"] + (f" ({a.get('reason')})" if a["status"] != "live" else "")
+            md.append(f"| {a['id']} | {status} | {_d(a['born_ts'])} | ${a['eq']:,.0f} | {st['ret']:+.1%} | "
+                      f"{st['sharpe']:.2f} | {st['dd']:.1%} | {a['val']['vs']:.2f} |")
+    else:
+        chart = svg([("", C_SWARM, 2, [])])
+        md += ["## Live paper results", "", "No agent has passed the deploy gate yet."]
+    with open(os.path.join(p["docs"], "equity.svg"), "w") as f:
+        f.write(chart)
+    ev = state.get("evolutions", [])
+    md += ["", "## Evolution", "",
+           f"{state.get('generations', 0)} generations so far, population {cfg['evolution']['population']}. "
+           "Fitness = Sharpe minus a drawdown penalty, blended across 30-day folds with the worst fold "
+           "weighted half, so a genome has to work in every regime.", "",
+           "| Run (UTC) | Generations | Best fitness | Median | Best val Sharpe | Passed gate | Deployed |",
+           "|---|---:|---:|---:|---:|---:|---|"]
+    for e in ev[-10:][::-1]:
+        md.append(f"| {_d(e['ts'])} | {e['gens']} | {e['best_fit']:.2f} | {e['median_fit']:.2f} | "
+                  f"{e['top_val_sharpe']:.2f} | {e['passed_gate']} | {e['deployed'] or '-'} |")
+    lim, gate = cfg["limits"], cfg["deploy_gate"]
+    md += ["", "## Hard limits", "",
+           f"- Gross leverage capped at {lim['max_gross_leverage']}x (simulated).",
+           f"- Any agent that falls {lim['agent_max_drawdown']:.0%} from its peak is flattened and frozen for good.",
+           f"- If the swarm consensus falls {lim['swarm_max_drawdown']:.0%} from its peak, the kill switch trips and everything goes flat.",
+           "- Manual kill switch: add a file named `KILL_SWITCH` to the repo root (see KILL_SWITCH.md).",
+           f"- Deploy gate: validation Sharpe at least {gate['min_val_sharpe']} and validation drawdown at most "
+           f"{gate['max_val_drawdown']:.0%} on {cfg['evolution']['validation_days']} days evolution never trained on; "
+           f"at most {gate['max_live_agents']} live agents.", "",
+           "## Recent events", ""]
+    for t, msg in state.get("events", [])[-12:][::-1]:
+        md.append(f"- {_d(t)} UTC: {msg}")
+    if os.path.exists(os.path.join(p["docs"], "backtest.md")):
+        md += ["", "Backtest honesty check (before going live): [docs/backtest.md](docs/backtest.md)"]
+    base = os.path.dirname(p["docs"])
+    with open(os.path.join(base, "README.md"), "w") as f:
+        f.write("\n".join(md) + "\n")
+    summary = {"updated": now, "halted": halted, "generations": state.get("generations", 0),
+               "consensus_eq": cons["eq"] if cons else None,
+               "live_agents": sum(a["status"] == "live" for a in state["agents"])}
+    with open(os.path.join(p["docs"], "summary.json"), "w") as f:
+        json.dump(summary, f)

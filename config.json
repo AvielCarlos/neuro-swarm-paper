@@ -1,0 +1,32 @@
+{
+  "_note": "PAPER TRADING ONLY. No exchange keys, no orders, no real money anywhere in this repo.",
+  "products": ["BTC-USD", "ETH-USD", "SOL-USD"],
+  "backfill_days": 400,
+  "cost_per_side": 0.002,
+  "financing_per_hour": 0.0000125,
+  "limits": {
+    "max_gross_leverage": 2.0,
+    "agent_max_drawdown": 0.20,
+    "swarm_max_drawdown": 0.25,
+    "starting_equity": 10000
+  },
+  "evolution": {
+    "population": 128,
+    "hidden": 8,
+    "elite": 8,
+    "tournament": 3,
+    "immigrants": 12,
+    "bootstrap_generations": 300,
+    "daily_generations": 60,
+    "train_days": 120,
+    "fold_days": 30,
+    "validation_days": 21,
+    "evolve_every_hours": 24
+  },
+  "deploy_gate": {
+    "min_val_sharpe": 0.5,
+    "max_val_drawdown": 0.12,
+    "max_live_agents": 8,
+    "min_age_days_before_retire": 7
+  }
+}

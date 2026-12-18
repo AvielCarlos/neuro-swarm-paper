@@ -1,0 +1,61 @@
+"""Causal features: the value at bar t uses only closes/volumes at bars <= t."""
+import numpy as np
+
+WARMUP = 170  # bars needed before features are valid
+N_FEATURES = 14
+
+
+def _roll_mean(x, w):
+    c = np.cumsum(np.vstack([np.zeros((1,) + x.shape[1:]), x]), 0)
+    out = np.full_like(x, np.nan, dtype=float)
+    out[w - 1:] = (c[w:] - c[:-w]) / w
+    return out
+
+
+def _roll_std(x, w):
+    m = _roll_mean(x, w)
+    m2 = _roll_mean(x * x, w)
+    return np.sqrt(np.maximum(m2 - m * m, 1e-12))
+
+
+def build(ts, close, vol):
+    """Returns X (T, A, F) float32. Rows before WARMUP are zeros."""
+    T, A = close.shape
+    lc = np.log(close)
+    r1 = np.vstack([np.zeros((1, A)), np.diff(lc, axis=0)])
+    v24 = _roll_std(r1, 24) + 1e-6
+    v168 = _roll_std(r1, 168) + 1e-6
+    feats = []
+    for k in (1, 4, 12, 24, 72, 168):
+        rk = np.full_like(lc, np.nan)
+        rk[k:] = lc[k:] - lc[:-k]
+        feats.append(rk / (v24 * np.sqrt(k)))
+    feats.append(np.log(v24 / v168))
+    for w in (24, 168):
+        ma = _roll_mean(lc, w)
+        feats.append((lc - ma) / (v24 * np.sqrt(w)))
+    up = _roll_mean(np.maximum(r1, 0), 14)
+    dn = _roll_mean(np.maximum(-r1, 0), 14)
+    rsi = 100 * up / (up + dn + 1e-12)
+    feats.append((rsi - 50) / 25)
+    lv = np.log(vol + 1.0)
+    feats.append((lv - _roll_mean(lv, 168)) / (_roll_std(lv, 168) + 1e-6))
+    # market factor: asset 0 (BTC) 24h move, broadcast to all assets
+    m24 = np.full((T, 1), np.nan)
+    m24[24:, 0] = (lc[24:, 0] - lc[:-24, 0]) / (v24[24:, 0] * np.sqrt(24))
+    feats.append(np.repeat(m24, A, 1))
+    hour = (ts // 3600) % 24
+    feats.append(np.repeat(np.sin(2 * np.pi * hour / 24)[:, None], A, 1))
+    feats.append(np.repeat(np.cos(2 * np.pi * hour / 24)[:, None], A, 1))
+    X = np.stack(feats, -1)
+    X = np.nan_to_num(np.clip(X, -4, 4))
+    X[:WARMUP] = 0
+    assert X.shape[-1] == N_FEATURES
+    return X.astype(np.float32)
+
+
+def next_returns(close):
+    """R[t] = return from close t to close t+1 (NaN-free; last row 0)."""
+    R = np.zeros_like(close)
+    R[:-1] = close[1:] / close[:-1] - 1
+    return R
