@@ -2,7 +2,7 @@
 
 **Paper trading only.** No exchange account, no API keys, no orders. Simulated $10,000 per agent on free Coinbase public hourly candles (BTC, ETH, SOL, XRP, DOGE, ADA, AVAX, LINK, LTC, DOT, BCH, XLM, ATOM, UNI, AAVE, NEAR, FIL, ETC, HBAR, ICP), with 0.2% cost per trade side and financing on leverage and shorts.
 
-Updated 2026-12-19 03:32 UTC. Kill switch off.
+Updated 2026-12-19 03:50 UTC. Kill switch off.
 
 ## Live paper results (0.4 days since first deploy, Dec 18 17:00 UTC)
 
@@ -46,6 +46,7 @@ Sharpe on under ~2 weeks of hourly data is mostly noise; read it at the 30-day m
 
 ## Recent events
 
+- Dec 19 02:00 UTC: Genome layout upgraded (new signals and risk genes); live agents carried over unchanged
 - Dec 19 00:00 UTC: A006 deployed: formula genome from swarm No mirror 4h, island 78 (val Sharpe 2.77, test Sharpe 2.09)
 - Dec 19 00:00 UTC: A005 deployed: formula genome from swarm Bot styles, island 18 (val Sharpe 2.23, test Sharpe 2.04)
 - Dec 18 22:00 UTC: A004 deployed: formula genome from swarm Core 1h triplet, island 11 (val Sharpe 1.55, test Sharpe 2.09)
