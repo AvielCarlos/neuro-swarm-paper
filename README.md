@@ -2,7 +2,7 @@
 
 **Paper trading only.** No exchange account, no API keys, no orders. Simulated $10,000 per agent on free Coinbase public hourly candles (BTC, ETH, SOL, XRP, DOGE, ADA, AVAX, LINK, LTC, DOT, BCH, XLM, ATOM, UNI, AAVE, NEAR, FIL, ETC, HBAR, ICP), with 0.2% cost per trade side and financing on leverage and shorts.
 
-Updated 2026-12-19 15:38 UTC. Kill switch off.
+Updated 2026-12-19 15:59 UTC. Kill switch off.
 
 ## Live paper results (0.9 days since first deploy, Dec 18 17:00 UTC)
 
@@ -13,8 +13,8 @@ Blue = swarm consensus (average of live agents), grey = individual agents.
 | Strategy | Equity | Return | Sharpe (ann.) | Max drawdown |
 |---|---:|---:|---:|---:|
 | **Swarm consensus** | $9,759 | -2.4% | -29.76 | 3.0% |
-| Buy & hold, all 20 coins | $10,385 | +3.9% | 34.05 | 0.9% |
-| Buy & hold BTC | $10,360 | +3.6% | 30.93 | 0.7% |
+| Buy & hold, all 20 coins | $10,414 | +4.1% | 38.28 | 0.6% |
+| Buy & hold BTC | $10,362 | +3.6% | 31.95 | 0.7% |
 
 Sharpe on under ~2 weeks of hourly data is mostly noise; read it at the 30-day mark.
 
@@ -46,6 +46,7 @@ Sharpe on under ~2 weeks of hourly data is mostly noise; read it at the 30-day m
 
 ## Recent events
 
+- Dec 19 13:00 UTC: research run finished: no new genome passed validation + test
 - Dec 19 11:00 UTC: research run finished: no new genome passed validation + test
 - Dec 19 09:00 UTC: research run finished: no new genome passed validation + test
 - Dec 19 08:00 UTC: research run finished: no new genome passed validation + test
@@ -57,7 +58,6 @@ Sharpe on under ~2 weeks of hourly data is mostly noise; read it at the 30-day m
 - Dec 19 00:00 UTC: A005 deployed: formula genome from swarm Bot styles, island 18 (val Sharpe 2.23, test Sharpe 2.04)
 - Dec 18 22:00 UTC: A004 deployed: formula genome from swarm Core 1h triplet, island 11 (val Sharpe 1.55, test Sharpe 2.09)
 - Dec 18 22:00 UTC: A003 deployed: formula genome from swarm Core 1h triplet, island 11 (val Sharpe 1.93, test Sharpe 1.90)
-- Dec 18 21:00 UTC: Genome layout upgraded (new signals and risk genes); live agents carried over unchanged
 
 Past-year walk-forward replay (12 months, no look-ahead): [docs/replay.md](docs/replay.md)
 
