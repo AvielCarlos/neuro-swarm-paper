@@ -1,33 +1,33 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="900" height="360" viewBox="0 0 900 360" font-family="-apple-system,Segoe UI,sans-serif" font-size="12">
 <rect width="900" height="360" fill="#ffffff"/>
 <line x1="64" x2="750" y1="326.0" y2="326.0" stroke="#ececec"/>
-<text x="56" y="330.0" text-anchor="end" fill="#666">$9,631</text>
+<text x="56" y="330.0" text-anchor="end" fill="#666">$9,634</text>
 <line x1="64" x2="750" y1="248.5" y2="248.5" stroke="#ececec"/>
-<text x="56" y="252.5" text-anchor="end" fill="#666">$9,845</text>
+<text x="56" y="252.5" text-anchor="end" fill="#666">$9,839</text>
 <line x1="64" x2="750" y1="171.0" y2="171.0" stroke="#ececec"/>
-<text x="56" y="175.0" text-anchor="end" fill="#666">$10,059</text>
+<text x="56" y="175.0" text-anchor="end" fill="#666">$10,044</text>
 <line x1="64" x2="750" y1="93.5" y2="93.5" stroke="#ececec"/>
-<text x="56" y="97.5" text-anchor="end" fill="#666">$10,273</text>
+<text x="56" y="97.5" text-anchor="end" fill="#666">$10,249</text>
 <line x1="64" x2="750" y1="16.0" y2="16.0" stroke="#ececec"/>
-<text x="56" y="20.0" text-anchor="end" fill="#666">$10,487</text>
+<text x="56" y="20.0" text-anchor="end" fill="#666">$10,454</text>
 <text x="64.0" y="350" text-anchor="middle" fill="#666">Dec 18</text>
 <text x="292.7" y="350" text-anchor="middle" fill="#666">Dec 18</text>
 <text x="521.3" y="350" text-anchor="middle" fill="#666">Dec 18</text>
 <text x="750.0" y="350" text-anchor="middle" fill="#666">Dec 19</text>
-<line x1="64" x2="750" y1="192.4" y2="192.4" stroke="#999" stroke-dasharray="3 3"/>
-<polyline fill="none" stroke="#257de0" stroke-width="2.5" stroke-linejoin="round" points="64.0,192.4 132.6,205.1 201.2,207.5 269.8,207.0 338.4,228.0 407.0,219.1 475.6,220.1 475.6,226.2 544.2,231.0 612.8,274.2 681.4,274.0 750.0,282.2 750.0,282.2"/>
-<polyline fill="none" stroke="#b8b8b8" stroke-width="1" stroke-linejoin="round" points="64.0,192.4 132.6,205.8 201.2,208.4 269.8,207.9 338.4,230.1 407.0,220.7 475.6,221.8 475.6,223.0 544.2,242.9 612.8,262.6 681.4,258.8 750.0,267.7 750.0,267.7"/>
-<polyline fill="none" stroke="#b8b8b8" stroke-width="1" stroke-linejoin="round" points="64.0,192.4 132.6,204.3 201.2,206.6 269.8,206.1 338.4,225.8 407.0,217.5 475.6,218.5 475.6,219.5 544.2,237.1 612.8,254.7 681.4,251.3 750.0,259.2 750.0,259.2"/>
-<polyline fill="none" stroke="#b8b8b8" stroke-width="1" stroke-linejoin="round" points="407.0,192.4 475.6,200.7 544.2,191.1 612.8,216.7 681.4,213.0 750.0,221.6 750.0,221.6"/>
-<polyline fill="none" stroke="#b8b8b8" stroke-width="1" stroke-linejoin="round" points="407.0,192.4 475.6,200.0 544.2,191.2 612.8,214.4 681.4,211.1 750.0,218.9 750.0,218.9"/>
-<polyline fill="none" stroke="#b8b8b8" stroke-width="1" stroke-linejoin="round" points="544.2,192.4 612.8,288.8 681.4,295.7 750.0,304.6 750.0,304.6"/>
-<polyline fill="none" stroke="#b8b8b8" stroke-width="1" stroke-linejoin="round" points="544.2,192.4 612.8,272.0 681.4,277.8 750.0,285.2 750.0,285.2"/>
-<polyline fill="none" stroke="#f47230" stroke-width="2" stroke-linejoin="round" points="64.0,192.4 132.6,170.3 201.2,164.7 269.8,165.9 338.4,117.1 407.0,137.9 475.6,135.4 544.2,91.8 612.8,48.5 681.4,56.9 750.0,37.4 750.0,37.4"/>
-<polyline fill="none" stroke="#00a888" stroke-width="2" stroke-linejoin="round" points="64.0,192.4 132.6,181.0 201.2,182.8 269.8,190.7 338.4,163.3 407.0,187.2 475.6,186.0 544.2,144.9 612.8,84.4 681.4,104.1 750.0,90.9 750.0,90.9"/>
-<circle cx="758" cy="33.4" r="4" fill="#f47230"/>
-<text x="766" y="37.4" fill="#191919">Buy & hold $10,428</text>
-<circle cx="758" cy="86.9" r="4" fill="#00a888"/>
-<text x="766" y="90.9" fill="#191919">BTC only $10,280</text>
-<circle cx="758" cy="278.2" r="4" fill="#257de0"/>
-<text x="766" y="282.2" fill="#191919">Swarm $9,752</text>
+<line x1="64" x2="750" y1="187.6" y2="187.6" stroke="#999" stroke-dasharray="3 3"/>
+<polyline fill="none" stroke="#257de0" stroke-width="2.5" stroke-linejoin="round" points="64.0,187.6 132.6,200.8 201.2,203.3 269.8,202.8 338.4,224.6 407.0,215.4 475.6,216.5 475.6,222.8 544.2,227.8 612.8,272.9 681.4,272.7 750.0,281.2 750.0,281.2"/>
+<polyline fill="none" stroke="#b8b8b8" stroke-width="1" stroke-linejoin="round" points="64.0,187.6 132.6,201.6 201.2,204.2 269.8,203.7 338.4,226.9 407.0,217.0 475.6,218.2 475.6,219.5 544.2,240.2 612.8,260.8 681.4,256.8 750.0,266.1 750.0,266.1"/>
+<polyline fill="none" stroke="#b8b8b8" stroke-width="1" stroke-linejoin="round" points="64.0,187.6 132.6,200.0 201.2,202.3 269.8,201.8 338.4,222.4 407.0,213.7 475.6,214.7 475.6,215.8 544.2,234.2 612.8,252.5 681.4,249.0 750.0,257.2 750.0,257.2"/>
+<polyline fill="none" stroke="#b8b8b8" stroke-width="1" stroke-linejoin="round" points="407.0,187.6 475.6,196.2 544.2,186.2 612.8,212.9 681.4,209.0 750.0,218.0 750.0,218.0"/>
+<polyline fill="none" stroke="#b8b8b8" stroke-width="1" stroke-linejoin="round" points="407.0,187.6 475.6,195.4 544.2,186.3 612.8,210.5 681.4,207.0 750.0,215.1 750.0,215.1"/>
+<polyline fill="none" stroke="#b8b8b8" stroke-width="1" stroke-linejoin="round" points="544.2,187.6 612.8,288.1 681.4,295.3 750.0,304.6 750.0,304.6"/>
+<polyline fill="none" stroke="#b8b8b8" stroke-width="1" stroke-linejoin="round" points="544.2,187.6 612.8,270.6 681.4,276.6 750.0,284.3 750.0,284.3"/>
+<polyline fill="none" stroke="#f47230" stroke-width="2" stroke-linejoin="round" points="64.0,187.6 132.6,164.5 201.2,158.6 269.8,159.9 338.4,109.0 407.0,130.7 475.6,128.1 544.2,82.6 612.8,37.4 681.4,46.2 681.4,46.2"/>
+<polyline fill="none" stroke="#00a888" stroke-width="2" stroke-linejoin="round" points="64.0,187.6 132.6,175.6 201.2,177.5 269.8,185.8 338.4,157.2 407.0,182.1 475.6,180.9 544.2,138.0 612.8,74.9 681.4,95.5 681.4,95.5"/>
+<circle cx="758" cy="42.2" r="4" fill="#f47230"/>
+<text x="766" y="46.2" fill="#191919">Buy & hold $10,374</text>
+<circle cx="758" cy="91.5" r="4" fill="#00a888"/>
+<text x="766" y="95.5" fill="#191919">BTC only $10,244</text>
+<circle cx="758" cy="277.2" r="4" fill="#257de0"/>
+<text x="766" y="281.2" fill="#191919">Swarm $9,752</text>
 </svg>
