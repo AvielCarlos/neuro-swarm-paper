@@ -233,25 +233,27 @@ def island(seed, minutes, X, R, cfg, out_path, log=print, ts=None, close=None, v
                 if bl:
                     pick += [bl[i] for i in rng.choice(len(bl), min(per_regime, len(bl)), replace=False)]
             Xc, Rc, cb = compact(Xp, Rp, pick)
-            fit, _ = evolve.fitness(G, H, Xc, Rc, cfg, cb)
+            sides = [a >= te.start for a, _ in pick]           # True = upside-down (mirrored) month
+            fit, _ = evolve.fitness(G, H, Xc, Rc, cfg, cb, sides)
             gens += 1
             last_fit = fit
             G, sig = evolve.next_generation(rng, G, sig, fit, ev, ledger)
         # judge the current population (pre-reproduction ranking approximated by last fitness)
-        fit, _ = evolve.fitness(G, H, Xc, Rc, cfg, cb)
+        fit, _ = evolve.fitness(G, H, Xc, Rc, cfg, cb, sides)
+        base = evolve.fitness.last_base
         top = np.argsort(-fit)[:16]
         s, d, tot, expo = score_both(G[top], H, vsets, cfg)
         lb = score_both.last
         vs = (consistent_score(s, d, lb["worst"], np.minimum(lb["s_real"], lb["s_mirror"]))
               - 10 * np.maximum(evolve.MIN_EXPOSURE - expo, 0)
-              - GAP_PENALTY * np.maximum(fit[top] - s, 0))       # training skill that didn't carry over
+              - GAP_PENALTY * np.maximum(base[top] - s, 0))       # training skill that didn't carry over
         curve.append([gens, float(fit.max()), float(np.median(fit)), float(vs.max())])
         for k, i in enumerate(top):
             if any(np.linalg.norm(G[i] - g) < 0.5 for g in hall_G):
                 continue
             hall_G.append(G[i].copy())
             hall_s.append(float(vs[k]))
-            hall_meta.append(dict(island=seed, gen=gens, seeded=seeded, swarm=lens["name"], train_fit=float(fit[i]),
+            hall_meta.append(dict(island=seed, gen=gens, seeded=seeded, swarm=lens["name"], train_fit=float(base[i]),
                                   kind="null" if null_shift is not None else
                                   (species if species in ("formula", "style") else regime_only or ("crossbred" if force_seed else "all"))))
         if len(hall_G) > 60:

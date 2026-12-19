@@ -191,6 +191,7 @@ def simulate(G, H, X, R, cost, fin, max_gross, max_dd, resets=(), every=1):
     resets = set(resets)
     expo = np.zeros(G.shape[0])
     ntr = np.zeros(G.shape[0])
+    cpnl = np.zeros((G.shape[0], A))
     SIG, R24 = risk_arrays(R)
     R = np.ascontiguousarray(R, dtype=np.float64)
     K = tuple(np.ascontiguousarray(net[k], dtype=np.float64) for k in ("neut", "lev", "band", "vt", "vtgt", "brake", "stop"))
@@ -207,13 +208,15 @@ def simulate(G, H, X, R, cost, fin, max_gross, max_dd, resets=(), every=1):
                 book = Book(G.shape[0], A)
             if HAVE_NUMBA:
                 _book_step(np.ascontiguousarray(OUT[t % CH], dtype=np.float64), book.pos, book.eq, book.peak, book.alive,
-                           *K, SIG[t], R24[t], R[t], cost, fin, max_gross, max_dd, bool(every > 1 and t % every), out[t], expo, ntr)
+                           *K, SIG[t], R24[t], R[t], cost, fin, max_gross, max_dd, bool(every > 1 and t % every), out[t], expo, ntr, cpnl)
                 continue
             if every > 1 and t % every:
                 tgt = book.pos                     # slower timeframe: hold between decisions
             else:
                 tgt = finish(net, OUT[t % CH], book.pos, max_gross, (1 - book.eq / book.peak, SIG[t], R24[t]))
-            ntr += _new_bets(np.where(book.alive[:, None], tgt, 0.0), book.pos)
+            tgt_a = np.where(book.alive[:, None], tgt, 0.0)
+            ntr += _new_bets(tgt_a, book.pos)
+            cpnl += tgt_a * R[t][None, :]
             out[t], _ = apply(book, tgt, R[t], cost, fin, max_dd)
             expo += np.abs(book.pos).sum(1)
     else:
@@ -249,7 +252,7 @@ def simulate(G, H, X, R, cost, fin, max_gross, max_dd, resets=(), every=1):
                 o = y[..., nm].astype(np.float64)
                 if HAVE_NUMBA:
                     _book_step(o, book.pos, book.eq, book.peak, book.alive, *K, SIG[t], R24[t], R[t],
-                               cost, fin, max_gross, max_dd, bool(every > 1 and t % every), out[t], expo, ntr)
+                               cost, fin, max_gross, max_dd, bool(every > 1 and t % every), out[t], expo, ntr, cpnl)
                     continue
                 o = o - neut * o.mean(1, keepdims=True)
                 tgt = risk_overlay(net, o * lev, 1 - book.eq / book.peak, SIG[t], R24[t])
@@ -258,11 +261,14 @@ def simulate(G, H, X, R, cost, fin, max_gross, max_dd, resets=(), every=1):
                 tgt = np.where(np.abs(tgt - pos) < band, pos, tgt)
                 if every > 1 and t % every:
                     tgt = pos
-                ntr += _new_bets(np.where(book.alive[:, None], tgt, 0.0), book.pos)
+                tgt_a = np.where(book.alive[:, None], tgt, 0.0)
+                ntr += _new_bets(tgt_a, book.pos)
+                cpnl += tgt_a * R[t][None, :]
                 out[t], _ = apply(book, tgt, R[t], cost, fin, max_dd)
                 expo += np.abs(book.pos).sum(1)
     simulate.last_expo = expo / max(T, 1)   # mean gross exposure per genome
     simulate.last_trades = ntr               # number of new bets (opens and flips) per genome
+    simulate.last_coin_pnl = cpnl            # (P, A) summed P&L contribution of each coin
     return out
 
 
@@ -335,7 +341,7 @@ try:
 
     @_nb.njit(cache=True, fastmath=False)
     def _book_step(out, pos, eq, peak, alive, neut, lev, band, vt, vtgt, brake, stop,
-                   sig, r24, R_t, cost, fin, max_gross, max_dd, hold, ret, expo, ntr):
+                   sig, r24, R_t, cost, fin, max_gross, max_dd, hold, ret, expo, ntr, cpnl):
         P, A = out.shape
         tgt = np.empty(A)
         for p in range(P):
@@ -384,6 +390,7 @@ try:
                 if tgt[a] < 0:
                     short -= tgt[a]
                 gr += tgt[a] * R_t[a]
+                cpnl[p, a] += tgt[a] * R_t[a]
             borrowed = max(gross - 1.0, 0.0) + short
             r = gr - turn * cost - borrowed * fin
             eq[p] *= 1.0 + r

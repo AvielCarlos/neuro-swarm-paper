@@ -57,19 +57,54 @@ def interleaved_blocks(T, start, block, every=3):
     return [(a, b) for a, b in tr if b - a > EMBARGO], va
 
 
-def fitness(G, H, X, R, cfg, blocks=None):
+ROBUST_W = dict(tstat=0.25, trades=1.0, coins=1.0, months=1.0, sides=0.5)
+MIN_BETS_PER_MONTH = 5
+
+
+def robustness(rets, blocks, trades, coin_pnl, sides=None):
+    """The deploy gate's luck checks, as soft fitness terms, so evolution aims at robust wins:
+    returns clearly above zero (daily t-stat), enough separate bets to judge, profit spread over
+    many coins (not one lucky coin), most months positive, and earning in both real and
+    upside-down markets. Returns a (P,) bonus/penalty in Sharpe-like units."""
+    w = ROBUST_W
+    r = np.concatenate([rets[a:b] for a, b in blocks])
+    n = len(r) // clock.BPD * clock.BPD
+    d = r[:n].reshape(-1, clock.BPD, r.shape[1]).sum(1)
+    t = d.mean(0) / (d.std(0) + 1e-12) * np.sqrt(len(d))
+    months = sum(b - a for a, b in blocks) / (30 * clock.BPD)
+    need = MIN_BETS_PER_MONTH * max(months, 1)
+    bets = np.minimum(trades / need, 1.0)
+    pos_coins = (coin_pnl > 0).mean(1)                       # share of coins that made money
+    bs = np.stack([r_.sum(0) for r_ in (rets[a:b] for a, b in blocks)])
+    frac_pos = (bs > 0).mean(0)
+    bonus = (w["tstat"] * np.clip(t, -4, 4) - w["trades"] * (1 - bets)
+             + w["coins"] * (pos_coins - 0.5) + w["months"] * (frac_pos - 0.5))
+    if sides is not None and any(sides) and not all(sides):
+        up = [blk for blk, m in zip(blocks, sides) if not m]
+        dn = [blk for blk, m in zip(blocks, sides) if m]
+        su = metrics(np.concatenate([rets[a:b] for a, b in up]))[0]
+        sd = metrics(np.concatenate([rets[a:b] for a, b in dn]))[0]
+        bonus = bonus + w["sides"] * np.clip(np.minimum(su, sd), -4, 4)   # the weaker direction counts
+    return bonus
+
+
+def fitness(G, H, X, R, cfg, blocks=None, sides=None):
     lim = cfg["limits"]
     resets = [a for a, _ in blocks] + [b for _, b in blocks] if blocks else ()
     rets = simulate(G, H, X, R, cfg["cost_per_side"], cfg["financing_per_hour"],
                     lim["max_gross_leverage"], lim["agent_max_drawdown"], resets, cfg.get("decide_every", 1))
     if blocks:
         fit = block_scores(rets, blocks)
+        fitness.last_base = fit.copy()                 # plain Sharpe-style score (for the train/val gap)
+        if cfg["evolution"].get("robust_fitness", True):
+            fit = fit + robustness(rets, blocks, simulate.last_trades, simulate.last_coin_pnl, sides)
         mask = np.zeros(len(rets), bool)
         for a, b in blocks:
             mask[a:b] = True
         active = (np.abs(rets[mask]) > 0).mean(0)
     else:
         fit = fold_scores(rets, cfg["evolution"]["fold_days"] * clock.BPD)
+        fitness.last_base = fit.copy()
         active = (np.abs(rets) > 0).mean(0)
     fit = np.where(active < 0.05, np.minimum(fit, 0.0), fit)  # do-nothing genomes can't win
     net = decode(G, H)
