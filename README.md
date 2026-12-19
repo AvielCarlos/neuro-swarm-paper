@@ -2,7 +2,7 @@
 
 **Paper trading only.** No exchange account, no API keys, no orders. Simulated $10,000 per agent on free Coinbase public hourly candles (BTC, ETH, SOL, XRP, DOGE, ADA, AVAX, LINK, LTC, DOT, BCH, XLM, ATOM, UNI, AAVE, NEAR, FIL, ETC, HBAR, ICP), with 0.2% cost per trade side and financing on leverage and shorts.
 
-Updated 2026-12-19 12:15 UTC. Kill switch off.
+Updated 2026-12-19 12:26 UTC. Kill switch off.
 
 ## Live paper results (0.8 days since first deploy, Dec 18 17:00 UTC)
 
@@ -13,8 +13,8 @@ Blue = swarm consensus (average of live agents), grey = individual agents.
 | Strategy | Equity | Return | Sharpe (ann.) | Max drawdown |
 |---|---:|---:|---:|---:|
 | **Swarm consensus** | $9,721 | -2.8% | -40.40 | 3.0% |
-| Buy & hold, all 20 coins | $10,437 | +4.4% | 43.44 | 0.6% |
-| Buy & hold BTC | $10,346 | +3.5% | 32.36 | 0.7% |
+| Buy & hold, all 20 coins | $10,466 | +4.7% | 50.84 | 0.6% |
+| Buy & hold BTC | $10,311 | +3.1% | 30.98 | 0.7% |
 
 Sharpe on under ~2 weeks of hourly data is mostly noise; read it at the 30-day mark.
 
@@ -46,6 +46,7 @@ Sharpe on under ~2 weeks of hourly data is mostly noise; read it at the 30-day m
 
 ## Recent events
 
+- Dec 19 09:00 UTC: research run finished: no new genome passed validation + test
 - Dec 19 08:00 UTC: research run finished: no new genome passed validation + test
 - Dec 19 06:00 UTC: research run finished: no new genome passed validation + test
 - Dec 19 04:00 UTC: research run finished: no new genome passed validation + test
@@ -57,7 +58,6 @@ Sharpe on under ~2 weeks of hourly data is mostly noise; read it at the 30-day m
 - Dec 18 22:00 UTC: A003 deployed: formula genome from swarm Core 1h triplet, island 11 (val Sharpe 1.93, test Sharpe 1.90)
 - Dec 18 21:00 UTC: Genome layout upgraded (new signals and risk genes); live agents carried over unchanged
 - Dec 18 17:00 UTC: A002 deployed from research island 6 (val Sharpe 1.44, test Sharpe 4.48)
-- Dec 18 17:00 UTC: A001 deployed from research island 11 (val Sharpe 1.25, test Sharpe 4.81)
 
 Past-year walk-forward replay (12 months, no look-ahead): [docs/replay.md](docs/replay.md)
 
