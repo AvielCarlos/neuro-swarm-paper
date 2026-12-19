@@ -414,64 +414,62 @@ def _learnings(p, feed):
     """docs/learnings.json: major things the system has learned, in plain words. A new entry is
     logged only when a conclusion changes (a new winning species, a new best rule, a new regime
     leader...), not every time a number moves, so the HUD feed shows real learning events."""
-    pre = "HF lab: " if clock.BAR < 3600 else ""
+    pre = "5-minute lab: " if clock.BAR < 3600 else ""
     pct = lambda x: f"{x * 100:+.0f}%"
     cand = []        # (key, identity of the conclusion, text)
     bh = list(feed["bench_test"].values())[0][2]
     st = feed.get("species_test") or {}
     if st:
         sp, r = max(st.items(), key=lambda kv: kv[1])
-        cand.append(("species", sp, f"{SP_NAME.get(sp, sp)} are the strongest species on unseen data "
-                                    f"({pct(r)} vs the market {pct(bh)})."))
+        cand.append(("species", sp, f"{SP_NAME.get(sp, sp)} are its best kind of trader on months it never saw "
+                                    f"({pct(r)} while the market did {pct(bh)})."))
     sw = feed["swarm_test"][2]
     cand.append(("edge", "beats" if sw > bh else "trails",
-                 f"The swarm {'beat' if sw > bh else 'trailed'} buy-and-hold on the exam window: {pct(sw)} vs {pct(bh)}."))
+                 f"On months it never saw, the swarm {'beat' if sw > bh else 'lost to'} simply buying and holding: {pct(sw)} vs {pct(bh)}."))
     if feed.get("formulas"):
         f0 = feed["formulas"][0]
-        cand.append(("rule", f0["rule"], f"New best readable rule: {f0['rule']}"))
+        cand.append(("rule", f0["rule"], f"New best rule it wrote for itself: {f0['rule']}"))
     if feed.get("styles"):
         s0 = feed["styles"][0]
         cand.append(("style", s0["rule"].split("·")[1].split(" ")[0] if "·" in s0["rule"] else s0["rule"],
-                     f"Best bot-style mix right now: {s0['rule']}"))
+                     f"Best mix of classic trading-bot styles right now: {s0['rule']}"))
     for reg in ("bull", "bear", "chop"):
         rows = [(sp, t.get(reg)) for sp, t in (feed.get("router") or {}).items() if t.get(reg) is not None]
         if rows:
             sp, v = max(rows, key=lambda x: x[1])
-            cand.append(("router_" + reg, sp, f"In {REG_NAME[reg]} markets it now trusts {SP_NAME.get(sp, sp).lower()} most "
-                                              f"(validation Sharpe {v:.1f})."))
+            cand.append(("router_" + reg, sp, f"In {REG_NAME[reg]} markets it now leans most on its {SP_NAME.get(sp, sp).lower()}."))
     ni = [r for r in feed.get("news_impact") or [] if r.get("signal", "").startswith("News")]
     if ni:
         r = max(ni, key=lambda r: abs(r.get("fwd_ret", 0)))
         cand.append(("news", r["signal"] + r.get("side", ""),
-                     f"Most market-moving news kind so far: {r['signal'].replace('News: ', '')} "
-                     f"({'high' if r.get('side') == 'high' else 'low'} readings, next-day move {pct(r['fwd_ret'])})."))
+                     f"The kind of news that moved prices most so far: {r['signal'].replace('News: ', '')} "
+                     f"({'a burst' if r.get('side') == 'high' else 'a lull'} of it was followed by {pct(r['fwd_ret'])} the next day)."))
     led = feed.get("ledger") or {}
     if led.get("best_pairs"):
         k = led["best_pairs"][0][0]
-        cand.append(("pair", k, f"Signals that work best together: {k.replace('|', ' + ')}."))
+        cand.append(("pair", k, f"Clues that work best together: {k.replace('|', ' + ')}."))
     if led.get("worst_signals"):
         k = led["worst_signals"][0][0]
-        cand.append(("worst", k, f"Signal that keeps failing: {k}."))
+        cand.append(("worst", k, f"Clue it has learned not to trust: {k}."))
     pl = feed.get("placebo") or []
     if pl:
         top = min(r[1] for r in pl) <= 10
-        cand.append(("placebo", str(top), "Warning: the moon placebo ranks in the top 10 signals, so some learning is still fitting noise."
-                                          if top else "The moon placebo dropped out of the top 10: less noise-fitting."))
+        cand.append(("placebo", str(top), "Warning: a fake test clue (the moon's phase) still ranks near the top, so some of what it learned is noise."
+                                          if top else "The fake test clue (the moon's phase) has dropped down the list: less noise."))
     c = feed.get("val_test_corr", 0)
     cand.append(("carry", "yes" if c > 0.2 else "no",
-                 f"Practice scores now predict exam results (correlation {c:.2f})." if c > 0.2
-                 else f"Practice scores don't yet predict exam results (correlation {c:.2f}); the overfitting guard stays strict."))
+                 "Doing well in practice now predicts doing well on new data." if c > 0.2
+                 else "Doing well in practice doesn't yet mean doing well on new data, so it stays cautious."))
     nl = feed.get("null") or {}
     if nl.get("bar") is not None:
         top = (feed.get("top") or [{}])[0]
         beat = top.get("val_score", -9) > nl["bar"]
         cand.append(("null", "beat" if beat else "lost",
-                     f"Its best genome {'beats' if beat else 'does not beat'} what luck alone reaches on scrambled history "
-                     f"(score {top.get('val_score', 0):.2f} vs the luck bar {nl['bar']:.2f})."))
+                     f"Its best idea {'beats' if beat else 'does not beat'} traders bred on scrambled, meaningless prices."))
     if feed.get("luck"):
         k, n = max(feed["luck"].items(), key=lambda kv: kv[1])
         cand.append(("luckgate", str(feed.get("n_passed", 0) > 0),
-                     f"{feed.get('n_passed', 0)} of {feed.get('n_scored', 0)} genomes passed every luck check; the check most fail is '{k}'."))
+                     f"{feed.get('n_passed', 0)} of {feed.get('n_scored', 0)} ideas proved they are more than luck."))
     lp = os.path.join(p["docs"], "learnings.json")
     L = json.load(open(lp)) if os.path.exists(lp) else {"last": {}, "items": []}
     for key, ident, text in cand:
