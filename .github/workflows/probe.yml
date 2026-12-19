@@ -1,0 +1,11 @@
+name: probe
+# Checks which free public data sources answer from GitHub runners. Read-only, no keys.
+on: workflow_dispatch
+permissions: { contents: read }
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - run: python tools/probe.py
