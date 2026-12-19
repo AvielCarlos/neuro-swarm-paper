@@ -2,7 +2,7 @@
 
 **Paper trading only.** No exchange account, no API keys, no orders. Simulated $10,000 per agent on free Coinbase public hourly candles (BTC, ETH, SOL, XRP, DOGE, ADA, AVAX, LINK, LTC, DOT, BCH, XLM, ATOM, UNI, AAVE, NEAR, FIL, ETC, HBAR, ICP), with 0.2% cost per trade side and financing on leverage and shorts.
 
-Updated 2026-12-19 17:29 UTC. Kill switch off.
+Updated 2026-12-19 17:42 UTC. Kill switch off.
 
 ## Live paper results (1.0 days since first deploy, Dec 18 17:00 UTC)
 
@@ -13,8 +13,8 @@ Blue = swarm consensus (average of live agents), grey = individual agents.
 | Strategy | Equity | Return | Sharpe (ann.) | Max drawdown |
 |---|---:|---:|---:|---:|
 | **Swarm consensus** | $9,761 | -2.4% | -27.74 | 3.0% |
-| Buy & hold, all 20 coins | $10,409 | +4.1% | 34.34 | 0.9% |
-| Buy & hold BTC | $10,339 | +3.4% | 27.49 | 0.7% |
+| Buy & hold, all 20 coins | $10,410 | +4.1% | 35.34 | 0.9% |
+| Buy & hold BTC | $10,357 | +3.6% | 29.85 | 0.7% |
 
 Sharpe on under ~2 weeks of hourly data is mostly noise; read it at the 30-day mark.
 
@@ -46,6 +46,7 @@ Sharpe on under ~2 weeks of hourly data is mostly noise; read it at the 30-day m
 
 ## Recent events
 
+- Dec 19 15:00 UTC: research run finished: no new genome passed validation + test
 - Dec 19 13:00 UTC: research run finished: no new genome passed validation + test
 - Dec 19 11:00 UTC: research run finished: no new genome passed validation + test
 - Dec 19 09:00 UTC: research run finished: no new genome passed validation + test
@@ -57,7 +58,6 @@ Sharpe on under ~2 weeks of hourly data is mostly noise; read it at the 30-day m
 - Dec 19 00:00 UTC: A006 deployed: formula genome from swarm No mirror 4h, island 78 (val Sharpe 2.77, test Sharpe 2.09)
 - Dec 19 00:00 UTC: A005 deployed: formula genome from swarm Bot styles, island 18 (val Sharpe 2.23, test Sharpe 2.04)
 - Dec 18 22:00 UTC: A004 deployed: formula genome from swarm Core 1h triplet, island 11 (val Sharpe 1.55, test Sharpe 2.09)
-- Dec 18 22:00 UTC: A003 deployed: formula genome from swarm Core 1h triplet, island 11 (val Sharpe 1.93, test Sharpe 1.90)
 
 Past-year walk-forward replay (12 months, no look-ahead): [docs/replay.md](docs/replay.md)
 
