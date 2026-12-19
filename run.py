@@ -318,7 +318,8 @@ def cmd_islands(k, minutes, procs):
     spec_min = minutes * 0.75
     ids = [k * (procs + 1) + j for j in range(procs)]
     kids = [subprocess.Popen([sys.executable, os.path.abspath(__file__), "island", str(i), str(spec_min),
-                              sw["islands"][j % len(sw["islands"])], str(k)]) for j, i in enumerate(ids)]
+                              sw["islands"][j % len(sw["islands"])], str(k)] + (["--hf"] if HF else []))
+            for j, i in enumerate(ids)]
     codes = [c.wait() for c in kids]
     log(f"swarm {sw['name']}: islands done:", codes)
     halls = []
