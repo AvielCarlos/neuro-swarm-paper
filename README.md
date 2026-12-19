@@ -2,7 +2,7 @@
 
 **Paper trading only.** No exchange account, no API keys, no orders. Simulated $10,000 per agent on free Coinbase public hourly candles (BTC, ETH, SOL, XRP, DOGE, ADA, AVAX, LINK, LTC, DOT, BCH, XLM, ATOM, UNI, AAVE, NEAR, FIL, ETC, HBAR, ICP), with 0.2% cost per trade side and financing on leverage and shorts.
 
-Updated 2026-12-18 22:30 UTC. Kill switch off.
+Updated 2026-12-19 00:11 UTC. Kill switch off.
 
 ## Live paper results (0.2 days since first deploy, Dec 18 17:00 UTC)
 
@@ -12,9 +12,9 @@ Blue = swarm consensus (average of live agents), grey = individual agents.
 
 | Strategy | Equity | Return | Sharpe (ann.) | Max drawdown |
 |---|---:|---:|---:|---:|
-| **Swarm consensus** | $9,902 | -1.0% | -97.43 | 1.0% |
-| Buy & hold, all 20 coins | $10,208 | +2.1% | 91.49 | 0.0% |
-| Buy & hold BTC | $10,081 | +0.8% | 50.31 | 0.3% |
+| **Swarm consensus** | $9,924 | -0.8% | -44.60 | 1.0% |
+| Buy & hold, all 20 coins | $10,157 | +1.6% | 41.53 | 0.6% |
+| Buy & hold BTC | $10,018 | +0.2% | 6.54 | 0.7% |
 
 Sharpe on under ~2 weeks of hourly data is mostly noise; read it at the 30-day mark.
 
@@ -22,8 +22,8 @@ Sharpe on under ~2 weeks of hourly data is mostly noise; read it at the 30-day m
 
 | Agent | Status | Born (UTC) | Equity | Return | Sharpe | Max DD | Val Sharpe at deploy |
 |---|---|---|---:|---:|---:|---:|---:|
-| A001 | live | Dec 18 17:00 | $9,896 | -1.0% | -97.41 | 1.0% | 1.25 |
-| A002 | live | Dec 18 17:00 | $9,908 | -0.9% | -97.44 | 0.9% | 1.44 |
+| A001 | live | Dec 18 17:00 | $9,919 | -0.8% | -44.58 | 1.0% | 1.25 |
+| A002 | live | Dec 18 17:00 | $9,928 | -0.7% | -44.62 | 0.9% | 1.44 |
 
 ## Evolution
 
@@ -42,6 +42,7 @@ Sharpe on under ~2 weeks of hourly data is mostly noise; read it at the 30-day m
 
 ## Recent events
 
+- Dec 18 21:00 UTC: Genome layout upgraded (new signals and risk genes); live agents carried over unchanged
 - Dec 18 17:00 UTC: A002 deployed from research island 6 (val Sharpe 1.44, test Sharpe 4.48)
 - Dec 18 17:00 UTC: A001 deployed from research island 11 (val Sharpe 1.25, test Sharpe 4.81)
 
