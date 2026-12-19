@@ -3,7 +3,7 @@
 <line x1="64" x2="750" y1="326.0" y2="326.0" stroke="#ececec"/>
 <text x="56" y="330.0" text-anchor="end" fill="#666">$9,604</text>
 <line x1="64" x2="750" y1="248.5" y2="248.5" stroke="#ececec"/>
-<text x="56" y="252.5" text-anchor="end" fill="#666">$9,826</text>
+<text x="56" y="252.5" text-anchor="end" fill="#666">$9,825</text>
 <line x1="64" x2="750" y1="171.0" y2="171.0" stroke="#ececec"/>
 <text x="56" y="175.0" text-anchor="end" fill="#666">$10,047</text>
 <line x1="64" x2="750" y1="93.5" y2="93.5" stroke="#ececec"/>
@@ -14,20 +14,20 @@
 <text x="292.7" y="350" text-anchor="middle" fill="#666">Dec 18</text>
 <text x="521.3" y="350" text-anchor="middle" fill="#666">Dec 19</text>
 <text x="750.0" y="350" text-anchor="middle" fill="#666">Dec 19</text>
-<line x1="64" x2="750" y1="187.4" y2="187.4" stroke="#999" stroke-dasharray="3 3"/>
-<polyline fill="none" stroke="#257de0" stroke-width="2.5" stroke-linejoin="round" points="64.0,187.4 126.4,199.6 188.7,202.0 251.1,201.5 313.5,221.8 375.8,213.1 438.2,214.2 438.2,220.0 500.5,224.7 562.9,266.5 625.3,266.3 687.6,274.2 687.6,282.2 750.0,279.8 750.0,279.8"/>
-<polyline fill="none" stroke="#b8b8b8" stroke-width="1" stroke-linejoin="round" points="64.0,187.4 126.4,200.4 188.7,202.8 251.1,202.3 313.5,223.8 375.8,214.7 438.2,215.8 438.2,217.0 500.5,236.2 562.9,255.3 625.3,251.6 687.6,260.2 687.6,268.9 750.0,266.3 750.0,266.3"/>
-<polyline fill="none" stroke="#b8b8b8" stroke-width="1" stroke-linejoin="round" points="64.0,187.4 126.4,198.9 188.7,201.1 251.1,200.6 313.5,219.7 375.8,211.6 438.2,212.6 438.2,213.6 500.5,230.7 562.9,247.6 625.3,244.3 687.6,252.0 687.6,259.7 750.0,257.3 750.0,257.3"/>
-<polyline fill="none" stroke="#b8b8b8" stroke-width="1" stroke-linejoin="round" points="375.8,187.4 438.2,195.4 500.5,186.1 562.9,210.8 625.3,207.3 687.6,215.6 687.6,223.9 750.0,221.4 750.0,221.4"/>
-<polyline fill="none" stroke="#b8b8b8" stroke-width="1" stroke-linejoin="round" points="375.8,187.4 438.2,194.7 500.5,186.2 562.9,208.7 625.3,205.4 687.6,213.0 687.6,220.5 750.0,218.2 750.0,218.2"/>
-<polyline fill="none" stroke="#b8b8b8" stroke-width="1" stroke-linejoin="round" points="500.5,187.4 562.9,280.6 625.3,287.3 687.6,295.9 687.6,304.6 750.0,302.0 750.0,302.0"/>
-<polyline fill="none" stroke="#b8b8b8" stroke-width="1" stroke-linejoin="round" points="500.5,187.4 562.9,264.4 625.3,269.9 687.6,277.1 687.6,284.3 750.0,282.1 750.0,282.1"/>
-<polyline fill="none" stroke="#f47230" stroke-width="2" stroke-linejoin="round" points="64.0,187.4 126.4,165.9 188.7,160.6 251.1,161.8 313.5,114.5 375.8,134.6 438.2,132.2 500.5,90.0 562.9,48.1 625.3,56.3 687.6,37.4 750.0,43.3 750.0,43.3"/>
-<polyline fill="none" stroke="#00a888" stroke-width="2" stroke-linejoin="round" points="64.0,187.4 126.4,176.3 188.7,178.0 251.1,185.7 313.5,159.2 375.8,182.3 438.2,181.2 500.5,141.4 562.9,82.9 625.3,102.0 687.6,89.2 750.0,91.4 750.0,91.4"/>
-<circle cx="758" cy="39.3" r="4" fill="#f47230"/>
-<text x="766" y="43.3" fill="#191919">Buy & hold $10,411</text>
-<circle cx="758" cy="87.4" r="4" fill="#00a888"/>
-<text x="766" y="91.4" fill="#191919">BTC only $10,274</text>
-<circle cx="758" cy="275.8" r="4" fill="#257de0"/>
-<text x="766" y="279.8" fill="#191919">Swarm $9,736</text>
+<line x1="64" x2="750" y1="187.3" y2="187.3" stroke="#999" stroke-dasharray="3 3"/>
+<polyline fill="none" stroke="#257de0" stroke-width="2.5" stroke-linejoin="round" points="64.0,187.3 121.2,199.6 178.3,201.9 235.5,201.4 292.7,221.7 349.8,213.1 407.0,214.1 407.0,220.0 464.2,224.6 521.3,266.5 578.5,266.2 635.7,274.1 635.7,282.1 692.8,279.7 750.0,282.2 750.0,282.2"/>
+<polyline fill="none" stroke="#b8b8b8" stroke-width="1" stroke-linejoin="round" points="64.0,187.3 121.2,200.3 178.3,202.8 235.5,202.3 292.7,223.8 349.8,214.6 407.0,215.7 407.0,216.9 464.2,236.1 521.3,255.2 578.5,251.5 635.7,260.2 635.7,268.8 692.8,266.2 750.0,268.9 750.0,268.9"/>
+<polyline fill="none" stroke="#b8b8b8" stroke-width="1" stroke-linejoin="round" points="64.0,187.3 121.2,198.8 178.3,201.0 235.5,200.6 292.7,219.6 349.8,211.5 407.0,212.5 407.0,213.5 464.2,230.6 521.3,247.5 578.5,244.3 635.7,251.9 635.7,259.6 692.8,257.3 750.0,259.7 750.0,259.7"/>
+<polyline fill="none" stroke="#b8b8b8" stroke-width="1" stroke-linejoin="round" points="349.8,187.3 407.0,195.4 464.2,186.1 521.3,210.8 578.5,207.2 635.7,215.5 635.7,223.9 692.8,221.3 750.0,224.0 750.0,224.0"/>
+<polyline fill="none" stroke="#b8b8b8" stroke-width="1" stroke-linejoin="round" points="349.8,187.3 407.0,194.6 464.2,186.1 521.3,208.6 578.5,205.4 635.7,212.9 635.7,220.5 692.8,218.2 750.0,220.6 750.0,220.6"/>
+<polyline fill="none" stroke="#b8b8b8" stroke-width="1" stroke-linejoin="round" points="464.2,187.3 521.3,280.5 578.5,287.2 635.7,295.8 635.7,304.5 692.8,301.9 750.0,304.6 750.0,304.6"/>
+<polyline fill="none" stroke="#b8b8b8" stroke-width="1" stroke-linejoin="round" points="464.2,187.3 521.3,264.3 578.5,269.9 635.7,277.0 635.7,284.2 692.8,282.0 750.0,284.3 750.0,284.3"/>
+<polyline fill="none" stroke="#f47230" stroke-width="2" stroke-linejoin="round" points="64.0,187.3 121.2,165.9 178.3,160.5 235.5,161.7 292.7,114.5 349.8,134.6 407.0,132.2 464.2,90.0 521.3,48.1 578.5,56.3 635.7,37.4 692.8,43.3 750.0,37.4 750.0,37.4"/>
+<polyline fill="none" stroke="#00a888" stroke-width="2" stroke-linejoin="round" points="64.0,187.3 121.2,176.3 178.3,178.0 235.5,185.7 292.7,159.1 349.8,182.3 407.0,181.1 464.2,141.3 521.3,82.9 578.5,101.9 635.7,89.2 692.8,91.4 750.0,80.1 750.0,80.1"/>
+<circle cx="758" cy="33.4" r="4" fill="#f47230"/>
+<text x="766" y="37.4" fill="#191919">Buy & hold $10,428</text>
+<circle cx="758" cy="76.1" r="4" fill="#00a888"/>
+<text x="766" y="80.1" fill="#191919">BTC only $10,306</text>
+<circle cx="758" cy="278.2" r="4" fill="#257de0"/>
+<text x="766" y="282.2" fill="#191919">Swarm $9,729</text>
 </svg>
