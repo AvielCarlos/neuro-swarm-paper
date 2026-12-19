@@ -9,6 +9,7 @@ The output is a target weight per asset; hard limits are applied after the brain
 so no genome can exceed them.
 """
 import numpy as np
+from swarm import clock
 
 from .features import N_FEATURES
 
@@ -33,7 +34,7 @@ def behaviour(B):
                 band=0.02 + 0.30 * sg(B[:, 1]),           # rebalance dead-band
                 neut=sg(2 * B[:, 2]),                     # 1 = market-neutral long/short book
                 vt=sg(2 * B[:, 3]),                       # 0 = ignore vol, 1 = full volatility targeting
-                vtgt=(0.10 + 0.90 * sg(B[:, 4])) / np.sqrt(24 * 365),   # target vol 10%..100%/yr, hourly
+                vtgt=(0.10 + 0.90 * sg(B[:, 4])) / np.sqrt(clock.BPY),   # target vol 10%..100%/yr, per bar
                 brake=4.0 * sg(B[:, 5]),                  # exposure x (1 - brake x drawdown)
                 stop=1.5 + 6.5 * sg(B[:, 6]))             # flatten a coin that moved > stop sigma against us in 24h
 
@@ -140,6 +141,13 @@ def decide(net, X_t, pos, max_gross, mem=None, risk=None):
         h = np.tanh(np.matmul(inp, net["W1"]) + net["b1"][:, None, :])
         mem[...] = np.tanh(np.matmul(h, net["Wm"]) + net["bm"][:, None, :])
         out = np.tanh(np.matmul(h, net["W2"][:, :, None])[..., 0] + net["b2"][:, None])
+    return finish(net, out, pos, max_gross, risk)
+
+
+def finish(net, out, pos, max_gross, risk=None):
+    """Brain output (P, A) in [-1, 1] -> target weights: neutrality, leverage, risk genes,
+    hard gross cap, then the dead-band (small changes are not traded)."""
+    A = pos.shape[1]
     out = out - net["neut"][:, None] * out.mean(1, keepdims=True)   # evolved market neutrality
     target = out * net["lev"][:, None] / A
     if risk is not None:
@@ -183,14 +191,27 @@ def simulate(G, H, X, R, cost, fin, max_gross, max_dd, resets=(), every=1):
     resets = set(resets)
     expo = np.zeros(G.shape[0])
     SIG, R24 = risk_arrays(R)
+    R = np.ascontiguousarray(R, dtype=np.float64)
+    K = tuple(np.ascontiguousarray(net[k], dtype=np.float64) for k in ("neut", "lev", "band", "vt", "vtgt", "brake", "stop"))
     if net.get("kind") in ("formula", "style"):
+        # the rule's raw signal doesn't depend on the account, so it is computed for a chunk of
+        # hours at once; only the cheap position/risk bookkeeping runs hour by hour
+        from . import formula, styles
+        raw_T = formula.raw_output_T if net["kind"] == "formula" else styles.raw_output_T
+        CH = 128
         for t in range(T):
+            if t % CH == 0:
+                OUT = raw_T(net, X[t:t + CH])
             if t in resets:
                 book = Book(G.shape[0], A)
+            if HAVE_NUMBA:
+                _book_step(np.ascontiguousarray(OUT[t % CH], dtype=np.float64), book.pos, book.eq, book.peak, book.alive,
+                           *K, SIG[t], R24[t], R[t], cost, fin, max_gross, max_dd, bool(every > 1 and t % every), out[t], expo)
+                continue
             if every > 1 and t % every:
                 tgt = book.pos                     # slower timeframe: hold between decisions
             else:
-                tgt = decide(net, X[t], book.pos, max_gross, book.mem, (1 - book.eq / book.peak, SIG[t], R24[t]))
+                tgt = finish(net, OUT[t % CH], book.pos, max_gross, (1 - book.eq / book.peak, SIG[t], R24[t]))
             out[t], _ = apply(book, tgt, R[t], cost, fin, max_dd)
             expo += np.abs(book.pos).sum(1)
     else:
@@ -224,6 +245,10 @@ def simulate(G, H, X, R, cost, fin, max_gross, max_dd, resets=(), every=1):
                 y = np.tanh(np.matmul(h, Wout) + bout)
                 book.mem = y[..., :nm]
                 o = y[..., nm].astype(np.float64)
+                if HAVE_NUMBA:
+                    _book_step(o, book.pos, book.eq, book.peak, book.alive, *K, SIG[t], R24[t], R[t],
+                               cost, fin, max_gross, max_dd, bool(every > 1 and t % every), out[t], expo)
+                    continue
                 o = o - neut * o.mean(1, keepdims=True)
                 tgt = risk_overlay(net, o * lev, 1 - book.eq / book.peak, SIG[t], R24[t])
                 gross = np.abs(tgt).sum(1, keepdims=True)
@@ -242,7 +267,7 @@ def metrics(rets):
     r = rets if rets.ndim == 2 else rets[:, None]
     mu = r.mean(0)
     sd = r.std(0)
-    sharpe = np.where(sd > 1e-12, mu / np.maximum(sd, 1e-12) * np.sqrt(24 * 365), 0.0)
+    sharpe = np.where(sd > 1e-12, mu / np.maximum(sd, 1e-12) * np.sqrt(clock.BPY), 0.0)
     eq = np.cumprod(1 + r, 0)
     peak = np.maximum.accumulate(np.vstack([np.ones((1, r.shape[1])), eq]), 0)[1:]
     mdd = (1 - eq / peak).max(0)
@@ -255,9 +280,10 @@ def metrics(rets):
 RISK_OFF = [-1.5, 0.0, -3.0, 3.0]      # new risk genes for carried-over genomes: start (almost) off
 
 
-def migrate(G, H, old_F=60, old_NB=3):
-    """Carry genomes from the previous layout (60 signals, 3 behaviour genes) to the current one:
-    new signals get zero weights and nearly closed gates, new risk genes start almost off,
+def migrate(G, H):
+    """Carry genomes from any earlier layout to the current one. Earlier layouts had fewer signals
+    (always a prefix of today's list, new ones are appended) and 3 or 7 behaviour genes.
+    New signals get zero weights and nearly closed gates, new risk genes start almost off,
     so a carried-over genome trades as before and evolution can switch the new parts on."""
     from . import formula, styles
     G = np.asarray(G, float)
@@ -267,18 +293,100 @@ def migrate(G, H, old_F=60, old_NB=3):
     if L in (genome_len(H), formula.LEN, styles.LEN):
         return G
     P = len(G)
-    if L == formula.K * 4 + 1 + old_NB:                     # old formula genome
+    if L == formula.K * 4 + 1 + 3:                          # formula genome from before the risk genes
         return np.hstack([G, np.tile(RISK_OFF, (P, 1))])
-    old_IN = old_F + 1 + MEM
-    if L != old_IN * H + H + H + 1 + H * MEM + MEM + old_NB + old_F:
-        return None
-    nf = N_FEATURES - old_F
-    W1 = G[:, :old_IN * H].reshape(P, old_IN, H)
-    W1 = np.concatenate([W1[:, :old_F], np.zeros((P, nf, H)), W1[:, old_F:]], 1).reshape(P, -1)
-    i = old_IN * H
-    rest = G[:, i:i + H + H + 1 + H * MEM + MEM]; i += rest.shape[1]
-    beh = np.hstack([G[:, i:i + old_NB], np.tile(RISK_OFF, (P, 1))]); i += old_NB
-    gates = np.hstack([G[:, i:i + old_F], np.full((P, nf), -1.0)])
-    out = np.hstack([W1, rest, beh, gates])
-    assert out.shape[1] == genome_len(H)
-    return out
+    for old_NB in (7, 3):
+        for old_F in range(40, N_FEATURES):
+            old_IN = old_F + 1 + MEM
+            if L != old_IN * H + H + H + 1 + H * MEM + MEM + old_NB + old_F:
+                continue
+            nf = N_FEATURES - old_F
+            W1 = G[:, :old_IN * H].reshape(P, old_IN, H)
+            W1 = np.concatenate([W1[:, :old_F], np.zeros((P, nf, H)), W1[:, old_F:]], 1).reshape(P, -1)
+            i = old_IN * H
+            rest = G[:, i:i + H + H + 1 + H * MEM + MEM]; i += rest.shape[1]
+            beh = G[:, i:i + old_NB]; i += old_NB
+            if old_NB == 3:
+                beh = np.hstack([beh, np.tile(RISK_OFF, (P, 1))])
+            gates = np.hstack([G[:, i:i + old_F], np.full((P, nf), -1.0)])
+            out = np.hstack([W1, rest, beh, gates])
+            assert out.shape[1] == genome_len(H)
+            return out
+    return None
+
+
+# ---------------------------------------------------------------- compiled bookkeeping (numba)
+# One hour of: neutrality, leverage, risk genes, gross cap, dead-band, trading costs, financing,
+# equity, drift and the hard drawdown kill, for every account at once. Same maths as
+# finish() + apply(); compiled, it is ~20x faster than the numpy version.
+try:
+    import numba as _nb
+
+    @_nb.njit(cache=True, fastmath=False)
+    def _book_step(out, pos, eq, peak, alive, neut, lev, band, vt, vtgt, brake, stop,
+                   sig, r24, R_t, cost, fin, max_gross, max_dd, hold, ret, expo):
+        P, A = out.shape
+        tgt = np.empty(A)
+        for p in range(P):
+            if hold:
+                for a in range(A):
+                    tgt[a] = pos[p, a]
+            else:
+                m = 0.0
+                for a in range(A):
+                    m += out[p, a]
+                m /= A
+                dd = 1.0 - eq[p] / peak[p]
+                pv = 0.0
+                for a in range(A):
+                    tgt[a] = (out[p, a] - neut[p] * m) * lev[p] / A
+                    pv += abs(tgt[a]) * max(sig[a], 1e-4)
+                s_vt = vtgt[p] / max(pv, 1e-9)
+                s_vt = min(max(s_vt, 0.25), 3.0) ** vt[p]
+                s_br = min(max(1.0 - brake[p] * dd, 0.2), 1.0)
+                g = 0.0
+                for a in range(A):
+                    tgt[a] *= s_vt * s_br
+                    sa = max(sig[a], 1e-4)
+                    sg = 1.0 if tgt[a] > 0 else (-1.0 if tgt[a] < 0 else 0.0)
+                    if -sg * r24[a] / (sa * np.sqrt(24.0)) > stop[p]:
+                        tgt[a] = 0.0
+                    g += abs(tgt[a])
+                sc = min(1.0, max_gross / max(g, 1e-12))
+                for a in range(A):
+                    tgt[a] *= sc
+                    if abs(tgt[a] - pos[p, a]) < band[p] / A:
+                        tgt[a] = pos[p, a]
+            if not alive[p]:
+                for a in range(A):
+                    tgt[a] = 0.0
+            turn = 0.0
+            gross = 0.0
+            short = 0.0
+            gr = 0.0
+            for a in range(A):
+                turn += abs(tgt[a] - pos[p, a])
+                gross += abs(tgt[a])
+                if tgt[a] < 0:
+                    short -= tgt[a]
+                gr += tgt[a] * R_t[a]
+            borrowed = max(gross - 1.0, 0.0) + short
+            r = gr - turn * cost - borrowed * fin
+            eq[p] *= 1.0 + r
+            den = 1.0 + gr if abs(1.0 + gr) > 1e-9 else 1.0
+            e = 0.0
+            for a in range(A):
+                pos[p, a] = tgt[a] * (1.0 + R_t[a]) / den
+                e += abs(pos[p, a])
+            if eq[p] > peak[p]:
+                peak[p] = eq[p]
+            if alive[p] and 1.0 - eq[p] / peak[p] >= max_dd:
+                alive[p] = False
+                for a in range(A):
+                    pos[p, a] = 0.0
+                e = 0.0
+            ret[p] = r
+            expo[p] += e
+    HAVE_NUMBA = True
+except Exception:          # numba missing: the numpy path below is used
+    HAVE_NUMBA = False

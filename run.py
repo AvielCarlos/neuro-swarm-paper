@@ -5,6 +5,8 @@
   python run.py island K MINUTES  overnight research: evolve island K for MINUTES (writes out/island_K.npz)
   python run.py finalize          score all islands on the untouched test window, seed the live swarm
   python run.py step --synthetic  offline test on made-up data (writes to ./_synthetic)
+  python run.py --hf prep|islands|finalize   high-frequency lab (5-minute bars, majors, backtest only;
+                                  config_hf.json overrides config.json; files under ./hf)
 """
 import json
 import os
@@ -12,6 +14,11 @@ import sys
 import time
 
 import numpy as np
+
+HF = "--hf" in sys.argv          # high-frequency lab: 5-minute bars, backtest only, never live
+if HF:
+    os.environ["SWARM_BAR"] = "300"
+    sys.argv = [a for a in sys.argv if a != "--hf"]
 
 from swarm import data, evolve, ext, features, ledger, live, replay, report, research
 
@@ -24,13 +31,22 @@ def log(*a):
 
 def load_cfg():
     with open(os.path.join(ROOT, "config.json")) as f:
-        return json.load(f)
+        cfg = json.load(f)
+    if HF:
+        with open(os.path.join(ROOT, "config_hf.json")) as f:
+            over = json.load(f)
+        for k, v in over.items():
+            cfg[k] = dict(cfg[k], **v) if isinstance(v, dict) and isinstance(cfg.get(k), dict) else v
+    return cfg
 
 
 def paths(synthetic):
-    base = os.path.join(ROOT, "_synthetic") if synthetic else ROOT
+    base = os.path.join(ROOT, "_synthetic") if synthetic else os.path.join(ROOT, "hf") if HF else ROOT
     p = {k: os.path.join(base, v) for k, v in
          dict(data="data", state="state", docs="docs", kill="KILL_SWITCH").items()}
+    # HF candles live in hf/data; news, funding, macro and derivatives come from the hourly
+    # swarm's committed data folder (they are timestamped, so any bar size can use them)
+    p["context"] = os.path.join(ROOT, "data") if HF and not synthetic else p["data"]
     for k in ("data", "state", "docs"):
         os.makedirs(p[k], exist_ok=True)
     return p
@@ -43,6 +59,11 @@ def market(cfg, p, synthetic, upto=None, fetch=True):
             k = np.searchsorted(ts, upto, side="right")
             ts, close, vol = ts[:k], close[:k], vol[:k]
         ddir = None
+    elif HF:
+        if fetch:
+            log("new 5-minute candles:", data.update(p["data"], cfg["products"], cfg["backfill_days"], bar=data.clock.BAR))
+        ts, close, vol = data.aligned(p["data"], cfg["products"], bar=data.clock.BAR)
+        ddir = p["context"]
     else:
         if fetch:
             log("new candles:", data.update(p["data"], cfg["products"], cfg["backfill_days"]))
@@ -50,7 +71,16 @@ def market(cfg, p, synthetic, upto=None, fetch=True):
             from swarm import edges
             log("funding data:", edges.update_funding(p["data"], cfg["products"],
                                                       int(time.time()) - (cfg["backfill_days"] + 10) * 86400))
-        ts, close, vol = data.aligned(p["data"], cfg["products"])
+            from swarm import alt
+            t0 = int(time.time()) - (cfg["backfill_days"] + 10) * 86400
+            for name, fn in (("headlines", lambda: alt.update_headlines(p["data"], t0, log=log)),
+                             ("daily alt data", lambda: alt.update_daily(p["data"], cfg["products"], t0, log=log)),
+                             ("derivatives", lambda: alt.update_hourly(p["data"], t0, log=log))):
+                try:
+                    log(name + ":", fn())
+                except Exception as ex:        # alt data must never stop trading
+                    log(name, "failed:", type(ex).__name__, ex)
+        ts, close, vol = data.aligned(p["data"], cfg["products"], bar=data.clock.BAR)
         ddir = p["data"]
     X = features.build(ts, close, vol, ddir, cfg["products"])
     R = features.next_returns(close)
@@ -76,7 +106,7 @@ def load_state(p):
             from swarm.brain import migrate
             ok = True
             for a in st["agents"]:
-                g = migrate(np.array([a["genome"]]), cfg["evolution"]["hidden"], old_F=old.get("features", 60))
+                g = migrate(np.array([a["genome"]]), cfg["evolution"]["hidden"])
                 if g is None:
                     ok = False
                     break
@@ -184,6 +214,8 @@ def evolve_and_deploy(state, cfg, ts, X, R, rng, close=None):
 
 
 def cmd_step(synthetic=False, upto=None):
+    if HF:
+        sys.exit("the high-frequency lab is backtest-only; no live step")
     cfg = load_cfg()
     p = paths(synthetic)
     ts, close, X, R = market(cfg, p, synthetic, upto)
@@ -222,7 +254,7 @@ def cmd_step(synthetic=False, upto=None):
     if not halted and not waiting and ts[-1] - state["last_evolve_ts"] >= cfg["evolution"]["evolve_every_hours"] * 3600:
         state["_G"], state["_sig"] = G, sig
         if not synthetic:
-            state["_vol"] = data.aligned(p["data"], cfg["products"])[2]
+            state["_vol"] = data.aligned(p["data"], cfg["products"], bar=data.clock.BAR)[2]
         G, sig = evolve_and_deploy(state, cfg, ts, X, R, rng, close)
     save_state(p, state, G, sig)
     report.write(p, state, cfg, ts, close, halted)
@@ -263,7 +295,7 @@ def cmd_replay_fold(m, minutes):
     cfg = load_cfg()
     p = paths(False)
     ts, close, X, R = market(cfg, p, False, fetch=False)
-    _, _, vol = data.aligned(p["data"], cfg["products"])
+    _, _, vol = data.aligned(p["data"], cfg["products"], bar=data.clock.BAR)
     replay.run_fold(m, minutes, X, R, ts, close, vol, cfg, os.path.join(ROOT, "out"), log)
 
 
@@ -302,7 +334,7 @@ def cmd_islands(k, minutes, procs):
     if not halls:
         sys.exit(0)
     ts, close, X, R = market(cfg, p, False, fetch=False)
-    _, _, vol = data.aligned(p["data"], cfg["products"])
+    _, _, vol = data.aligned(p["data"], cfg["products"], bar=data.clock.BAR)
     i = k * (procs + 1) + procs
     research.island(i, minutes - spec_min, X, R, cfg, os.path.join(ROOT, "out", f"island_{i}.npz"), log,
                     ts=ts, close=close, vol=vol, hall=np.vstack(halls), force_seed=True, lens=sw)
@@ -313,7 +345,7 @@ def cmd_island(k, minutes, kind="all", swarm=0):
     p = paths(False)
     ts, close, X, R = market(cfg, p, False, fetch=False)
     os.makedirs(os.path.join(ROOT, "out"), exist_ok=True)
-    _, _, vol = data.aligned(p["data"], cfg["products"])
+    _, _, vol = data.aligned(p["data"], cfg["products"], bar=data.clock.BAR)
     hall = load_formulas(p) if kind == "formula" else load_styles(p) if kind == "style" else load_hall(p, cfg)
     research.island(k, minutes, X, R, cfg, os.path.join(ROOT, "out", f"island_{k}.npz"), log,
                     ts=ts, close=close, vol=vol, hall=hall,
@@ -331,7 +363,8 @@ def cmd_finalize():
     files = sorted(glob.glob(os.path.join(ROOT, "out", "**", "island_*.npz"), recursive=True))
     log("islands:", files)
     res = research.finalize(files, X, R, ts, cfg, cfg["products"], prior_hall=load_hall(p, cfg),
-                            prior_formulas=load_formulas(p), prior_styles=load_styles(p))
+                            prior_formulas=load_formulas(p), prior_styles=load_styles(p),
+                            close=close, vol=data.aligned(p["data"], cfg["products"], bar=data.clock.BAR)[2])
     lpath = os.path.join(p["state"], "ledger.json")
     from swarm import formula
     from swarm.brain import decode
@@ -348,6 +381,9 @@ def cmd_finalize():
     # persistent all-time hall of fame (re-scored every run on the current validation blocks)
     hall = res["G"][[m["idx"] for m in res["by_val"][:60]]]
     np.savez_compressed(os.path.join(p["state"], "hall.npz"), G=hall)
+    if HF:                       # the HF lab is backtest-only: nothing joins the live book
+        log("HF lab: leaderboard written, no live deploy")
+        return
     # seed the live population with a mix of every island's final population
     pops = [q for q in res["pops"] if q is not None and len(q)]
     P = cfg["evolution"]["population"]
@@ -357,6 +393,7 @@ def cmd_finalize():
     # keep the live book running; add up to 2 new agents per research run if slots are free
     state = load_state(p)
     state["seeded"] = True
+    state["router"] = res.get("router")
     if state["last_ts"] and state["last_ts"] in set(ts.tolist()):
         bi = int(np.searchsorted(ts, state["last_ts"]))   # join the live book at its current bar
     else:

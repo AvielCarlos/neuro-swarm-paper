@@ -5,6 +5,7 @@ agent ever sees the price it is trading into. Costs: fee+slippage per side and a
 financing charge on borrowed or short notional.
 """
 import numpy as np
+from swarm import clock
 
 from .brain import Book, apply, decide, decode, risk_inputs
 
@@ -89,14 +90,45 @@ def step(state, cfg, ts, X, R, halted, log):
                                   (1 - book.eq[ix] / book.peak[ix], sig, r24))
                 book.mem[ix] = mem
             pend[~book.alive] = 0
-            alive_t = pend[book.alive]
-            cpend = alive_t.mean(0, keepdims=True) if len(alive_t) else np.zeros((1, A))
+            w = ensemble_weights(live, state.get("router"), R, t) * book.alive
+            cpend = (w[:, None] * pend).sum(0, keepdims=True) / w.sum() if w.sum() > 0 else np.zeros((1, A))
+            if w.sum() > 0:                              # shown on the HUD: who steers the consensus now
+                from .research import market_regime
+                state["ensemble"] = {"t": int(ts[t]), "regime": market_regime(R, t),
+                                     "weights": {a["id"]: round(float(x / w.sum()), 4) for a, x in zip(live, w)}}
     for i, a in enumerate(live):
         a["target"] = pend[i].round(6).tolist()
         a["mem"] = book.mem[i].round(5).ravel().tolist()
     cons["target"] = cpend[0].round(6).tolist()
     state["last_ts"] = int(ts[-1])
     return len(new_idx)
+
+
+def species_of(genome):
+    from . import formula, styles
+    L = len(genome)
+    return "formula" if L == formula.LEN else "style" if L == styles.LEN else "neural"
+
+
+def ensemble_weights(agents, router, R, t):
+    """Meta-ensemble for the swarm consensus. Each live agent's vote =
+    (regime router: its species' validation Sharpe in the current market regime, floored at 0.1)
+    x (recent live paper form: exp of its Sharpe over the last 7 days, once it has 2 days of history).
+    Agents that do well out of sample, in the regime we're in, steer the consensus."""
+    from .research import market_regime
+    reg = market_regime(R, t)
+    w = np.ones(len(agents))
+    for i, a in enumerate(agents):
+        if router:
+            v = router.get(species_of(a["genome"]), {}).get(reg)
+            if v is not None:
+                w[i] *= max(v, 0.1)
+        h = [e for _, e in a.get("hist", [])[-169:]]
+        if len(h) >= 49:
+            r = np.diff(h) / np.array(h[:-1])
+            sr = r.mean() / (r.std() + 1e-12) * np.sqrt(clock.BPY)
+            w[i] *= np.exp(0.5 * np.clip(sr, -3, 3))
+    return w
 
 
 def new_agent(aid, genome, ts_now, X_now, cfg, val):

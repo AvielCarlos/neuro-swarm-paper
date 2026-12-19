@@ -39,6 +39,56 @@ def raw_output(net, X_t):
     return np.tanh((net["w"][..., None] * term).sum(1) + net["bias"][:, None])
 
 
+try:
+    import numba as _nb
+
+    @_nb.njit(cache=True)
+    def _raw_nb(Xc, ia, ib, op, w, bias):
+        n, A, _ = Xc.shape
+        P, K = ia.shape
+        out = np.empty((n, P, A))
+        for t in range(n):
+            for p in range(P):
+                for a in range(A):
+                    s = bias[p]
+                    for k in range(K):
+                        x = Xc[t, a, ia[p, k]]
+                        y = Xc[t, a, ib[p, k]]
+                        o = op[p, k]
+                        if o == 0:
+                            v = x
+                        elif o == 1:
+                            v = x * y
+                        elif o == 2:
+                            v = x - y
+                        elif o == 3:
+                            v = max(x, y)
+                        elif o == 4:
+                            v = min(x, y)
+                        else:
+                            v = x if y > 0 else 0.0
+                        s += w[p, k] * v
+                    out[t, p, a] = np.tanh(s)
+        return out
+except Exception:
+    _raw_nb = None
+
+
+def raw_output_T(net, Xc):
+    """Xc (n, A, F) -> (n, P, A): raw_output for a chunk of hours at once."""
+    if _raw_nb is not None:
+        return _raw_nb(np.ascontiguousarray(Xc, dtype=np.float64), net["ia"].astype(np.int64), net["ib"].astype(np.int64),
+                       net["op"].astype(np.int64), np.ascontiguousarray(net["w"], dtype=np.float64),
+                       np.ascontiguousarray(net["bias"], dtype=np.float64))
+    xa = np.transpose(Xc[:, :, net["ia"]], (0, 2, 3, 1))       # (n, P, K, A)
+    xb = np.transpose(Xc[:, :, net["ib"]], (0, 2, 3, 1))
+    op = net["op"][None, ..., None]
+    term = np.select([op == 0, op == 1, op == 2, op == 3, op == 4],
+                     [xa, xa * xb, xa - xb, np.maximum(xa, xb), np.minimum(xa, xb)],
+                     xa * (xb > 0))
+    return np.tanh((net["w"][None, ..., None] * term).sum(2) + net["bias"][None, :, None])
+
+
 def random(rng, P, F, ledger=None):
     """New formulas. With a ledger, signals that worked before are drawn more often."""
     G = rng.normal(0, 1.0, (P, LEN))

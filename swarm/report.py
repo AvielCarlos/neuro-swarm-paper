@@ -4,6 +4,7 @@ import os
 import time
 
 import numpy as np
+from swarm import clock
 
 C_SWARM, C_BH, C_BTC, C_AGENT = "#257de0", "#f47230", "#00a888", "#b8b8b8"
 
@@ -14,7 +15,7 @@ def _sharpe_dd(eq):
         return 0.0, 0.0, 0.0
     r = eq[1:] / eq[:-1] - 1
     sd = r.std()
-    s = float(r.mean() / sd * np.sqrt(24 * 365)) if sd > 1e-12 else 0.0
+    s = float(r.mean() / sd * np.sqrt(clock.BPY)) if sd > 1e-12 else 0.0
     dd = float((1 - eq / np.maximum.accumulate(eq)).max())
     return s, dd, float(eq[-1] / eq[0] - 1)
 
@@ -144,6 +145,8 @@ def write(p, state, cfg, ts, close, halted):
                "", "![replay](docs/replay.svg)"]
     if os.path.exists(os.path.join(p["docs"], "leaderboard.md")):
         md += ["", "Overnight research results and top performers: [docs/leaderboard.md](docs/leaderboard.md)"]
+    if os.path.exists(os.path.join(os.path.dirname(p["docs"]), "hf", "docs", "leaderboard.md")):
+        md += ["", "High-frequency lab (5 and 15-minute bars, backtest only): [hf/docs/leaderboard.md](hf/docs/leaderboard.md)"]
     base = os.path.dirname(p["docs"])
     with open(os.path.join(base, "README.md"), "w") as f:
         f.write("\n".join(md) + "\n")
@@ -177,6 +180,31 @@ def hud(p, state, cfg, ts, close, halted):
         if os.path.exists(fp):
             with open(fp) as f:
                 out[name] = json.load(f)
+    # live book for the system visualizer: consensus and each agent's position per coin
+    from .live import species_of
+    ens = state.get("ensemble") or {}
+    out["book"] = {"regime": ens.get("regime"), "cons_pos": [round(float(x), 3) for x in (cons or {}).get("pos", [])],
+                   "agents": [{"id": a["id"], "species": species_of(a["genome"]), "w": ens.get("weights", {}).get(a["id"]),
+                               "pos": [round(float(x), 3) for x in a.get("pos", [])]}
+                              for a in state["agents"] if a["status"] == "live"]}
+    # learning events from the hourly research and the high-frequency lab, newest last
+    items = []
+    for d in (p["docs"], os.path.join(os.path.dirname(p["docs"]), "hf", "docs")):
+        fp = os.path.join(d, "learnings.json")
+        if os.path.exists(fp):
+            items += json.load(open(fp))["items"]
+    out["learnings"] = sorted(items, key=lambda x: x["t"])[-30:]
+    hp = os.path.join(os.path.dirname(p["docs"]), "hf", "docs", "research_feed.json")
+    if os.path.exists(hp):
+        h = json.load(open(hp))
+        out["hf"] = {"updated": h["updated"], "swarm_test": h["swarm_test"], "bench_test": h["bench_test"],
+                     "species_test": h.get("species_test"), "test_window": h["test_window"]}
+    sys_ = {"signals": len(__import__("swarm.features", fromlist=["NAMES"]).NAMES)}
+    sd = os.path.join(os.path.dirname(p["docs"]), "data")
+    src = {"Prices": "BTC-USD.csv", "Funding": "ext/funding_BTC.csv", "Headlines": "alt/headlines.tsv",
+           "Implied vol": "alt/dvol_btc.tsv", "Macro": "ext"}
+    sys_["sources"] = {k: os.path.exists(os.path.join(sd, v)) for k, v in src.items()}
+    out["system"] = sys_
     with open(os.path.join(p["docs"], "hud.json"), "w") as f:
         json.dump(out, f, separators=(",", ":"), default=float)
 
@@ -188,12 +216,13 @@ def leaderboard(p, res, cfg):
     ts = res["ts"]
     day = lambda i: time.strftime("%Y-%m-%d", time.gmtime(int(ts[min(i, len(ts) - 1)])))
     nb = lambda b: len(b)
-    md = ["# Overnight research leaderboard", "",
-          f"History {day(tr[0][0])} to {day(te.start)} cut into 30-day blocks: every 3rd block is validation "
+    hf = clock.BAR < 3600
+    md = ["# High-frequency lab leaderboard (5-minute bars, backtest only)" if hf else "# Overnight research leaderboard", "",
+          f"History {day(tr[0][0])} to {day(te.start)} cut into {cfg['evolution']['fold_days']}-day blocks: every 3rd block is validation "
           f"({nb(va)} blocks spread across bull, bear and sideways markets), the other {nb(tr)} are training. "
-          f"**Test {day(te.start)} to {day(te.stop)}** ({(te.stop - te.start) // 24} days) was never seen by any island. "
+          f"**Test {day(te.start)} to {day(te.stop)}** ({(te.stop - te.start) // clock.BPD} days) was never seen by any island. "
           f"{len(cfg['products'])} markets: {', '.join(x.split('-')[0] for x in cfg['products'])}. "
-          "Costs 0.2% per side plus financing. Genomes are ranked by validation score; the test columns are the honest exam. "
+          f"Costs {cfg['cost_per_side'] * 100:.2g}% per side plus financing. Genomes are ranked by validation score; the test columns are the honest exam. "
           f"Buy-and-hold over the validation blocks: Sharpe {res['val_bench'][0]:.2f}.", "",
           "## Test window: swarm vs buy-and-hold", "",
           "| Strategy | Return | Sharpe | Max drawdown |", "|---|---:|---:|---:|"]
@@ -201,13 +230,16 @@ def leaderboard(p, res, cfg):
     for name, r in rows:
         s, d, t = metrics(r)
         md.append(f"| {name} | {t:+.1%} | {s:.2f} | {d:.1%} |")
-    md += ["", "## Top genomes (ranked by validation, then scored on test)", "",
-           "| Rank | Island | Generation | Val Sharpe | Val DD | Test return | Test Sharpe | Test DD | Val months won | Market beta | Neutrality gene | Avg exposure |",
-           "|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|"]
-    for k, m in enumerate(res["by_val"][:15]):
-        isl = "past best" if m['island'] < 0 else f"{m['island']} ({m.get('kind', 'all')})"
-        md.append(f"| {k+1} | {isl} | {m['gen']} | {m['val_sharpe']:.2f} | {m['val_dd']:.1%} | "
-                  f"{m['test_ret']:+.1%} | {m['test_sharpe']:.2f} | {m['test_dd']:.1%} | {m.get('val_frac_pos', 0):.0%} | {m.get('beta', 0):.2f} | {m.get('neut', 0):.2f} | {m.get('expo', 0):.0%} |")
+    md += ["", "## Top genomes, all species (ranked by validation, then scored on test)", "",
+           "Val up / down = validation Sharpe on the real months and on the same months upside down (must both be positive to deploy). "
+           "Deflated Sharpe = probability the validation Sharpe is real after picking the best of many tries (gate 0.8).", "",
+           "| Rank | Swarm / island | Species | Val Sharpe | Val up | Val down | Deflated Sharpe | Val DD | Test return | Test Sharpe | Test DD | Val months won | Market beta | Avg exposure |",
+           "|---:|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|"]
+    for k, m in enumerate(res.get("everyone", res["by_val"])[:15]):
+        isl = "past best" if m['island'] < 0 else f"{m.get('swarm', '')} {m['island']} ({m.get('kind', 'all')})"
+        md.append(f"| {k+1} | {isl} | {m.get('species', 'neural')} | {m['val_sharpe']:.2f} | {m.get('val_up_side', 0):.2f} | {m.get('val_down_side', 0):.2f} | "
+                  f"{m.get('dsr', 0):.2f} | {m['val_dd']:.1%} | {m['test_ret']:+.1%} | {m['test_sharpe']:.2f} | {m['test_dd']:.1%} | "
+                  f"{m.get('val_frac_pos', 0):.0%} | {m.get('beta', 0):.2f} | {m.get('expo', 0):.0%} |")
     ts_ = np.array([m["test_sharpe"] for m in res["meta"]])
     md += ["", f"Across all {len(res['meta'])} hall-of-fame genomes: median test Sharpe {np.median(ts_):.2f}, "
            f"{(ts_ > 0).mean():.0%} positive. Correlation between validation score and test Sharpe: "
@@ -247,6 +279,19 @@ def leaderboard(p, res, cfg):
     if res.get("species_cons"):
         md += ["", "Species teams on the test window: " + "; ".join(
             f"{sp} {metrics(r)[2]:+.1%}" for sp, r in res["species_cons"].items()) + "."]
+    ni = res.get("news_impact") or []
+    if ni:
+        md += ["", "## What news and alt-data actually did to prices (event study, history before the test window)", "",
+               "Average equal-weight market move over the next 24 hours after a signal went unusually high or low (beyond 2 standard deviations).", "",
+               "| Signal | Side | Episodes | Next-24h market move | Size of move vs normal |", "|---|---|---:|---:|---:|"]
+        for r in ni[:15]:
+            md.append(f"| {r['signal']} | {r['side']} | {r['episodes']} | {r['fwd_ret']:+.2%} | {r['move_vs_normal']:.2f}x |")
+    rt = res.get("router")
+    if rt:
+        md += ["", "## Regime router (validation Sharpe of each species' team by market regime)", "",
+               "| Species | Bull | Bear | Sideways |", "|---|---:|---:|---:|"]
+        for sp, v in rt.items():
+            md.append(f"| {sp} | " + " | ".join(f"{v[r]:.2f}" if r in v else "-" for r in ("bull", "bear", "chop")) + " |")
     led = res.get("ledger")
     if led and led.get("pairs"):
         pr = sorted(led["pairs"].items(), key=lambda x: -x[1])
@@ -295,13 +340,15 @@ def _research_feed(p, res, ts_, names, moon, day, te):
                     for k, c in sorted(res["curves"].items()) if c],
         "top": [{k: (r3(v) if isinstance(v, float) else v) for k, v in m.items()
                  if k in ("island", "kind", "swarm", "species", "gen", "val_sharpe", "val_dd", "test_ret", "test_sharpe", "test_dd",
-                          "val_frac_pos", "beta", "expo")} for m in res.get("everyone", res["by_val"])[:10]],
+                          "val_frac_pos", "beta", "expo", "dsr", "val_up_side", "val_down_side")} for m in res.get("everyone", res["by_val"])[:10]],
         "styles": [{"rule": m["rule"], "swarm": m.get("swarm"), "val_sharpe": r3(m["val_sharpe"]),
                     "test_ret": r3(m["test_ret"]), "test_sharpe": r3(m["test_sharpe"])}
                    for m in res.get("s_by_val", [])[:8]],
         "cross": {"cols": res["cross"]["cols"], "rows": [dict(r, vals=[r3(v) for v in r["vals"]], best_val=r3(r["best_val"]))
                                                           for r in res["cross"]["rows"]]} if res.get("cross") else None,
         "species_test": {sp: r3(metrics(r)[2]) for sp, r in res.get("species_cons", {}).items()},
+        "news_impact": [dict(r, fwd_ret=r3(r["fwd_ret"]), move_vs_normal=r3(r["move_vs_normal"])) for r in (res.get("news_impact") or [])[:12]],
+        "router": {sp: {k: r3(v) for k, v in t.items()} for sp, t in (res.get("router") or {}).items()},
         "formulas": [{"rule": m["rule"], "val_sharpe": r3(m["val_sharpe"]), "val_frac_pos": r3(m["val_frac_pos"]),
                       "test_ret": r3(m["test_ret"]), "test_sharpe": r3(m["test_sharpe"])}
                      for m in res.get("f_by_val", [])[:8]],
@@ -328,3 +375,70 @@ def _research_feed(p, res, ts_, names, moon, day, te):
                  "pct_positive": feed["pct_positive"]})
     with open(bp, "w") as f:
         json.dump(hist[-200:], f, separators=(",", ":"))
+    _learnings(p, feed)
+
+
+SP_NAME = {"neural": "Neural nets", "formula": "Formula rules", "style": "Bot styles"}
+REG_NAME = {"bull": "rising", "bear": "falling", "chop": "sideways"}
+
+
+def _learnings(p, feed):
+    """docs/learnings.json: major things the system has learned, in plain words. A new entry is
+    logged only when a conclusion changes (a new winning species, a new best rule, a new regime
+    leader...), not every time a number moves, so the HUD feed shows real learning events."""
+    pre = "HF lab: " if clock.BAR < 3600 else ""
+    pct = lambda x: f"{x * 100:+.0f}%"
+    cand = []        # (key, identity of the conclusion, text)
+    bh = list(feed["bench_test"].values())[0][2]
+    st = feed.get("species_test") or {}
+    if st:
+        sp, r = max(st.items(), key=lambda kv: kv[1])
+        cand.append(("species", sp, f"{SP_NAME.get(sp, sp)} are the strongest species on unseen data "
+                                    f"({pct(r)} vs the market {pct(bh)})."))
+    sw = feed["swarm_test"][2]
+    cand.append(("edge", "beats" if sw > bh else "trails",
+                 f"The swarm {'beat' if sw > bh else 'trailed'} buy-and-hold on the exam window: {pct(sw)} vs {pct(bh)}."))
+    if feed.get("formulas"):
+        f0 = feed["formulas"][0]
+        cand.append(("rule", f0["rule"], f"New best readable rule: {f0['rule']}"))
+    if feed.get("styles"):
+        s0 = feed["styles"][0]
+        cand.append(("style", s0["rule"].split("·")[1].split(" ")[0] if "·" in s0["rule"] else s0["rule"],
+                     f"Best bot-style mix right now: {s0['rule']}"))
+    for reg in ("bull", "bear", "chop"):
+        rows = [(sp, t.get(reg)) for sp, t in (feed.get("router") or {}).items() if t.get(reg) is not None]
+        if rows:
+            sp, v = max(rows, key=lambda x: x[1])
+            cand.append(("router_" + reg, sp, f"In {REG_NAME[reg]} markets it now trusts {SP_NAME.get(sp, sp).lower()} most "
+                                              f"(validation Sharpe {v:.1f})."))
+    ni = [r for r in feed.get("news_impact") or [] if r.get("signal", "").startswith("News")]
+    if ni:
+        r = max(ni, key=lambda r: abs(r.get("fwd_ret", 0)))
+        cand.append(("news", r["signal"] + r.get("side", ""),
+                     f"Most market-moving news kind so far: {r['signal'].replace('News: ', '')} "
+                     f"({'high' if r.get('side') == 'high' else 'low'} readings, next-day move {pct(r['fwd_ret'])})."))
+    led = feed.get("ledger") or {}
+    if led.get("best_pairs"):
+        k = led["best_pairs"][0][0]
+        cand.append(("pair", k, f"Signals that work best together: {k.replace('|', ' + ')}."))
+    if led.get("worst_signals"):
+        k = led["worst_signals"][0][0]
+        cand.append(("worst", k, f"Signal that keeps failing: {k}."))
+    pl = feed.get("placebo") or []
+    if pl:
+        top = min(r[1] for r in pl) <= 10
+        cand.append(("placebo", str(top), "Warning: the moon placebo ranks in the top 10 signals, so some learning is still fitting noise."
+                                          if top else "The moon placebo dropped out of the top 10: less noise-fitting."))
+    c = feed.get("val_test_corr", 0)
+    cand.append(("carry", "yes" if c > 0.2 else "no",
+                 f"Practice scores now predict exam results (correlation {c:.2f})." if c > 0.2
+                 else f"Practice scores don't yet predict exam results (correlation {c:.2f}); the overfitting guard stays strict."))
+    lp = os.path.join(p["docs"], "learnings.json")
+    L = json.load(open(lp)) if os.path.exists(lp) else {"last": {}, "items": []}
+    for key, ident, text in cand:
+        if L["last"].get(key) != ident:
+            L["last"][key] = ident
+            L["items"].append({"t": feed["updated"], "key": key, "text": pre + text})
+    L["items"] = L["items"][-80:]
+    with open(lp, "w") as f:
+        json.dump(L, f, separators=(",", ":"))

@@ -1,0 +1,73 @@
+name: hf-lab
+# High-frequency LAB: 5-minute bars on 6 majors, realistic fees + slippage. BACKTEST ONLY, never live.
+permissions:
+  contents: write
+on:
+  workflow_dispatch:
+    inputs:
+      minutes:
+        description: "Minutes each island evolves"
+        default: "90"
+jobs:
+  prep:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: main }
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12", cache: pip }
+      - run: pip install -r requirements.txt
+      - uses: actions/cache@v4
+        with:
+          path: hf/data
+          key: hf-candles-${{ github.run_id }}
+          restore-keys: hf-candles-
+      - run: python run.py --hf prep
+      - uses: actions/upload-artifact@v4
+        with: { name: hf-data, path: hf/data, retention-days: 3 }
+  island:
+    needs: prep
+    runs-on: ubuntu-latest
+    timeout-minutes: 200
+    strategy:
+      fail-fast: false
+      matrix:
+        island: [0, 1]   # 2 runners (16 research + 2 HF + heartbeat + live step = GitHub's 20-job limit);
+                         # odd and even runs alternate between the 4 HF swarms (research.HF_SWARMS)
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: main }
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12", cache: pip }
+      - run: pip install -r requirements.txt
+      - uses: actions/download-artifact@v4
+        with: { name: hf-data, path: hf/data }
+      - run: python run.py --hf islands $(( ${{ matrix.island }} + 2 * (${{ github.run_number }} % 2) )) ${{ inputs.minutes || '90' }} 4
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: "hf-island-${{ matrix.island }}", path: "out/island_*.npz", retention-days: 14, if-no-files-found: ignore }
+  finalize:
+    needs: [prep, island]
+    if: always() && needs.prep.result == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    concurrency: { group: hf-lab, cancel-in-progress: false }
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: main }
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12", cache: pip }
+      - run: pip install -r requirements.txt
+      - uses: actions/download-artifact@v4
+        with: { name: hf-data, path: hf/data }
+      - uses: actions/download-artifact@v4
+        with: { pattern: "hf-island-*", path: out }
+      - run: python run.py --hf finalize
+      - name: Save HF leaderboard and halls (candles stay in the cache, not the repo)
+        run: |
+          git config user.name "swarm-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A hf/state hf/docs
+          git diff --cached --quiet || git commit -m "HF lab results $(date -u +%Y-%m-%dT%H:%MZ)"
+          for i in 1 2 3; do git pull --rebase --autostash -q && git push -q && break; sleep 5; done

@@ -10,8 +10,9 @@ import urllib.request
 from datetime import datetime, timezone
 
 import numpy as np
+from swarm import clock
 
-API = "https://api.exchange.coinbase.com/products/{p}/candles?granularity=3600&start={s}&end={e}"
+API = "https://api.exchange.coinbase.com/products/{p}/candles?granularity={g}&start={s}&end={e}"
 HOUR = 3600
 
 
@@ -57,21 +58,23 @@ def save_csv(data_dir, product, rows):
             w.writerow([ts] + [f"{v:.8g}" for v in rows[ts]])
 
 
-def update(data_dir, products, backfill_days):
-    """Fetch any missing complete hourly candles. Returns {product: new_rows_count}."""
+def update(data_dir, products, backfill_days, bar=3600):
+    """Fetch any missing complete candles (hourly by default; bar=300 for the 5-minute lab).
+    Returns {product: new_rows_count}."""
+    HOUR = bar
     os.makedirs(data_dir, exist_ok=True)
     now = int(time.time())
     last_complete = (now // HOUR) * HOUR - HOUR  # open time of the last fully closed hour
     out = {}
     for prod in products:
         rows = load_csv(data_dir, prod)
-        want = last_complete - backfill_days * 24 * HOUR
+        want = last_complete - backfill_days * 86400
         added = 0
         if rows and min(rows) > want + 48 * HOUR:   # extend history backwards
             s0, first = want, min(rows)
             while s0 < first:
                 e0 = min(s0 + 299 * HOUR, first - HOUR)
-                for c in _get(API.format(p=prod, s=_iso(s0), e=_iso(e0))):
+                for c in _get(API.format(p=prod, g=bar, s=_iso(s0), e=_iso(e0))):
                     ts = int(c[0])
                     if ts not in rows:
                         rows[ts] = [c[3], c[2], c[1], c[4], c[5]]
@@ -81,7 +84,7 @@ def update(data_dir, products, backfill_days):
         start = (max(rows) + HOUR) if rows else want
         while start <= last_complete:
             end = min(start + 299 * HOUR, last_complete)
-            data = _get(API.format(p=prod, s=_iso(start), e=_iso(end)))
+            data = _get(API.format(p=prod, g=bar, s=_iso(start), e=_iso(end)))
             for c in data:  # [time, low, high, open, close, volume]
                 ts = int(c[0])
                 if ts <= last_complete and ts not in rows:
@@ -94,9 +97,10 @@ def update(data_dir, products, backfill_days):
     return out
 
 
-def aligned(data_dir, products):
+def aligned(data_dir, products, bar=3600):
     """Return ts (T,), close (T,A), volume (T,A) on timestamps every product has.
     Single missing hours are forward-filled so the clock stays hourly."""
+    HOUR = bar
     series = [load_csv(data_dir, p) for p in products]
     start = max(min(s) for s in series)
     end = min(max(s) for s in series)

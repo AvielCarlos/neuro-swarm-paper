@@ -19,6 +19,7 @@ import time
 import urllib.request
 
 import numpy as np
+from swarm import clock
 
 NAMES = ["XS rank 1d return", "XS rank 30d return", "Trend 30d (vol-scaled)", "BTC 1h move",
          "Lag gap vs BTC 4h", "Same-hour seasonality 60d", "Cascade shock (decaying)",
@@ -61,13 +62,14 @@ def build(ts, lc, r1, v24, vol, data_dir=None, products=None):
     beta = np.clip(cov / np.maximum(var, 1e-12), 0, 3)
     f.append((beta * r4[:, :1] - r4) / (v24 * 2))
     # same coming-hour slot over the past 60 days: mean of r1[t+1-24k], k = 1..60
+    D = clock.BPD
     C = np.nan_to_num(r1).copy()
-    for t in range(24, T):
-        C[t] += C[t - 24]
+    for t in range(D, T):
+        C[t] += C[t - D]
     s = np.zeros((T, A))
-    n = 60
-    for t in range(23 + 24 * n + 1, T):
-        s[t] = (C[t - 23] - C[t - 23 - 24 * n]) / n
+    n = 60 if D <= 24 else 20
+    for t in range(D - 1 + D * n + 1, T):
+        s[t] = (C[t - D + 1] - C[t - D + 1 - D * n]) / n
     f.append(s / (v168 / np.sqrt(n)) / 2)
     z = r1 / v168
     lv = np.log(vol + 1.0)

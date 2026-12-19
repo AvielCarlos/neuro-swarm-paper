@@ -52,6 +52,36 @@ def signals(X_t, knob):
     return np.stack(out, 1)
 
 
+def raw_output_T(net, Xc):
+    """Xc (n, A, F) -> (n, P, A), vectorised over hours (numpy's SIMD tanh beats a compiled loop here)."""
+    knob = net["knob"]
+    f = lambda n: Xc[:, None, :, _i[n]].astype(np.float64)          # (n, 1, A)
+    a = (0.5 + 2.5 * knob)[None, :, :, None]                          # (1, P, S, 1)
+    th = lambda k: (0.5 + 0.45 * knob[:, k])[None, :, None]
+    st = lambda k: (0.25 + 1.5 * knob[:, k])[None, :, None]
+    d7 = f("Distance from 7d mean")
+    dc = f("Donchian position")
+    one = np.ones((1, knob.shape[0], 1))
+    sig = [
+        np.tanh(a[:, :, 0] * f("Trend 30d (vol-scaled)")),
+        np.tanh(a[:, :, 1] * d7),
+        -np.tanh(a[:, :, 2] * f("Distance from 1d mean")),
+        -np.tanh(a[:, :, 3] * f("RSI")),
+        np.where(np.abs(dc) > th(4), np.sign(dc), 0.0),
+        -np.clip(np.round(d7 / st(5)) * st(5), -2, 2) / 2,
+        0.5 + np.tanh(a[:, :, 6] * np.maximum(-d7, 0)),
+        f("XS rank 30d return") / 1.7 * one,
+        -f("XS rank 1d return") / 1.7 * one,
+        -np.tanh(a[:, :, 9] * f("Relative strength 7d")),
+        -np.tanh(a[:, :, 10] * (f("Funding carry vs market") + 0.5 * f("Funding 7d avg"))),
+        np.tanh(a[:, :, 11] * f("Lag gap vs BTC 4h")),
+        np.tanh(a[:, :, 12] * f("Same-hour seasonality 60d")),
+        -np.tanh(a[:, :, 13] * f("Cascade shock (decaying)")),
+    ]
+    out = sum(net["w"][None, :, k, None] * sig[k] for k in range(S))
+    return np.tanh(out + net["bias"][None, :, None])
+
+
 def raw_output(net, X_t):
     sig = signals(X_t, net["knob"])                          # (P, S, A)
     return np.tanh((net["w"][..., None] * sig).sum(1) + net["bias"][:, None])

@@ -11,6 +11,7 @@ import os
 import time
 
 import numpy as np
+from swarm import clock
 
 from . import evolve, features
 from .brain import Book, apply, decide, decode, genome_len, metrics, random_genomes, simulate
@@ -23,9 +24,9 @@ def split(T, cfg):
     """Returns (train_blocks, val_blocks, test_slice). Blocks index into X[:test.start]."""
     from .features import WARMUP
     end = T - 1
-    te0 = end - cfg.get("test_days", TEST_DAYS) * 24
-    start = max(WARMUP, te0 - (cfg["evolution"]["train_days"] + cfg["evolution"]["validation_days"]) * 24)
-    tr, va = evolve.interleaved_blocks(te0, start, cfg["evolution"]["fold_days"] * 24)
+    te0 = end - cfg.get("test_days", TEST_DAYS) * clock.BPD
+    start = max(WARMUP, te0 - (cfg["evolution"]["train_days"] + cfg["evolution"]["validation_days"]) * clock.BPD)
+    tr, va = evolve.interleaved_blocks(te0, start, cfg["evolution"]["fold_days"] * clock.BPD)
     return tr, va, slice(te0, end)
 
 
@@ -82,13 +83,40 @@ def score_val(G, H, Xv, Rv, vb, cfg):
     s, _, tot = metrics(rets)
     d = block_dd(rets, vb)
     bs = np.stack([metrics(rets[a:b])[0] for a, b in vb])     # Sharpe in each validation month
-    score_val.last = dict(frac_pos=(bs > 0).mean(0), worst=bs.min(0))
+    score_val.last = dict(frac_pos=(bs > 0).mean(0), worst=bs.min(0), rets=rets)
     return s, d, tot, expo
 
 
-def consistent_score(s, d, worst):
-    """Validation score: overall Sharpe and the worst single month count equally."""
-    return 0.5 * s + 0.5 * worst - 3.0 * np.maximum(d - 0.10, 0)
+def val_sets(X, R, va, te_start, ts=None, close=None, vol=None, Xm=None, Rm=None):
+    """Validation months as they happened, plus the same months upside down (mirrored prices).
+    A genome that only profits from falling (or only rising) markets scores well on one and badly
+    on the other, so scoring both forces skill in up AND down markets."""
+    sets = [compact(X[:te_start], R[:te_start], va)]
+    if Xm is None and close is not None and vol is not None:
+        Xm, Rm = features.mirror(ts[:te_start], close[:te_start], vol[:te_start], X[:te_start])
+    if Xm is not None:
+        sets.append(compact(Xm, Rm, va))
+    return sets
+
+
+def score_both(G, H, sets, cfg):
+    """score_val over real and mirrored validation. Sharpe = average of the two, worst month and
+    drawdown = worst of the two; score_both.last keeps each side for the both-ways check."""
+    out = [score_val(G, H, *vs, cfg) + (dict(score_val.last),) for vs in sets]
+    s = np.mean([o[0] for o in out], 0)
+    d = np.max([o[1] for o in out], 0)
+    worst = np.min([o[4]["worst"] for o in out], 0)
+    score_both.last = dict(frac_pos=np.mean([o[4]["frac_pos"] for o in out], 0), worst=worst,
+                           s_real=out[0][0], s_mirror=out[-1][0], rets=out[0][4]["rets"])
+    return s, d, out[0][2], out[0][3]
+
+
+def consistent_score(s, d, worst, both=None):
+    """Validation score: overall Sharpe, the worst single month and (if given) the weaker of the
+    up-market and down-market sides."""
+    if both is None:
+        return 0.5 * s + 0.5 * worst - 3.0 * np.maximum(d - 0.10, 0)
+    return 0.35 * s + 0.35 * worst + 0.3 * both - 3.0 * np.maximum(d - 0.10, 0)
 
 
 def initial_population(rng, cfg, hall, species="neural", ledger=None):
@@ -127,6 +155,16 @@ SWARMS = [
     dict(name="No mirror 4h", coins="all", every=4, recent=None, mirror=False, islands=["all", "chop", "style", "formula"]),
 ]
 
+# high-frequency lab (5-minute bars, every=3 means a 15-minute decision clock)
+HF_SWARMS = [
+    dict(name="HF 5m", coins="all", every=1, recent=None, islands=["bull", "bear", "chop", "formula"]),
+    dict(name="HF 5m styles", coins="all", every=1, recent=None, islands=["style", "all", "formula", "style"]),
+    dict(name="HF 15m", coins="all", every=3, recent=None, islands=["bull", "bear", "chop", "style"]),
+    dict(name="HF 15m formulas", coins="all", every=3, recent=None, islands=["formula", "all", "formula", "bear"]),
+]
+if clock.BAR < 3600:
+    SWARMS = HF_SWARMS
+
 
 def coin_cols(coins, products):
     syms = [p.split("-")[0] for p in products]
@@ -151,15 +189,16 @@ def island(seed, minutes, X, R, cfg, out_path, log=print, ts=None, close=None, v
     H = ev["hidden"]
     tr, va, te = split(len(X), cfg)
     if lens.get("recent"):
-        tr = [b for b in tr if b[0] >= te.start - lens["recent"] * 24] or tr[-4:]
+        tr = [b for b in tr if b[0] >= te.start - lens["recent"] * clock.BPD] or tr[-4:]
     Xp, Rp, tr_aug = augmented(X[:te.start], R[:te.start], tr, ts, close, vol, cfg)
+    vsets = val_sets(X, R, va, te.start, ts, close, vol,
+                     *((Xp[te.start:], Rp[te.start:]) if len(Xp) > te.start else (None, None)))
     labels = regimes(Rp, tr_aug)
     by = {r: [b for b, l in zip(tr_aug, labels) if l == r] for r in ("bull", "bear", "chop")}
     if regime_only:   # specialist island: trains on one kind of market only
         by = {regime_only: by[regime_only]} if by[regime_only] else by
         per_regime = 6
     log(f"island {seed}: train blocks by regime " + ", ".join(f"{k} {len(v)}" for k, v in by.items()))
-    Xv, Rv, vb = compact(X[:te.start], R[:te.start], va)
     seeded = hall is not None and (force_seed or seed % 2 == 0)
     G, sig = initial_population(rng, cfg, hall if seeded else None, species, ledger)
     hall_G, hall_s, hall_meta = [], [], []
@@ -180,15 +219,18 @@ def island(seed, minutes, X, R, cfg, out_path, log=print, ts=None, close=None, v
         # judge the current population (pre-reproduction ranking approximated by last fitness)
         fit, _ = evolve.fitness(G, H, Xc, Rc, cfg, cb)
         top = np.argsort(-fit)[:16]
-        s, d, tot, expo = score_val(G[top], H, Xv, Rv, vb, cfg)
-        vs = consistent_score(s, d, score_val.last["worst"]) - 10 * np.maximum(evolve.MIN_EXPOSURE - expo, 0)
+        s, d, tot, expo = score_both(G[top], H, vsets, cfg)
+        lb = score_both.last
+        vs = (consistent_score(s, d, lb["worst"], np.minimum(lb["s_real"], lb["s_mirror"]))
+              - 10 * np.maximum(evolve.MIN_EXPOSURE - expo, 0)
+              - GAP_PENALTY * np.maximum(fit[top] - s, 0))       # training skill that didn't carry over
         curve.append([gens, float(fit.max()), float(np.median(fit)), float(vs.max())])
         for k, i in enumerate(top):
             if any(np.linalg.norm(G[i] - g) < 0.5 for g in hall_G):
                 continue
             hall_G.append(G[i].copy())
             hall_s.append(float(vs[k]))
-            hall_meta.append(dict(island=seed, gen=gens, seeded=seeded, swarm=lens["name"],
+            hall_meta.append(dict(island=seed, gen=gens, seeded=seeded, swarm=lens["name"], train_fit=float(fit[i]),
                                   kind=(species if species in ("formula", "style") else regime_only or ("crossbred" if force_seed else "all"))))
         if len(hall_G) > 60:
             keep = np.argsort(-np.array(hall_s))[:40]
@@ -223,10 +265,53 @@ def consensus_returns(Gs, H, X, R, cfg):
     return np.array(out)
 
 
-def _score_group(G, meta, X, R, va, te, H, cfg):
-    Xv, Rv, vb = compact(X[:te.start], R[:te.start], va)
-    vs_, vd_, vt_, vexpo = score_val(G, H, Xv, Rv, vb, cfg)
-    vfp, vw = score_val.last["frac_pos"], score_val.last["worst"]
+GAP_PENALTY = 0.2
+
+
+def _phi(x):
+    from math import erf, sqrt
+    return 0.5 * (1 + erf(x / sqrt(2)))
+
+
+def _phi_inv(p):
+    """Acklam's inverse-normal approximation (no scipy needed)."""
+    import math
+    a = [-3.969683028665376e+01, 2.209460984245205e+02, -2.759285104469687e+02, 1.383577518672690e+02, -3.066479806614716e+01, 2.506628277459239e+00]
+    b = [-5.447609879822406e+01, 1.615858368580409e+02, -1.556989798598866e+02, 6.680131188771972e+01, -1.328068155288572e+01]
+    c = [-7.784894002430293e-03, -3.223964580411365e-01, -2.400758277161838e+00, -2.549732539343734e+00, 4.374664141464968e+00, 2.938163982698783e+00]
+    d = [7.784695709041462e-03, 3.224671290700398e-01, 2.445134137142996e+00, 3.754408661907416e+00]
+    p = min(max(p, 1e-10), 1 - 1e-10)
+    if p < 0.02425:
+        q = math.sqrt(-2 * math.log(p))
+        return (((((c[0]*q+c[1])*q+c[2])*q+c[3])*q+c[4])*q+c[5]) / ((((d[0]*q+d[1])*q+d[2])*q+d[3])*q+1)
+    if p > 1 - 0.02425:
+        return -_phi_inv(1 - p)
+    q = p - 0.5
+    r = q * q
+    return (((((a[0]*r+a[1])*r+a[2])*r+a[3])*r+a[4])*r+a[5])*q / (((((b[0]*r+b[1])*r+b[2])*r+b[3])*r+b[4])*r+1)
+
+
+def deflated_sharpe(rets, n_trials):
+    """Bailey & Lopez de Prado deflated Sharpe ratio for each column of hourly returns rets (T, P):
+    the probability that the true Sharpe is above zero after accounting for picking the best of
+    n_trials candidates, fat tails and skew. Near 1 = robust, near 0 = likely luck."""
+    T = len(rets)
+    mu, sd = rets.mean(0), rets.std(0) + 1e-12
+    sr = mu / sd
+    z = (rets - mu) / sd
+    skew, kurt = (z ** 3).mean(0), (z ** 4).mean(0)
+    g = 0.5772156649
+    N = max(int(n_trials), 2)
+    sr0 = np.sqrt(max(sr.var(), 1e-12)) * ((1 - g) * _phi_inv(1 - 1 / N) + g * _phi_inv(1 - 1 / (N * np.e)))
+    den = np.sqrt(np.maximum(1 - skew * sr + (kurt - 1) / 4 * sr ** 2, 1e-6))
+    return np.array([_phi(v) for v in (sr - sr0) * np.sqrt(T - 1) / den])
+
+
+def _score_group(G, meta, X, R, va, te, H, cfg, vsets=None):
+    vsets = vsets or [compact(X[:te.start], R[:te.start], va)]
+    vs_, vd_, vt_, vexpo = score_both(G, H, vsets, cfg)
+    lb = score_both.last
+    dsr = deflated_sharpe(lb["rets"], len(G))
     rets = simulate(G, H, X[te], R[te], *_args(cfg))
     texpo = simulate.last_expo.copy()
     s, d, tot = metrics(rets)
@@ -234,12 +319,16 @@ def _score_group(G, meta, X, R, va, te, H, cfg):
     beta = ((rets - rets.mean(0)) * (mk - mk.mean())[:, None]).mean(0) / max(mk.var(), 1e-12)
     neut = decode(G, H)["neut"]
     for k, m in enumerate(meta):
-        m.update(val_sharpe=float(vs_[k]), val_dd=float(vd_[k]), val_ret=float(vt_[k]), train_fit=0.0,
-                 val_frac_pos=float(vfp[k]), val_worst=float(vw[k]),
+        m.update(val_sharpe=float(vs_[k]), val_dd=float(vd_[k]), val_ret=float(vt_[k]),
+                 train_fit=float(m.get("train_fit", 0.0)),
+                 val_frac_pos=float(lb["frac_pos"][k]), val_worst=float(lb["worst"][k]),
+                 val_up_side=float(lb["s_real"][k]), val_down_side=float(lb["s_mirror"][k]), dsr=float(dsr[k]),
                  test_sharpe=float(s[k]), test_dd=float(d[k]), test_ret=float(tot[k]), idx=k,
                  beta=float(beta[k]), neut=float(neut[k]), expo=float(texpo[k]), hist_expo=float(vexpo[k]))
-        m["val_score"] = float(consistent_score(m["val_sharpe"], m["val_dd"], m["val_worst"])
-                               - 10 * max(evolve.MIN_EXPOSURE - m["hist_expo"], 0))
+        both = min(m["val_up_side"], m["val_down_side"]) if len(vsets) > 1 else None
+        m["val_score"] = float(consistent_score(m["val_sharpe"], m["val_dd"], m["val_worst"], both)
+                               - 10 * max(evolve.MIN_EXPOSURE - m["hist_expo"], 0)
+                               - (GAP_PENALTY * max(m["train_fit"] - m["val_sharpe"], 0) if m["train_fit"] else 0))
     return sorted(meta, key=lambda m: -m["val_score"])
 
 
@@ -254,6 +343,8 @@ def _dedupe(G, meta):
 def cross_test(Gs, top, X, R, te, H, cfg, products):
     """Each swarm's top 3 genomes traded on every swarm's kind of data over the unseen test window."""
     ctx = [("All coins 1h", "all", 1), ("All coins 4h", "all", 4), ("Majors 1h", "majors", 1), ("Alts 1h", "alts", 1)]
+    if clock.BAR < 3600:
+        ctx = [("5m", "all", 1), ("15m", "all", 3), ("30m", "all", 6), ("1h", "all", 12)]
     rows = []
     for sw in SWARMS:
         ms = [m for m in top if m.get("swarm") == sw["name"]][:3]
@@ -265,15 +356,17 @@ def cross_test(Gs, top, X, R, te, H, cfg, products):
             r = [metrics(simulate(Gs[m["species"]][[m["idx"]]], H, X[te][:, c], R[te][:, c], *_args(cfg), every=every)[:, 0])[2]
                  for m in ms]
             vals.append(float(np.mean(r)))
-        rows.append(dict(swarm=sw["name"], native=f"{sw['coins']} {sw['every']}h" + (" recent" if sw.get("recent") else ""),
+        rows.append(dict(swarm=sw["name"], native=f"{sw['coins']} " + (f"{sw['every'] * clock.BAR // 60}m" if clock.BAR < 3600 else f"{sw['every']}h") + (" recent" if sw.get("recent") else ""),
                          vals=vals, n=len(ms), best_val=float(ms[0]["val_score"])))
     return dict(cols=[c[0] for c in ctx], rows=rows)
 
 
-def finalize(files, X, R, ts, cfg, products, prior_hall=None, prior_formulas=None, prior_styles=None):
+def finalize(files, X, R, ts, cfg, products, prior_hall=None, prior_formulas=None, prior_styles=None,
+             close=None, vol=None):
     from . import formula, styles
     H = cfg["evolution"]["hidden"]
     tr, va, te = split(len(X), cfg)
+    vsets = val_sets(X, R, va, te.start, ts, close, vol)
     sp_of = lambda g: "formula" if g.shape[1] == formula.LEN else "style" if g.shape[1] == styles.LEN else "neural"
     groups = {"neural": ([], []), "formula": ([], []), "style": ([], [])}
     pops, curves, kinds, swarms = [], {}, {}, {}
@@ -304,7 +397,9 @@ def finalize(files, X, R, ts, cfg, products, prior_hall=None, prior_formulas=Non
                                  for _ in range(len(prior)))
     gate = cfg["deploy_gate"]
     ok = lambda m: (m["val_sharpe"] >= gate["min_val_sharpe"] and m["val_dd"] <= gate["max_val_drawdown"]
-                    and m["hist_expo"] >= evolve.MIN_EXPOSURE and m["val_frac_pos"] >= 0.6)
+                    and m["hist_expo"] >= evolve.MIN_EXPOSURE and m["val_frac_pos"] >= 0.6
+                    and min(m["val_up_side"], m["val_down_side"]) > 0          # must earn in up AND down markets
+                    and m["dsr"] >= gate.get("min_deflated_sharpe", 0.8))     # not just the luckiest of many tries
     Gs, ranked, teams = {}, {}, {}
     for sp, (gl, ml) in groups.items():
         if not gl:
@@ -313,7 +408,7 @@ def finalize(files, X, R, ts, cfg, products, prior_hall=None, prior_formulas=Non
         for m in mx:
             m["species"] = sp
         Gs[sp] = Gx
-        ranked[sp] = _score_group(Gx, mx, X, R, va, te, H, cfg)
+        ranked[sp] = _score_group(Gx, mx, X, R, va, te, H, cfg, vsets)
         teams[sp] = ([m for m in ranked[sp] if ok(m)] or ranked[sp])[:5]
     G, meta = Gs["neural"], [m for m in ranked["neural"]]
     by_val = ranked["neural"]
@@ -328,7 +423,9 @@ def finalize(files, X, R, ts, cfg, products, prior_hall=None, prior_formulas=Non
                bench=bench, sig_rank=sig_rank, pops=pops, curves=curves, kinds=kinds, swarms=swarms,
                windows=(tr, va, te), ts=ts, val_bench=metrics(concat(R[:te.start].mean(1), va)),
                species_cons={sp: _mixed_consensus(Gs, t, H, X[te], R[te], cfg) for sp, t in teams.items()},
-               cross=cross_test(Gs, everyone, X, R, te, H, cfg, products))
+               cross=cross_test(Gs, everyone, X, R, te, H, cfg, products),
+               news_impact=_news_impact(ts, X, R, te),
+               router=regime_router(Gs, teams, X, R, va, H, cfg))
     if "formula" in Gs:
         fby = ranked["formula"]
         for m in fby:
@@ -340,6 +437,39 @@ def finalize(files, X, R, ts, cfg, products, prior_hall=None, prior_formulas=Non
             m["rule"] = styles.describe(Gs["style"][m["idx"]])
         out.update(GS=Gs["style"], s_by_val=sby, s_cons=out["species_cons"]["style"])
     return out
+
+
+def _news_impact(ts, X, R, te):
+    from . import alt
+    k = NAMES.index(alt.NAMES[0])
+    return alt.event_study(ts[:te.start], R[:te.start], X[:te.start, :, k:k + len(alt.NAMES)])
+
+
+def market_regime(R, t, days=30):
+    """Causal regime at bar t from the equal-weight market's last 30 days (same thresholds as the
+    training labels): bull (> +8%), bear (< -8%) or chop."""
+    w = R[max(0, t - days * clock.BPD):t].mean(1)
+    m = float(np.prod(1 + w) - 1) if len(w) else 0.0
+    return "bull" if m > 0.08 else "bear" if m < -0.08 else "chop"
+
+
+def regime_router(Gs, teams, X, R, va, H, cfg):
+    """Which species to trust in which regime: each species' team is scored on the validation
+    months of each regime; live consensus then weights agents of a species by its (positive)
+    validation Sharpe in the regime the market is in now. Equal weights where nothing is known."""
+    labels = regimes(R, va)
+    table = {}
+    for sp, team in teams.items():
+        idx = [m["idx"] for m in team]
+        table[sp] = {}
+        for reg in ("bull", "bear", "chop"):
+            bl = [b for b, l in zip(va, labels) if l == reg]
+            if not bl or not idx:
+                continue
+            Xc, Rc, cb = compact(X, R, bl)
+            rets = simulate(Gs[sp][idx], H, Xc, Rc, *_args(cfg), resets=[a for a, _ in cb])
+            table[sp][reg] = float(np.mean(metrics(rets.mean(1))[0]))
+    return table
 
 
 def _mixed_consensus(Gs, team, H, X, R, cfg):

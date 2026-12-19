@@ -1,14 +1,14 @@
 """Causal features: the value at bar t uses only data available at bar t."""
 import numpy as np
 
-from . import edges, ext, mathx, ta
+from . import alt, edges, ext, mathx, ta
 
 WARMUP = 340  # bars needed before features are valid
 BASE_NAMES = ["Return 1h", "Return 4h", "Return 12h", "Return 1d", "Return 3d", "Return 7d",
               "Volatility regime", "Distance from 1d mean", "Distance from 7d mean", "RSI",
               "Volume surprise", "BTC 1d move", "Hour sin", "Hour cos",
               "Relative strength 1d", "Relative strength 7d"]
-NAMES = BASE_NAMES + ta.NAMES + mathx.NAMES + ext.NAMES + edges.NAMES
+NAMES = BASE_NAMES + ta.NAMES + mathx.NAMES + ext.NAMES + edges.NAMES + alt.NAMES
 N_FEATURES = len(NAMES)
 
 
@@ -71,7 +71,8 @@ def build(ts, close, vol, data_dir=None, products=None):
     E = np.repeat(E[:, None, :], A, 1)
     M = mathx.build(ts, lc, r1, v24)
     D = edges.build(ts, lc, r1, v24, vol, data_dir, products)
-    X = np.concatenate([X, T_, M, E, D], -1)
+    Z = alt.build(ts, data_dir, products or [], r1, v24) if products else np.zeros((T, A, len(alt.NAMES)))
+    X = np.concatenate([X, T_, M, E, D, Z], -1)
     X = np.nan_to_num(np.clip(X, -4, 4))
     X[:WARMUP] = 0
     assert X.shape[-1] == N_FEATURES
@@ -100,4 +101,7 @@ def mirror(ts, close, vol, X_real):
     for j, name in enumerate(edges.NAMES):
         if name in edges.FUNDING:      # crowded longs become crowded shorts in the upside-down market
             Xm[..., k1 + j] = -X_real[..., k1 + j]
+    k2 = k1 + len(edges.NAMES)
+    for j, name in enumerate(alt.NAMES):   # good news reads as bad news upside down; attention stays attention
+        Xm[..., k2 + j] = -X_real[..., k2 + j] if name in alt.DIRECTIONAL else X_real[..., k2 + j]
     return Xm, next_returns(cm)

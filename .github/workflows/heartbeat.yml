@@ -1,7 +1,8 @@
 name: heartbeat
-# Backup clock: GitHub's cron can be delayed or skipped, so this job starts the swarm step
-# every ~100 minutes, starts a new research batch whenever none is running, then restarts itself.
-# Only one heartbeat can live at a time (a newer one cancels the older one).
+# Backup clock: GitHub's cron can be delayed or skipped, so this job keeps the system moving.
+# Every 10 minutes it checks for a research batch and starts the next one the moment the last
+# one is done (batches run back to back, no idle gap), and the same for the high-frequency lab; every hour it starts a live paper step.
+# After ~3 hours it restarts itself. Only one heartbeat lives at a time (a newer one cancels the older).
 on:
   workflow_dispatch: {}
   schedule:
@@ -20,21 +21,30 @@ jobs:
       GH_TOKEN: ${{ github.token }}
       REPO: ${{ github.repository }}
     steps:
-      - name: Start a swarm step
-        run: gh api -X POST repos/$REPO/actions/workflows/swarm.yml/dispatches -f ref=main
-      - name: Start the next research batch if none is running (batches run back to back)
+      - name: Keep research and live steps running for ~3 hours
         run: |
-          N=0
-          for st in queued in_progress waiting pending; do
-            c=$(gh api "repos/$REPO/actions/workflows/research.yml/runs?status=$st&per_page=1" --jq '.total_count')
-            N=$((N + c))
+          active() {
+            N=0
+            for st in queued in_progress waiting pending; do
+              c=$(gh api "repos/$REPO/actions/workflows/$1/runs?status=$st&per_page=1" --jq '.total_count' || echo 1)
+              N=$((N + c))
+            done
+            echo $N
+          }
+          for i in $(seq 0 17); do
+            if [ $((i % 6)) = 0 ]; then
+              gh api -X POST repos/$REPO/actions/workflows/swarm.yml/dispatches -f ref=main || true
+            fi
+            if [ "$(active research.yml)" = "0" ]; then
+              echo "$(date -u) starting a research batch"
+              gh api -X POST repos/$REPO/actions/workflows/research.yml/dispatches -f ref=main -f 'inputs[minutes]=90' || true
+            fi
+            if [ "$(active hf.yml)" = "0" ]; then        # 2 more runners, leaving room for the live step
+              echo "$(date -u) starting a high-frequency lab batch"
+              gh api -X POST repos/$REPO/actions/workflows/hf.yml/dispatches -f ref=main -f 'inputs[minutes]=90' || true
+            fi
+            sleep 600
           done
-          echo "research runs active: $N"
-          if [ "$N" = "0" ]; then
-            gh api -X POST repos/$REPO/actions/workflows/research.yml/dispatches -f ref=main -f 'inputs[minutes]=90'
-          fi
-      - name: Wait about 100 minutes
-        run: sleep 6000
       - name: Restart the heartbeat
         if: success()
         run: gh api -X POST repos/$REPO/actions/workflows/heartbeat.yml/dispatches -f ref=main

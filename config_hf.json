@@ -1,0 +1,13 @@
+{
+  "_note": "High-frequency LAB, backtest only. 5-minute bars on the 6 most liquid coins. Costs are a realistic perp-DEX taker fee (0.045%) plus 0.025% slippage per side. Overrides config.json.",
+  "products": ["BTC-USD", "ETH-USD", "SOL-USD", "XRP-USD", "DOGE-USD", "LINK-USD"],
+  "backfill_days": 120,
+  "cost_per_side": 0.0007,
+  "financing_per_hour": 1.04e-06,
+  "test_days": 14,
+  "evolution": {
+    "train_days": 80,
+    "fold_days": 2,
+    "validation_days": 20
+  }
+}

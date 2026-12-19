@@ -6,12 +6,14 @@ in every regime, not just one lucky month. Validation uses a later window that
 evolution never sees; the real out-of-sample test is the live paper run after deploy.
 """
 import numpy as np
+from swarm import clock
 
 from .brain import decode, genome_len, metrics, random_genomes, simulate
 
 FOLD_DD_FREE = 0.10   # drawdown tolerated before penalty
 FOLD_DD_PENALTY = 3.0
 PARSIMONY = 0.15
+EMBARGO = 72 if clock.BAR >= 3600 else 144   # bars purged between training and validation blocks
 MIN_EXPOSURE = 0.3   # genomes must actually take risk: near-flat books score noise Sharpes
 
 
@@ -48,7 +50,11 @@ def interleaved_blocks(T, start, block, every=3):
         b = min(a + block, T)
         (va if k % every == every - 1 else tr).append((a, b))
         k += 1
-    return tr, va
+    # purge + embargo: training blocks lose EMBARGO hours on any edge that touches a validation
+    # block, so slow features (30-day lookbacks) and positions can't carry information across
+    vs = {a for a, _ in va} | {b for _, b in va}
+    tr = [(a + (EMBARGO if a in vs else 0), b - (EMBARGO if b in vs else 0)) for a, b in tr]
+    return [(a, b) for a, b in tr if b - a > EMBARGO], va
 
 
 def fitness(G, H, X, R, cfg, blocks=None):
@@ -63,7 +69,7 @@ def fitness(G, H, X, R, cfg, blocks=None):
             mask[a:b] = True
         active = (np.abs(rets[mask]) > 0).mean(0)
     else:
-        fit = fold_scores(rets, cfg["evolution"]["fold_days"] * 24)
+        fit = fold_scores(rets, cfg["evolution"]["fold_days"] * clock.BPD)
         active = (np.abs(rets) > 0).mean(0)
     fit = np.where(active < 0.05, np.minimum(fit, 0.0), fit)  # do-nothing genomes can't win
     net = decode(G, H)
