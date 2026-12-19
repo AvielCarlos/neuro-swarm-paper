@@ -2,9 +2,9 @@
 
 **Paper trading only.** No exchange account, no API keys, no orders. Simulated $10,000 per agent on free Coinbase public hourly candles (BTC, ETH, SOL, XRP, DOGE, ADA, AVAX, LINK, LTC, DOT, BCH, XLM, ATOM, UNI, AAVE, NEAR, FIL, ETC, HBAR, ICP), with 0.2% cost per trade side and financing on leverage and shorts.
 
-Updated 2026-12-19 07:32 UTC. Kill switch off.
+Updated 2026-12-19 08:29 UTC. Kill switch off.
 
-## Live paper results (0.5 days since first deploy, Dec 18 17:00 UTC)
+## Live paper results (0.6 days since first deploy, Dec 18 17:00 UTC)
 
 ![equity](docs/equity.svg)
 
@@ -12,9 +12,9 @@ Blue = swarm consensus (average of live agents), grey = individual agents.
 
 | Strategy | Equity | Return | Sharpe (ann.) | Max drawdown |
 |---|---:|---:|---:|---:|
-| **Swarm consensus** | $9,713 | -2.9% | -53.09 | 2.9% |
-| Buy & hold, all 20 coins | $10,450 | +4.5% | 56.21 | 0.6% |
-| Buy & hold BTC | $10,309 | +3.1% | 35.90 | 0.7% |
+| **Swarm consensus** | $9,711 | -2.9% | -51.32 | 2.9% |
+| Buy & hold, all 20 coins | $10,452 | +4.5% | 53.86 | 0.6% |
+| Buy & hold BTC | $10,351 | +3.5% | 39.01 | 0.7% |
 
 Sharpe on under ~2 weeks of hourly data is mostly noise; read it at the 30-day mark.
 
@@ -22,12 +22,12 @@ Sharpe on under ~2 weeks of hourly data is mostly noise; read it at the 30-day m
 
 | Agent | Status | Born (UTC) | Equity | Return | Sharpe | Max DD | Val Sharpe at deploy |
 |---|---|---|---:|---:|---:|---:|---:|
-| A001 | live | Dec 18 17:00 | $9,749 | -2.5% | -60.04 | 2.5% | 1.25 |
-| A002 | live | Dec 18 17:00 | $9,778 | -2.2% | -60.03 | 2.2% | 1.44 |
-| A003 | live | Dec 18 22:00 | $9,878 | -1.2% | -45.84 | 1.3% | 1.93 |
-| A004 | live | Dec 18 22:00 | $9,890 | -1.1% | -45.69 | 1.1% | 1.55 |
-| A005 | live | Dec 19 00:00 | $9,647 | -3.5% | -49.29 | 3.5% | 2.23 |
-| A006 | live | Dec 19 00:00 | $9,708 | -2.9% | -49.26 | 2.9% | 2.77 |
+| A001 | live | Dec 18 17:00 | $9,748 | -2.5% | -57.96 | 2.5% | 1.25 |
+| A002 | live | Dec 18 17:00 | $9,777 | -2.2% | -57.96 | 2.2% | 1.44 |
+| A003 | live | Dec 18 22:00 | $9,877 | -1.2% | -43.83 | 1.3% | 1.93 |
+| A004 | live | Dec 18 22:00 | $9,888 | -1.1% | -43.69 | 1.2% | 1.55 |
+| A005 | live | Dec 19 00:00 | $9,646 | -3.5% | -46.00 | 3.5% | 2.23 |
+| A006 | live | Dec 19 00:00 | $9,707 | -2.9% | -45.98 | 2.9% | 2.77 |
 
 ## Evolution
 
@@ -62,3 +62,5 @@ Past-year walk-forward replay (12 months, no look-ahead): [docs/replay.md](docs/
 ![replay](docs/replay.svg)
 
 Overnight research results and top performers: [docs/leaderboard.md](docs/leaderboard.md)
+
+High-frequency lab (5 and 15-minute bars, backtest only): [hf/docs/leaderboard.md](hf/docs/leaderboard.md)
