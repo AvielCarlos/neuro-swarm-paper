@@ -22,7 +22,7 @@
     "HBAR-USD",
     "ICP-USD"
   ],
-  "backfill_days": 730,
+  "backfill_days": 1830,
   "cost_per_side": 0.002,
   "financing_per_hour": 1.25e-05,
   "limits": {
@@ -39,7 +39,7 @@
     "immigrants": 12,
     "bootstrap_generations": 300,
     "daily_generations": 60,
-    "train_days": 540,
+    "train_days": 1690,
     "fold_days": 30,
     "validation_days": 45,
     "evolve_every_hours": 24,

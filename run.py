@@ -80,10 +80,12 @@ def market(cfg, p, synthetic, upto=None, fetch=True):
                     log(name + ":", fn())
                 except Exception as ex:        # alt data must never stop trading
                     log(name, "failed:", type(ex).__name__, ex)
-        ts, close, vol = data.aligned(p["data"], cfg["products"], bar=data.clock.BAR)
+        ts, close, vol, avail = data.aligned(p["data"], cfg["products"], bar=data.clock.BAR, with_avail=True)
         ddir = p["data"]
-    X = features.build(ts, close, vol, ddir, cfg["products"])
-    R = features.next_returns(close)
+    if synthetic or HF:
+        avail = None
+    X = features.build(ts, close, vol, ddir, cfg["products"], avail=avail)
+    R = features.next_returns(close, avail)
     return ts, close, X, R
 
 

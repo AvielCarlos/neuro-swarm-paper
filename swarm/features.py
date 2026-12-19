@@ -25,9 +25,12 @@ def _roll_std(x, w):
     return np.sqrt(np.maximum(m2 - m * m, 1e-12))
 
 
-def build(ts, close, vol, data_dir=None, products=None):
-    """Returns X (T, A, F) float32. Rows before WARMUP are zeros."""
+def build(ts, close, vol, data_dir=None, products=None, avail=None):
+    """Returns X (T, A, F) float32. Rows before WARMUP are zeros, and so is every (bar, coin)
+    where the coin isn't listed (avail False): an all-zero row means "not tradable" to the
+    simulator, so a coin can't be traded before it exists."""
     T, A = close.shape
+    av = np.ones((T, A), bool) if avail is None else np.asarray(avail, bool)
     lc = np.log(close)
     r1 = np.vstack([np.zeros((1, A)), np.diff(lc, axis=0)])
     v24 = _roll_std(r1, 24) + 1e-6
@@ -58,7 +61,10 @@ def build(ts, close, vol, data_dir=None, products=None):
     for k in (24, 168):
         rk = np.full_like(lc, np.nan)
         rk[k:] = lc[k:] - lc[:-k]
-        feats.append((rk - rk.mean(1, keepdims=True)) / (v24 * np.sqrt(k)))
+        xs = np.where(av, rk, np.nan)
+        with np.errstate(all="ignore"):
+            mu = np.nanmean(xs, 1, keepdims=True) if (~av).any() else rk.mean(1, keepdims=True)
+        feats.append((rk - mu) / (v24 * np.sqrt(k)))
     X = np.stack(feats, -1)
     T_ = np.stack([ta.build_asset(ts, close[:, j], vol[:, j], v24[:, j]) for j in range(A)], 1)
     T_[..., ta.NAMES.index("Ichimoku cloud distance")] /= 2.5
@@ -70,20 +76,29 @@ def build(ts, close, vol, data_dir=None, products=None):
         E = np.zeros((T, len(ext.NAMES)))
     E = np.repeat(E[:, None, :], A, 1)
     M = mathx.build(ts, lc, r1, v24)
-    D = edges.build(ts, lc, r1, v24, vol, data_dir, products)
+    D = edges.build(ts, lc, r1, v24, vol, data_dir, products, None if avail is None else av)
     Z = alt.build(ts, data_dir, products or [], r1, v24) if products else np.zeros((T, A, len(alt.NAMES)))
     X = np.concatenate([X, T_, M, E, D, Z], -1)
     X = np.nan_to_num(np.clip(X, -4, 4))
     X[:WARMUP] = 0
+    X[~av] = 0
     assert X.shape[-1] == N_FEATURES
     return X.astype(np.float32)
 
 
-def next_returns(close):
-    """R[t] = return from close t to close t+1 (NaN-free; last row 0)."""
+def next_returns(close, avail=None):
+    """R[t] = return from close t to close t+1 (NaN-free; last row 0). Zero while a coin isn't
+    listed, so a relisting price jump never counts as a return."""
     R = np.zeros_like(close)
     R[:-1] = close[1:] / close[:-1] - 1
+    if avail is not None:
+        R[~np.asarray(avail, bool)] = 0.0
     return R
+
+
+def listed(X):
+    """(T, A) or (A,) bool: True where the coin is tradable (its feature row isn't all zero)."""
+    return np.asarray(X).any(-1)
 
 
 def mirror(ts, close, vol, X_real):
@@ -92,7 +107,9 @@ def mirror(ts, close, vol, X_real):
     so genomes must learn WHEN to be long or short. Directional context (sentiment, VIX,
     stocks, dollar, yields) is flipped too; attention (Wikipedia views) is not directional."""
     cm = close[0] ** 2 / close
-    Xm = build(ts, cm, vol, None)
+    av = listed(X_real)
+    av[:WARMUP] = True
+    Xm = build(ts, cm, vol, None, avail=av)
     k0 = len(BASE_NAMES) + len(ta.NAMES) + len(mathx.NAMES)
     for j, name in enumerate(ext.NAMES):
         col = k0 + j
@@ -104,4 +121,4 @@ def mirror(ts, close, vol, X_real):
     k2 = k1 + len(edges.NAMES)
     for j, name in enumerate(alt.NAMES):   # good news reads as bad news upside down; attention stays attention
         Xm[..., k2 + j] = -X_real[..., k2 + j] if name in alt.DIRECTIONAL else X_real[..., k2 + j]
-    return Xm, next_returns(cm)
+    return Xm, next_returns(cm, av)

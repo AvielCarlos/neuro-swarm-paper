@@ -97,32 +97,44 @@ def update(data_dir, products, backfill_days, bar=3600):
     return out
 
 
-def aligned(data_dir, products, bar=3600):
-    """Return ts (T,), close (T,A), volume (T,A) on timestamps every product has.
-    Single missing hours are forward-filled so the clock stays hourly."""
+def aligned(data_dir, products, bar=3600, with_avail=False):
+    """Return ts (T,), close (T,A), volume (T,A) on one hourly clock.
+    The clock starts once at least half the coins trade, so a long history isn't cut short by the
+    newest listing. A coin is "not listed" before its first candle and during any outage longer
+    than 48 bars (e.g. XRP's 2021-2023 suspension on Coinbase): its price is held flat there,
+    its volume is 0, and with_avail=True also returns the (T,A) bool mask so nothing trades it.
+    Short gaps (<= 48 bars) are forward-filled as before."""
     HOUR = bar
     series = [load_csv(data_dir, p) for p in products]
-    start = max(min(s) for s in series)
+    firsts = sorted(min(s) for s in series)
+    start = firsts[(len(firsts) - 1) // 2]
     end = min(max(s) for s in series)
     ts = np.arange(start, end + HOUR, HOUR, dtype=np.int64)
     close = np.full((len(ts), len(products)), np.nan)
     vol = np.zeros((len(ts), len(products)))
+    idx = {int(t): i for i, t in enumerate(ts)}
     for j, s in enumerate(series):
-        for i, t in enumerate(ts):
-            r = s.get(int(t))
-            if r is not None:
+        for t, r in s.items():
+            i = idx.get(int(t))
+            if i is not None:
                 close[i, j] = r[3]
                 vol[i, j] = r[4]
-    for j in range(len(products)):  # forward-fill gaps (exchange outages)
-        for i in range(1, len(ts)):
+    avail = np.zeros(close.shape, bool)
+    for j in range(len(products)):
+        have = np.flatnonzero(~np.isnan(close[:, j]))
+        if not len(have):
+            continue
+        avail[have[0]:, j] = True
+        gaps = np.diff(have)
+        for k in np.flatnonzero(gaps > 48):      # long outage: delisted / suspended, not a blip
+            avail[have[k] + 1:have[k + 1], j] = False
+        for i in range(have[0] + 1, len(ts)):    # forward-fill (short gaps and outages alike)
             if np.isnan(close[i, j]):
                 close[i, j] = close[i - 1, j]
-    for j, s in enumerate(series):
-        have = np.array(sorted(t for t in s if start <= t <= end))
-        gap = np.diff(have).max() // HOUR if len(have) > 1 else 0
-        if gap > 48:
-            raise RuntimeError(f"{products[j]}: data gap of {gap} hours, refusing to forward-fill it")
+        close[:have[0], j] = close[have[0], j]   # before listing: flat at the first price
     keep = ~np.isnan(close).any(axis=1)
+    if with_avail:
+        return ts[keep], close[keep], vol[keep], avail[keep]
     return ts[keep], close[keep], vol[keep]
 
 

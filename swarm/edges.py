@@ -35,11 +35,17 @@ def _roll_mean(x, w):
     return out
 
 
-def _rank(x):
-    """cross-sectional rank per row scaled to [-1.7, 1.7] (NaN rows -> 0)."""
-    r = np.argsort(np.argsort(np.nan_to_num(x), 1), 1).astype(float)
+def _rank(x, av=None):
+    """cross-sectional rank per row scaled to [-1.7, 1.7] (NaN rows -> 0).
+    With `av` (T, A) bool, only listed coins are ranked (among themselves); the rest get 0."""
     A = x.shape[1]
-    return (r / max(A - 1, 1) - 0.5) * 3.4
+    if av is None or av.all():
+        r = np.argsort(np.argsort(np.nan_to_num(x), 1), 1).astype(float)
+        return (r / max(A - 1, 1) - 0.5) * 3.4
+    x = np.where(av, np.nan_to_num(x), np.inf)          # unlisted sort last
+    r = np.argsort(np.argsort(x, 1), 1).astype(float)
+    n = np.maximum(av.sum(1, keepdims=True) - 1, 1)
+    return np.where(av, (r / n - 0.5) * 3.4, 0.0)
 
 
 def _lagret(lc, k):
@@ -48,12 +54,12 @@ def _lagret(lc, k):
     return out
 
 
-def build(ts, lc, r1, v24, vol, data_dir=None, products=None):
+def build(ts, lc, r1, v24, vol, data_dir=None, products=None, avail=None):
     T, A = lc.shape
     v168 = np.sqrt(np.maximum(_roll_mean(r1 * r1, 168) - _roll_mean(r1, 168) ** 2, 1e-12)) + 1e-6
     f = []
-    f.append(_rank(_lagret(lc, 24)))
-    f.append(_rank(_lagret(lc, 720)))
+    f.append(_rank(_lagret(lc, 24), avail))
+    f.append(_rank(_lagret(lc, 720), avail))
     f.append(_lagret(lc, 720) / (v168 * np.sqrt(720)) * 1.5)
     f.append(np.repeat((r1[:, :1] / v24[:, :1]), A, 1))
     r4 = _lagret(lc, 4)

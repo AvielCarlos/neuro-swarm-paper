@@ -141,21 +141,25 @@ def decide(net, X_t, pos, max_gross, mem=None, risk=None):
         h = np.tanh(np.matmul(inp, net["W1"]) + net["b1"][:, None, :])
         mem[...] = np.tanh(np.matmul(h, net["Wm"]) + net["bm"][:, None, :])
         out = np.tanh(np.matmul(h, net["W2"][:, :, None])[..., 0] + net["b2"][:, None])
-    return finish(net, out, pos, max_gross, risk)
+    return finish(net, out, pos, max_gross, risk, avail=np.asarray(X_t).any(-1))
 
 
-def finish(net, out, pos, max_gross, risk=None):
+def finish(net, out, pos, max_gross, risk=None, avail=None):
     """Brain output (P, A) in [-1, 1] -> target weights: neutrality, leverage, risk genes,
-    hard gross cap, then the dead-band (small changes are not traded)."""
+    hard gross cap, then the dead-band (small changes are not traded).
+    `avail` (A,) bool: coins that are listed; the rest get weight 0 and sizing uses the listed count."""
     A = pos.shape[1]
-    out = out - net["neut"][:, None] * out.mean(1, keepdims=True)   # evolved market neutrality
-    target = out * net["lev"][:, None] / A
+    av = np.ones(A, bool) if avail is None else np.asarray(avail, bool)
+    n = max(int(av.sum()), 1)
+    out = np.where(av[None, :], out, 0.0)
+    out = out - net["neut"][:, None] * (out.sum(1, keepdims=True) / n)   # evolved market neutrality
+    target = np.where(av[None, :], out * net["lev"][:, None] / n, 0.0)
     if risk is not None:
         target = risk_overlay(net, target, *risk)
     gross = np.abs(target).sum(1, keepdims=True)
     target = target * np.minimum(1.0, max_gross / np.maximum(gross, 1e-12))
     move = target - pos
-    small = np.abs(move) < (net["band"][:, None] / A)
+    small = (np.abs(move) < (net["band"][:, None] / n)) & av[None, :]
     return np.where(small, pos, target)
 
 
@@ -194,6 +198,7 @@ def simulate(G, H, X, R, cost, fin, max_gross, max_dd, resets=(), every=1):
     cpnl = np.zeros((G.shape[0], A))
     SIG, R24 = risk_arrays(R)
     R = np.ascontiguousarray(R, dtype=np.float64)
+    AV = np.ascontiguousarray(X.any(-1), dtype=np.float64)    # (T, A) 1 = listed, 0 = not tradable
     K = tuple(np.ascontiguousarray(net[k], dtype=np.float64) for k in ("neut", "lev", "band", "vt", "vtgt", "brake", "stop"))
     if net.get("kind") in ("formula", "style"):
         # the rule's raw signal doesn't depend on the account, so it is computed for a chunk of
@@ -208,12 +213,13 @@ def simulate(G, H, X, R, cost, fin, max_gross, max_dd, resets=(), every=1):
                 book = Book(G.shape[0], A)
             if HAVE_NUMBA:
                 _book_step(np.ascontiguousarray(OUT[t % CH], dtype=np.float64), book.pos, book.eq, book.peak, book.alive,
-                           *K, SIG[t], R24[t], R[t], cost, fin, max_gross, max_dd, bool(every > 1 and t % every), out[t], expo, ntr, cpnl)
+                           *K, SIG[t], R24[t], R[t], AV[t], cost, fin, max_gross, max_dd, bool(every > 1 and t % every), out[t], expo, ntr, cpnl)
                 continue
             if every > 1 and t % every:
                 tgt = book.pos                     # slower timeframe: hold between decisions
             else:
-                tgt = finish(net, OUT[t % CH], book.pos, max_gross, (1 - book.eq / book.peak, SIG[t], R24[t]))
+                tgt = finish(net, OUT[t % CH], book.pos, max_gross, (1 - book.eq / book.peak, SIG[t], R24[t]), AV[t] > 0)
+            tgt = np.where(AV[t][None, :] > 0, tgt, 0.0)
             tgt_a = np.where(book.alive[:, None], tgt, 0.0)
             ntr += _new_bets(tgt_a, book.pos)
             cpnl += tgt_a * R[t][None, :]
@@ -251,16 +257,20 @@ def simulate(G, H, X, R, cost, fin, max_gross, max_dd, resets=(), every=1):
                 book.mem = y[..., :nm]
                 o = y[..., nm].astype(np.float64)
                 if HAVE_NUMBA:
-                    _book_step(o, book.pos, book.eq, book.peak, book.alive, *K, SIG[t], R24[t], R[t],
+                    _book_step(o, book.pos, book.eq, book.peak, book.alive, *K, SIG[t], R24[t], R[t], AV[t],
                                cost, fin, max_gross, max_dd, bool(every > 1 and t % every), out[t], expo, ntr, cpnl)
                     continue
-                o = o - neut * o.mean(1, keepdims=True)
-                tgt = risk_overlay(net, o * lev, 1 - book.eq / book.peak, SIG[t], R24[t])
+                av = AV[t][None, :] > 0
+                na = max(float(AV[t].sum()), 1.0)
+                o = np.where(av, o, 0.0)
+                o = o - neut * (o.sum(1, keepdims=True) / na)
+                tgt = risk_overlay(net, np.where(av, o * lev * A / na, 0.0), 1 - book.eq / book.peak, SIG[t], R24[t])
                 gross = np.abs(tgt).sum(1, keepdims=True)
                 tgt = tgt * np.minimum(1.0, max_gross / np.maximum(gross, 1e-12))
-                tgt = np.where(np.abs(tgt - pos) < band, pos, tgt)
+                tgt = np.where((np.abs(tgt - pos) < band * A / na) & av, pos, tgt)
                 if every > 1 and t % every:
                     tgt = pos
+                tgt = np.where(av, tgt, 0.0)
                 tgt_a = np.where(book.alive[:, None], tgt, 0.0)
                 ntr += _new_bets(tgt_a, book.pos)
                 cpnl += tgt_a * R[t][None, :]
@@ -341,9 +351,14 @@ try:
 
     @_nb.njit(cache=True, fastmath=False)
     def _book_step(out, pos, eq, peak, alive, neut, lev, band, vt, vtgt, brake, stop,
-                   sig, r24, R_t, cost, fin, max_gross, max_dd, hold, ret, expo, ntr, cpnl):
+                   sig, r24, R_t, av, cost, fin, max_gross, max_dd, hold, ret, expo, ntr, cpnl):
         P, A = out.shape
         tgt = np.empty(A)
+        na = 0.0
+        for a in range(A):
+            na += av[a]
+        if na < 1.0:
+            na = 1.0
         for p in range(P):
             if hold:
                 for a in range(A):
@@ -351,12 +366,12 @@ try:
             else:
                 m = 0.0
                 for a in range(A):
-                    m += out[p, a]
-                m /= A
+                    m += out[p, a] * av[a]
+                m /= na
                 dd = 1.0 - eq[p] / peak[p]
                 pv = 0.0
                 for a in range(A):
-                    tgt[a] = (out[p, a] - neut[p] * m) * lev[p] / A
+                    tgt[a] = (out[p, a] - neut[p] * m) * lev[p] / na * av[a]
                     pv += abs(tgt[a]) * max(sig[a], 1e-4)
                 s_vt = vtgt[p] / max(pv, 1e-9)
                 s_vt = min(max(s_vt, 0.25), 3.0) ** vt[p]
@@ -372,8 +387,11 @@ try:
                 sc = min(1.0, max_gross / max(g, 1e-12))
                 for a in range(A):
                     tgt[a] *= sc
-                    if abs(tgt[a] - pos[p, a]) < band[p] / A:
+                    if av[a] > 0 and abs(tgt[a] - pos[p, a]) < band[p] / na:
                         tgt[a] = pos[p, a]
+            for a in range(A):
+                if av[a] <= 0:
+                    tgt[a] = 0.0
             if not alive[p]:
                 for a in range(A):
                     tgt[a] = 0.0
