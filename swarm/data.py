@@ -106,7 +106,7 @@ def aligned(data_dir, products, bar=3600, with_avail=False):
     Short gaps (<= 48 bars) are forward-filled as before."""
     HOUR = bar
     series = [load_csv(data_dir, p) for p in products]
-    firsts = sorted(min(s) for s in series)
+    firsts = sorted(min(t for t, r in s.items() if r[4] > 0) for s in series)
     start = firsts[(len(firsts) - 1) // 2]
     end = min(max(s) for s in series)
     ts = np.arange(start, end + HOUR, HOUR, dtype=np.int64)
@@ -116,7 +116,8 @@ def aligned(data_dir, products, bar=3600, with_avail=False):
     for j, s in enumerate(series):
         for t, r in s.items():
             i = idx.get(int(t))
-            if i is not None:
+            if i is not None and r[4] > 0:      # zero-volume bars are placeholders, not trades
+                                                 # (Coinbase fills XRP's 2021-23 suspension with them)
                 close[i, j] = r[3]
                 vol[i, j] = r[4]
     avail = np.zeros(close.shape, bool)
