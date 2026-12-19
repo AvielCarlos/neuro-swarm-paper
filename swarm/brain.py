@@ -259,12 +259,12 @@ def migrate(G, H, old_F=60, old_NB=3):
     """Carry genomes from the previous layout (60 signals, 3 behaviour genes) to the current one:
     new signals get zero weights and nearly closed gates, new risk genes start almost off,
     so a carried-over genome trades as before and evolution can switch the new parts on."""
-    from . import formula
+    from . import formula, styles
     G = np.asarray(G, float)
     if G.ndim != 2 or not len(G):
         return G
     L = G.shape[1]
-    if L == genome_len(H) or L == formula.LEN:
+    if L in (genome_len(H), formula.LEN, styles.LEN):
         return G
     P = len(G)
     if L == formula.K * 4 + 1 + old_NB:                     # old formula genome
