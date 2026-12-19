@@ -20,7 +20,7 @@ if HF:
     os.environ["SWARM_BAR"] = "300"
     sys.argv = [a for a in sys.argv if a != "--hf"]
 
-from swarm import data, evolve, ext, features, ledger, live, replay, report, research
+from swarm import data, evolve, ext, features, forward, ledger, live, replay, report, research
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
 
@@ -242,6 +242,16 @@ def cmd_step(synthetic=False, upto=None):
     if state["consensus"] is not None:
         n = live.step(state, cfg, ts, X, R, halted, log)
         log(f"stepped {n} bars")
+    if not synthetic:
+        # forward-test bench: candidates paper-trade every new bar; the ones that pass the luck
+        # filter on live prices are promoted into the live swarm
+        fwd = forward.load(p)
+        log(f"forward bench stepped {forward.step(fwd, cfg, ts, X, R, log)} bars")
+        passed = forward.judge(fwd, ts, R, cfg, log)
+        if passed and not halted and state["consensus"] is not None:
+            forward.promote(state, fwd, passed, int(ts[-1]), X[-1], cfg, log)
+        forward.save(p, fwd)
+    if state["consensus"] is not None:
         if state.get("auto_kill") and not os.path.exists(p["kill"]):
             with open(p["kill"], "w") as f:
                 f.write("tripped automatically by swarm drawdown limit\n")
@@ -258,6 +268,24 @@ def cmd_step(synthetic=False, upto=None):
         G, sig = evolve_and_deploy(state, cfg, ts, X, R, rng, close)
     save_state(p, state, G, sig)
     report.write(p, state, cfg, ts, close, halted)
+
+
+def cmd_forward():
+    """5-minute forward bench (heartbeat, every 10 minutes): fetch the newest 5-minute candles and
+    paper-trade every HF candidate through them. Paper only; HF genomes never join the hourly book."""
+    cfg = load_cfg()
+    p = paths(False)
+    ts, close, X, R = market(cfg, p, False)
+    fwd = forward.load(p)
+    if not fwd["agents"]:
+        log("forward bench empty: waiting for the first HF batch")
+        return
+    log(f"5-minute bench stepped {forward.step(fwd, cfg, ts, X, R, log)} bars")
+    for a in forward.judge(fwd, ts, R, cfg, log):
+        if not a.get("flagged"):
+            a["flagged"] = int(ts[-1])
+            fwd.setdefault("events", []).append([int(ts[-1]), f"{a['id']} passed the luck filter on live 5-minute prices"])
+    forward.save(p, fwd)
 
 
 def cmd_prep():
@@ -384,6 +412,11 @@ def cmd_finalize():
     # persistent all-time hall of fame (re-scored every run on the current validation blocks)
     hall = res["G"][[m["idx"] for m in res["by_val"][:60]]]
     np.savez_compressed(os.path.join(p["state"], "hall.npz"), G=hall)
+    fwd = forward.load(p)                        # best candidates go to the live-price bench
+    if not fwd["last_ts"]:
+        fwd["last_ts"] = int(ts[-1])
+    forward.refresh(p, fwd, res, X[-1], int(ts[-1]), cfg, log)
+    forward.save(p, fwd)
     if HF:                       # the HF lab is backtest-only: nothing joins the live book
         log("HF lab: leaderboard written, no live deploy")
         return
@@ -455,6 +488,8 @@ if __name__ == "__main__":
         cmd_island(int(args[1]), float(args[2]), args[3] if len(args) > 3 else "all", args[4] if len(args) > 4 else 0)
     elif args and args[0] == "finalize":
         cmd_finalize()
+    elif args and args[0] == "forward":
+        cmd_forward()
     else:
         upto = None
         for a in args:

@@ -9,7 +9,7 @@ on:
     - cron: "41 */6 * * *"
 permissions:
   actions: write
-  contents: read
+  contents: write
 concurrency:
   group: heartbeat
   cancel-in-progress: true
@@ -21,7 +21,20 @@ jobs:
       GH_TOKEN: ${{ github.token }}
       REPO: ${{ github.repository }}
     steps:
+      - uses: actions/checkout@v4
+        with: { ref: main }
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12", cache: pip }
+      - run: pip install -r requirements.txt
+      - uses: actions/cache/restore@v4
+        with:
+          path: hf/data
+          key: hf-candles-none
+          restore-keys: hf-candles-
       - name: Keep research and live steps running for ~3 hours
+        run: |
+          git config user.name "swarm-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
         run: |
           active() {
             N=0
@@ -43,7 +56,13 @@ jobs:
               echo "$(date -u) starting a high-frequency lab batch"
               gh api -X POST repos/$REPO/actions/workflows/hf.yml/dispatches -f ref=main -f 'inputs[minutes]=90' || true
             fi
-            sleep 600
+            # 5-minute forward bench: HF candidates paper-trade the newest live 5-minute prices
+            if python run.py --hf forward; then
+              git add hf/state/forward.json 2>/dev/null || true
+              git diff --cached --quiet || { git commit -q -m "5-minute forward bench $(date -u +%H:%MZ)" && \
+                for k in 1 2 3; do git pull --rebase --autostash -q && git push -q && break; sleep 5; done; }
+            fi
+            sleep 540
           done
       - name: Restart the heartbeat
         if: success()

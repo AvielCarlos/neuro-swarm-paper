@@ -495,6 +495,10 @@ def finalize(files, X, R, ts, cfg, products, prior_hall=None, prior_formulas=Non
             groups[sp][0].append(prior)
             groups[sp][1].extend(dict(island=-1, gen=0, seeded=True, kind="past best", swarm="Past best")
                                  for _ in range(len(prior)))
+    if not groups["neural"][0]:          # every neural island failed: score random brains as a baseline
+        groups["neural"][0].append(random_genomes(np.random.default_rng(0), 16, H))
+        groups["neural"][1].extend(dict(island=-3, gen=0, seeded=False, kind="all", swarm="Random baseline")
+                                   for _ in range(16))
     Gs, ranked, teams, dailies = {}, {}, {}, []
     for sp, (gl, ml) in groups.items():
         if not gl:

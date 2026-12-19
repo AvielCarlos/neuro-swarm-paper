@@ -194,6 +194,12 @@ def hud(p, state, cfg, ts, close, halted):
         if os.path.exists(fp):
             items += json.load(open(fp))["items"]
     out["learnings"] = sorted(items, key=lambda x: x["t"])[-30:]
+    from . import forward
+    out["forward"] = {}
+    for name, sd in (("hourly", p["state"]), ("5min", os.path.join(os.path.dirname(p["docs"]), "hf", "state"))):
+        fp = os.path.join(sd, "forward.json")
+        if os.path.exists(fp):
+            out["forward"][name] = forward.summary(json.load(open(fp)))
     hp = os.path.join(os.path.dirname(p["docs"]), "hf", "docs", "research_feed.json")
     if os.path.exists(hp):
         h = json.load(open(hp))
