@@ -83,7 +83,11 @@ def score_val(G, H, Xv, Rv, vb, cfg):
     s, _, tot = metrics(rets)
     d = block_dd(rets, vb)
     bs = np.stack([metrics(rets[a:b])[0] for a, b in vb])     # Sharpe in each validation month
-    score_val.last = dict(frac_pos=(bs > 0).mean(0), worst=bs.min(0), rets=rets)
+    half = max(1, len(vb) // 2)          # earlier vs later validation months
+    early = metrics(np.concatenate([rets[a:b] for a, b in vb[:half]]))[0]
+    late = metrics(np.concatenate([rets[a:b] for a, b in vb[half:]]))[0] if len(vb) > 1 else early
+    score_val.last = dict(frac_pos=(bs > 0).mean(0), worst=bs.min(0), rets=rets, trades=simulate.last_trades.copy(),
+                          early=early, late=late)
     return s, d, tot, expo
 
 
@@ -107,7 +111,8 @@ def score_both(G, H, sets, cfg):
     d = np.max([o[1] for o in out], 0)
     worst = np.min([o[4]["worst"] for o in out], 0)
     score_both.last = dict(frac_pos=np.mean([o[4]["frac_pos"] for o in out], 0), worst=worst,
-                           s_real=out[0][0], s_mirror=out[-1][0], rets=out[0][4]["rets"])
+                           s_real=out[0][0], s_mirror=out[-1][0], rets=out[0][4]["rets"],
+                           trades=out[0][4]["trades"], early=out[0][4]["early"], late=out[0][4]["late"])
     return s, d, out[0][2], out[0][3]
 
 
@@ -136,19 +141,21 @@ MAJORS = ["BTC", "ETH", "SOL", "XRP", "DOGE", "ADA"]
 # Parallel swarms: same data with different seeds/brains, and different data
 # (coin universe, decision timeframe, history length, mirrored training on/off).
 # Every swarm's genomes are then judged on the same common exam and cross-tested on the others' data.
+# "null" islands are controls: they evolve on history scrambled in time (no real signal). Their best
+# validation score is what luck alone reaches, and a real genome must beat it to go live.
 SWARMS = [
     dict(name="Core 1h", coins="all", every=1, recent=None, islands=["bull", "bear", "chop", "style"]),
     dict(name="Core 1h twin", coins="all", every=1, recent=None, islands=["formula", "style", "all", "bear"]),
-    dict(name="Core 1h triplet", coins="all", every=1, recent=None, islands=["style", "formula", "bull", "chop"]),
+    dict(name="Core 1h triplet", coins="all", every=1, recent=None, islands=["style", "formula", "bull", "null"]),
     dict(name="Bot styles", coins="all", every=1, recent=None, islands=["style", "style", "style", "formula"]),
     dict(name="4h swing", coins="all", every=4, recent=None, islands=["bull", "bear", "chop", "style"]),
-    dict(name="4h swing twin", coins="all", every=4, recent=None, islands=["formula", "style", "all", "chop"]),
-    dict(name="Majors 1h", coins="majors", every=1, recent=None, islands=["bull", "bear", "chop", "style"]),
+    dict(name="4h swing twin", coins="all", every=4, recent=None, islands=["formula", "style", "all", "null"]),
+    dict(name="Majors 1h", coins="majors", every=1, recent=None, islands=["bull", "bear", "null", "style"]),
     dict(name="Majors 4h", coins="majors", every=4, recent=None, islands=["formula", "style", "all", "bull"]),
     dict(name="Alts 1h", coins="alts", every=1, recent=None, islands=["bull", "bear", "chop", "style"]),
     dict(name="Alts 4h", coins="alts", every=4, recent=None, islands=["formula", "style", "all", "bear"]),
     dict(name="Recent year 1h", coins="all", every=1, recent=365, islands=["bull", "bear", "chop", "style"]),
-    dict(name="Recent year 4h", coins="all", every=4, recent=365, islands=["formula", "style", "all", "chop"]),
+    dict(name="Recent year 4h", coins="all", every=4, recent=365, islands=["formula", "style", "all", "null"]),
     dict(name="Recent majors", coins="majors", every=1, recent=365, islands=["style", "formula", "all", "bear"]),
     dict(name="Recent alts", coins="alts", every=1, recent=365, islands=["style", "formula", "all", "bull"]),
     dict(name="No mirror 1h", coins="all", every=1, recent=None, mirror=False, islands=["bull", "bear", "style", "formula"]),
@@ -158,9 +165,9 @@ SWARMS = [
 # high-frequency lab (5-minute bars, every=3 means a 15-minute decision clock)
 HF_SWARMS = [
     dict(name="HF 5m", coins="all", every=1, recent=None, islands=["bull", "bear", "chop", "formula"]),
-    dict(name="HF 5m styles", coins="all", every=1, recent=None, islands=["style", "all", "formula", "style"]),
+    dict(name="HF 5m styles", coins="all", every=1, recent=None, islands=["style", "all", "formula", "null"]),
     dict(name="HF 15m", coins="all", every=3, recent=None, islands=["bull", "bear", "chop", "style"]),
-    dict(name="HF 15m formulas", coins="all", every=3, recent=None, islands=["formula", "all", "formula", "bear"]),
+    dict(name="HF 15m formulas", coins="all", every=3, recent=None, islands=["formula", "all", "formula", "null"]),
 ]
 if clock.BAR < 3600:
     SWARMS = HF_SWARMS
@@ -190,9 +197,23 @@ def island(seed, minutes, X, R, cfg, out_path, log=print, ts=None, close=None, v
     tr, va, te = split(len(X), cfg)
     if lens.get("recent"):
         tr = [b for b in tr if b[0] >= te.start - lens["recent"] * clock.BPD] or tr[-4:]
-    Xp, Rp, tr_aug = augmented(X[:te.start], R[:te.start], tr, ts, close, vol, cfg)
-    vsets = val_sets(X, R, va, te.start, ts, close, vol,
-                     *((Xp[te.start:], Rp[te.start:]) if len(Xp) > te.start else (None, None)))
+    null_shift = None
+    if regime_only == "null":
+        # control island: identical evolution on history whose returns were rotated in time, so
+        # no signal can predict anything. Its best validation score is the bar luck alone reaches.
+        regime_only = None
+        null_shift = int(rng.integers(te.start // 4, 3 * te.start // 4))
+        cfg = dict(cfg, evolution=dict(cfg["evolution"], mirror_training=True))
+        Xp, Rp, tr_aug = augmented(X[:te.start], null_returns(R, te.start, null_shift)[:te.start], tr, ts, close, vol, cfg)
+        if len(Xp) > te.start:
+            Rp = Rp.copy()
+            Rp[te.start:] = np.roll(Rp[te.start:], null_shift, axis=0)
+        vsets = val_sets(X, null_returns(R, te.start, null_shift), va, te.start,
+                         *((None, None, None, Xp[te.start:], Rp[te.start:]) if len(Xp) > te.start else (None, None, None)))
+    else:
+        Xp, Rp, tr_aug = augmented(X[:te.start], R[:te.start], tr, ts, close, vol, cfg)
+        vsets = val_sets(X, R, va, te.start, ts, close, vol,
+                         *((Xp[te.start:], Rp[te.start:]) if len(Xp) > te.start else (None, None)))
     labels = regimes(Rp, tr_aug)
     by = {r: [b for b, l in zip(tr_aug, labels) if l == r] for r in ("bull", "bear", "chop")}
     if regime_only:   # specialist island: trains on one kind of market only
@@ -231,7 +252,8 @@ def island(seed, minutes, X, R, cfg, out_path, log=print, ts=None, close=None, v
             hall_G.append(G[i].copy())
             hall_s.append(float(vs[k]))
             hall_meta.append(dict(island=seed, gen=gens, seeded=seeded, swarm=lens["name"], train_fit=float(fit[i]),
-                                  kind=(species if species in ("formula", "style") else regime_only or ("crossbred" if force_seed else "all"))))
+                                  kind="null" if null_shift is not None else
+                                  (species if species in ("formula", "style") else regime_only or ("crossbred" if force_seed else "all"))))
         if len(hall_G) > 60:
             keep = np.argsort(-np.array(hall_s))[:40]
             hall_G = [hall_G[i] for i in keep]
@@ -243,9 +265,10 @@ def island(seed, minutes, X, R, cfg, out_path, log=print, ts=None, close=None, v
     keep = np.argsort(-np.array(hall_s))[:40]
     hall_G = [hall_G[i] for i in keep]
     hall_meta = [hall_meta[i] for i in keep]
+    extra = {} if null_shift is None else dict(null_shift=null_shift)
     np.savez_compressed(out_path, G=np.array(hall_G), pop=G, sig=sig, island=seed,
-                        meta=json.dumps(hall_meta), curve=json.dumps(curve), swarm=lens["name"])
-    log(f"island {seed} done: {gens} generations, {regime_only or 'all'} markets, "
+                        meta=json.dumps(hall_meta), curve=json.dumps(curve), swarm=lens["name"], **extra)
+    log(f"island {seed} done: {gens} generations, {'NULL (scrambled)' if null_shift is not None else regime_only or 'all'} markets, "
         f"{'seeded' if seeded else 'fresh start'}")
 
 
@@ -307,11 +330,74 @@ def deflated_sharpe(rets, n_trials):
     return np.array([_phi(v) for v in (sr - sr0) * np.sqrt(T - 1) / den])
 
 
+def daily(rets):
+    """Hourly (or 5-minute) returns (T, P) -> daily returns (days, P); a partial last day is dropped."""
+    n = len(rets) // clock.BPD * clock.BPD
+    return rets[:n].reshape(-1, clock.BPD, *rets.shape[1:]).sum(1)
+
+
+def t_stat(rets):
+    """t-statistic of the mean daily return (about 2 = 95% confidence it isn't zero)."""
+    d = daily(rets)
+    return d.mean(0) / (d.std(0) + 1e-12) * np.sqrt(len(d))
+
+
+def coin_groups(products):
+    """Two disjoint coin groups for the breadth check: majors vs alts, or two halves of the list."""
+    ma, al = coin_cols("majors", products), coin_cols("alts", products)
+    if len(ma) >= 2 and len(al) >= 2:
+        return ma, al
+    n = len(products)
+    return list(range(0, n, 2)), list(range(1, n, 2))
+
+
+def reality_check(D, n_boot=1000, block=5, seed=0):
+    """White's reality check / Romano-Wolf single-step p-values for many strategies at once.
+    D (days, M): daily validation returns of every candidate tried. For each candidate, p = how often
+    the BEST of all M candidates does at least as well on data with no real edge (each series
+    demeaned, resampled with a stationary block bootstrap). It corrects for having tried M genomes."""
+    rng = np.random.default_rng(seed)
+    n, M = D.shape
+    if n < 10 or M == 0:
+        return np.ones(M)
+    sd = D.std(0) + 1e-12
+    stat = np.sqrt(n) * D.mean(0) / sd
+    Z = (D - D.mean(0)) / sd
+    mx = np.empty(n_boot)
+    for b in range(n_boot):
+        idx = np.empty(n, dtype=int)
+        i = rng.integers(n)
+        for k in range(n):        # stationary bootstrap: blocks of random length, mean `block` days
+            if k == 0 or rng.random() < 1.0 / block:
+                i = rng.integers(n)
+            else:
+                i = (i + 1) % n
+            idx[k] = i
+        mx[b] = (np.sqrt(n) * Z[idx].mean(0)).max()
+    return np.array([(mx >= s_).mean() for s_ in stat])
+
+
+def null_returns(R, te_start, shift):
+    """The 'no signal' market: history before the test window rotated in time by `shift` bars, so
+    every feature now lines up with the wrong future. Same coins, same volatility, same trends and
+    crashes, but nothing a genome sees can predict what comes next."""
+    Rn = R.copy()
+    Rn[:te_start] = np.roll(R[:te_start], shift, axis=0)
+    return Rn
+
+
 def _score_group(G, meta, X, R, va, te, H, cfg, vsets=None):
     vsets = vsets or [compact(X[:te.start], R[:te.start], va)]
     vs_, vd_, vt_, vexpo = score_both(G, H, vsets, cfg)
     lb = score_both.last
     dsr = deflated_sharpe(lb["rets"], len(G))
+    tst = t_stat(lb["rets"])
+    # breadth: the same genomes on two separate groups of coins (real validation months)
+    ga, gb = coin_groups(cfg["products"]) if X.shape[1] == len(cfg["products"]) else (list(range(0, X.shape[1], 2)), list(range(1, X.shape[1], 2)))
+    Xv, Rv, vb = vsets[0]
+    sa = metrics(simulate(G, H, Xv[:, ga], Rv[:, ga], *_args(cfg), resets=[a for a, _ in vb], every=cfg.get("decide_every", 1)))[0]
+    sb = metrics(simulate(G, H, Xv[:, gb], Rv[:, gb], *_args(cfg), resets=[a for a, _ in vb], every=cfg.get("decide_every", 1)))[0]
+    _score_group.daily = daily(lb["rets"])
     rets = simulate(G, H, X[te], R[te], *_args(cfg))
     texpo = simulate.last_expo.copy()
     s, d, tot = metrics(rets)
@@ -323,6 +409,8 @@ def _score_group(G, meta, X, R, va, te, H, cfg, vsets=None):
                  train_fit=float(m.get("train_fit", 0.0)),
                  val_frac_pos=float(lb["frac_pos"][k]), val_worst=float(lb["worst"][k]),
                  val_up_side=float(lb["s_real"][k]), val_down_side=float(lb["s_mirror"][k]), dsr=float(dsr[k]),
+                 val_trades=int(lb["trades"][k]), val_tstat=float(tst[k]), val_early=float(lb["early"][k]),
+                 val_late=float(lb["late"][k]), val_coins_a=float(sa[k]), val_coins_b=float(sb[k]),
                  test_sharpe=float(s[k]), test_dd=float(d[k]), test_ret=float(tot[k]), idx=k,
                  beta=float(beta[k]), neut=float(neut[k]), expo=float(texpo[k]), hist_expo=float(vexpo[k]))
         both = min(m["val_up_side"], m["val_down_side"]) if len(vsets) > 1 else None
@@ -369,10 +457,20 @@ def finalize(files, X, R, ts, cfg, products, prior_hall=None, prior_formulas=Non
     vsets = val_sets(X, R, va, te.start, ts, close, vol)
     sp_of = lambda g: "formula" if g.shape[1] == formula.LEN else "style" if g.shape[1] == styles.LEN else "neural"
     groups = {"neural": ([], []), "formula": ([], []), "style": ([], [])}
-    pops, curves, kinds, swarms = [], {}, {}, {}
+    pops, curves, kinds, swarms, nulls = [], {}, {}, {}, []
     for f in files:
         z = np.load(f, allow_pickle=False)
         if z["G"].ndim != 2:
+            continue
+        if "null_shift" in z.files:          # control island: evolved on scrambled history
+            from .brain import migrate
+            Gn = migrate(z["G"], H) if len(z["G"]) else None
+            if Gn is not None and Gn.shape[1] == genome_len(H):
+                nulls.append((Gn, int(z["null_shift"]), str(z["swarm"])))
+            k = int(z["island"])
+            curves[k] = json.loads(str(z["curve"]))
+            kinds[k] = "null"
+            swarms[k] = str(z["swarm"])
             continue
         from .brain import migrate
         Gz = migrate(z["G"], H) if len(z["G"]) else z["G"]      # islands that ran on the previous layout
@@ -395,12 +493,7 @@ def finalize(files, X, R, ts, cfg, products, prior_hall=None, prior_formulas=Non
             groups[sp][0].append(prior)
             groups[sp][1].extend(dict(island=-1, gen=0, seeded=True, kind="past best", swarm="Past best")
                                  for _ in range(len(prior)))
-    gate = cfg["deploy_gate"]
-    ok = lambda m: (m["val_sharpe"] >= gate["min_val_sharpe"] and m["val_dd"] <= gate["max_val_drawdown"]
-                    and m["hist_expo"] >= evolve.MIN_EXPOSURE and m["val_frac_pos"] >= 0.6
-                    and min(m["val_up_side"], m["val_down_side"]) > 0          # must earn in up AND down markets
-                    and m["dsr"] >= gate.get("min_deflated_sharpe", 0.8))     # not just the luckiest of many tries
-    Gs, ranked, teams = {}, {}, {}
+    Gs, ranked, teams, dailies = {}, {}, {}, []
     for sp, (gl, ml) in groups.items():
         if not gl:
             continue
@@ -409,6 +502,50 @@ def finalize(files, X, R, ts, cfg, products, prior_hall=None, prior_formulas=Non
             m["species"] = sp
         Gs[sp] = Gx
         ranked[sp] = _score_group(Gx, mx, X, R, va, te, H, cfg, vsets)
+        dailies.append((ranked[sp], _score_group.daily))
+    # multiple-testing correction across EVERY genome scored this batch, all species together
+    if dailies:
+        D = np.concatenate([d for _, d in dailies], 1)
+        p = reality_check(D)
+        k0 = 0
+        for ms, d in dailies:
+            for m in ms:
+                m["rc_p"] = float(p[k0 + m["idx"]])
+            k0 += d.shape[1]
+    # null benchmark: the best validation score evolution reached on scrambled history
+    null_scores = []
+    if nulls:
+        Xm, Rm = features.mirror(ts[:te.start], close[:te.start], vol[:te.start], X[:te.start]) \
+            if close is not None and vol is not None else (None, None)
+        for Gn, shift, swn in nulls:
+            Rn = null_returns(R, te.start, shift)
+            vn = [compact(X[:te.start], Rn[:te.start], va)]
+            if Xm is not None:
+                vn.append(compact(Xm, np.roll(Rm, shift, axis=0), va))
+            mn = _score_group(Gn, [dict(island=-2, swarm=swn) for _ in range(len(Gn))], X, Rn, va, te, H, cfg, vn)
+            null_scores.append(dict(swarm=swn, best=float(mn[0]["val_score"]), sharpe=float(mn[0]["val_sharpe"]),
+                                    tstat=float(mn[0]["val_tstat"]), rc_p=None))
+    null_bar = max((n["best"] for n in null_scores), default=None)
+    gate = cfg["deploy_gate"]
+    checks = {
+        "val Sharpe": lambda m: m["val_sharpe"] >= gate["min_val_sharpe"],
+        "val drawdown": lambda m: m["val_dd"] <= gate["max_val_drawdown"],
+        "exposure": lambda m: m["hist_expo"] >= evolve.MIN_EXPOSURE,
+        "months won": lambda m: m["val_frac_pos"] >= 0.6,
+        "up and down markets": lambda m: min(m["val_up_side"], m["val_down_side"]) > 0,
+        "deflated Sharpe": lambda m: m["dsr"] >= gate.get("min_deflated_sharpe", 0.8),
+        "enough trades": lambda m: m["val_trades"] >= gate.get("min_val_trades", 30),
+        "t-stat": lambda m: m["val_tstat"] >= gate.get("min_tstat", 2.0),
+        "both coin groups": lambda m: m["val_coins_a"] > 0 and m["val_coins_b"] > 0,
+        "early and late": lambda m: m["val_early"] > 0 and m["val_late"] > 0,
+        "reality check": lambda m: m.get("rc_p", 1.0) <= gate.get("max_reality_p", 0.10),
+        "beats null": lambda m: null_bar is None or m["val_score"] > null_bar,
+    }
+    for ms in ranked.values():
+        for m in ms:
+            m["failed"] = [k for k, f in checks.items() if not f(m)]
+    ok = lambda m: not m["failed"]
+    for sp in ranked:
         teams[sp] = ([m for m in ranked[sp] if ok(m)] or ranked[sp])[:5]
     G, meta = Gs["neural"], [m for m in ranked["neural"]]
     by_val = ranked["neural"]
@@ -425,7 +562,10 @@ def finalize(files, X, R, ts, cfg, products, prior_hall=None, prior_formulas=Non
                species_cons={sp: _mixed_consensus(Gs, t, H, X[te], R[te], cfg) for sp, t in teams.items()},
                cross=cross_test(Gs, everyone, X, R, te, H, cfg, products),
                news_impact=_news_impact(ts, X, R, te),
-               router=regime_router(Gs, teams, X, R, va, H, cfg))
+               router=regime_router(Gs, teams, X, R, va, H, cfg),
+               null=dict(runs=null_scores, bar=null_bar),
+               luck={k: sum(1 for ms in ranked.values() for m in ms if not f(m)) for k, f in checks.items()},
+               n_scored=sum(len(ms) for ms in ranked.values()))
     if "formula" in Gs:
         fby = ranked["formula"]
         for m in fby:

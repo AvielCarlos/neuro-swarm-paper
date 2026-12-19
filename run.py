@@ -325,6 +325,8 @@ def cmd_islands(k, minutes, procs):
     for i in ids:
         f = os.path.join(ROOT, "out", f"island_{i}.npz")
         if os.path.exists(f):
+            if "null_shift" in np.load(f).files:      # control islands never breed into real ones
+                continue
             g = np.load(f)["G"]
             if g.ndim == 2 and len(g) and g.shape[1] == signature(cfg)["genome"]:
                 halls.append(g[:16])

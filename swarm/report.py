@@ -286,6 +286,24 @@ def leaderboard(p, res, cfg):
                "| Signal | Side | Episodes | Next-24h market move | Size of move vs normal |", "|---|---|---:|---:|---:|"]
         for r in ni[:15]:
             md.append(f"| {r['signal']} | {r['side']} | {r['episodes']} | {r['fwd_ret']:+.2%} | {r['move_vs_normal']:.2f}x |")
+    luck = res.get("luck")
+    if luck:
+        nl = res.get("null") or {}
+        md += ["", "## Luck filter (every check a genome must pass before it can go live)", "",
+               f"{res.get('n_scored', 0)} genomes scored this batch. {len(res.get('passed', []))} passed every check.", "",
+               "| Check | What it guards against | Genomes failing |", "|---|---|---:|"]
+        why = {"val Sharpe": "weak practice score", "val drawdown": "big losses in practice", "exposure": "barely trading",
+               "months won": "one lucky month carrying the rest", "up and down markets": "only winning in one market direction",
+               "deflated Sharpe": "best-of-many-tries luck", "enough trades": "too few bets to judge",
+               "t-stat": "returns not clearly above zero", "both coin groups": "edge on only a few coins",
+               "early and late": "edge in only one stretch of time", "reality check": "luck from trying thousands of genomes (White's reality check)",
+               "beats null": "scores luck alone reaches on scrambled history"}
+        for k, n in luck.items():
+            md.append(f"| {k} | {why.get(k, '')} | {n} |")
+        if nl.get("runs"):
+            md += ["", "Null islands (evolved on history scrambled in time, so there is nothing real to learn): "
+                   + "; ".join(f"{r['swarm']} reached val score {r['best']:.2f} (Sharpe {r['sharpe']:.2f})" for r in nl["runs"])
+                   + f". **The bar for real genomes: val score above {nl['bar']:.2f}.**"]
     rt = res.get("router")
     if rt:
         md += ["", "## Regime router (validation Sharpe of each species' team by market regime)", "",
@@ -340,7 +358,8 @@ def _research_feed(p, res, ts_, names, moon, day, te):
                     for k, c in sorted(res["curves"].items()) if c],
         "top": [{k: (r3(v) if isinstance(v, float) else v) for k, v in m.items()
                  if k in ("island", "kind", "swarm", "species", "gen", "val_sharpe", "val_dd", "test_ret", "test_sharpe", "test_dd",
-                          "val_frac_pos", "beta", "expo", "dsr", "val_up_side", "val_down_side")} for m in res.get("everyone", res["by_val"])[:10]],
+                          "val_frac_pos", "beta", "expo", "dsr", "val_up_side", "val_down_side", "val_trades", "val_tstat",
+                          "rc_p", "failed", "val_score")} for m in res.get("everyone", res["by_val"])[:10]],
         "styles": [{"rule": m["rule"], "swarm": m.get("swarm"), "val_sharpe": r3(m["val_sharpe"]),
                     "test_ret": r3(m["test_ret"]), "test_sharpe": r3(m["test_sharpe"])}
                    for m in res.get("s_by_val", [])[:8]],
@@ -349,6 +368,9 @@ def _research_feed(p, res, ts_, names, moon, day, te):
         "species_test": {sp: r3(metrics(r)[2]) for sp, r in res.get("species_cons", {}).items()},
         "news_impact": [dict(r, fwd_ret=r3(r["fwd_ret"]), move_vs_normal=r3(r["move_vs_normal"])) for r in (res.get("news_impact") or [])[:12]],
         "router": {sp: {k: r3(v) for k, v in t.items()} for sp, t in (res.get("router") or {}).items()},
+        "luck": res.get("luck"), "n_scored": res.get("n_scored"), "n_passed": len(res.get("passed", [])),
+        "null": {"bar": None if (res.get("null") or {}).get("bar") is None else r3(res["null"]["bar"]),
+                 "runs": [dict(r, best=r3(r["best"]), sharpe=r3(r["sharpe"])) for r in (res.get("null") or {}).get("runs", [])]},
         "formulas": [{"rule": m["rule"], "val_sharpe": r3(m["val_sharpe"]), "val_frac_pos": r3(m["val_frac_pos"]),
                       "test_ret": r3(m["test_ret"]), "test_sharpe": r3(m["test_sharpe"])}
                      for m in res.get("f_by_val", [])[:8]],
@@ -433,6 +455,17 @@ def _learnings(p, feed):
     cand.append(("carry", "yes" if c > 0.2 else "no",
                  f"Practice scores now predict exam results (correlation {c:.2f})." if c > 0.2
                  else f"Practice scores don't yet predict exam results (correlation {c:.2f}); the overfitting guard stays strict."))
+    nl = feed.get("null") or {}
+    if nl.get("bar") is not None:
+        top = (feed.get("top") or [{}])[0]
+        beat = top.get("val_score", -9) > nl["bar"]
+        cand.append(("null", "beat" if beat else "lost",
+                     f"Its best genome {'beats' if beat else 'does not beat'} what luck alone reaches on scrambled history "
+                     f"(score {top.get('val_score', 0):.2f} vs the luck bar {nl['bar']:.2f})."))
+    if feed.get("luck"):
+        k, n = max(feed["luck"].items(), key=lambda kv: kv[1])
+        cand.append(("luckgate", str(feed.get("n_passed", 0) > 0),
+                     f"{feed.get('n_passed', 0)} of {feed.get('n_scored', 0)} genomes passed every luck check; the check most fail is '{k}'."))
     lp = os.path.join(p["docs"], "learnings.json")
     L = json.load(open(lp)) if os.path.exists(lp) else {"last": {}, "items": []}
     for key, ident, text in cand:
