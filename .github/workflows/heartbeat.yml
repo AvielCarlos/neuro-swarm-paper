@@ -56,6 +56,7 @@ jobs:
               gh api -X POST repos/$REPO/actions/workflows/hf.yml/dispatches -f ref=main -f 'inputs[minutes]=90' || true
             fi
             # 5-minute forward bench: HF candidates paper-trade the newest live 5-minute prices
+            git pull -q --rebase --autostash || true     # pick up the latest bench from HF batches
             if python run.py --hf forward; then
               git add hf/state/forward.json 2>/dev/null || true
               git diff --cached --quiet || { git commit -q -m "5-minute forward bench $(date -u +%H:%MZ)" && \
