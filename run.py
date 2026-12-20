@@ -293,7 +293,23 @@ def cmd_forward():
 def cmd_prep():
     cfg = load_cfg()
     p = paths(False)
-    market(cfg, p, False)
+    ts, close, X, R = market(cfg, p, False)
+    if not HF:     # signal screen on training months only (validation + test stay untouched)
+        from swarm import screen
+        tr, va, te = research.split(len(X), cfg)
+        res = screen.run(X, R, tr, features.NAMES)
+        screen.save(res, os.path.join(p["data"], "screen.json"))
+        log(f"signal screen: {res['n_passed']} of {len(features.NAMES)} signals passed (placebo t {res['placebo_t']}):",
+            ", ".join(res["keep_names"]))
+
+
+def screen_for(p, kind, lens):
+    """(keep, seeds) for an island: screened signals, or None for the wildcard island."""
+    from swarm import screen
+    res = screen.load(os.path.join(p["data"], "screen.json"))
+    if res is None or HF or (lens.get("wildcard") and lens["wildcard"] == kind):
+        return None, None
+    return res["keep"], screen.seed_formulas(res, 24, np.random.default_rng())
 
 
 def load_formulas(p):
@@ -369,8 +385,9 @@ def cmd_islands(k, minutes, procs):
     ts, close, X, R = market(cfg, p, False, fetch=False)
     _, _, vol = data.aligned(p["data"], cfg["products"], bar=data.clock.BAR)
     i = k * (procs + 1) + procs
+    keep, _ = screen_for(p, "crossbred", sw)
     research.island(i, minutes - spec_min, X, R, cfg, os.path.join(ROOT, "out", f"island_{i}.npz"), log,
-                    ts=ts, close=close, vol=vol, hall=np.vstack(halls), force_seed=True, lens=sw)
+                    ts=ts, close=close, vol=vol, hall=np.vstack(halls), force_seed=True, lens=sw, keep=keep)
 
 
 def cmd_island(k, minutes, kind="all", swarm=0):
@@ -385,7 +402,8 @@ def cmd_island(k, minutes, kind="all", swarm=0):
                     regime_only=None if kind in ("all", "formula", "style") else kind,
                     species=kind if kind in ("formula", "style") else "neural",
                     ledger=ledger.vector(ledger.load(os.path.join(p["state"], "ledger.json")), features.NAMES),
-                    lens=research.SWARMS[int(swarm) % len(research.SWARMS)])
+                    lens=research.SWARMS[int(swarm) % len(research.SWARMS)],
+                    **dict(zip(("keep", "seeds"), screen_for(p, kind, research.SWARMS[int(swarm) % len(research.SWARMS)]))))
 
 
 def cmd_finalize():
@@ -398,6 +416,8 @@ def cmd_finalize():
     res = research.finalize(files, X, R, ts, cfg, cfg["products"], prior_hall=load_hall(p, cfg),
                             prior_formulas=load_formulas(p), prior_styles=load_styles(p),
                             close=close, vol=data.aligned(p["data"], cfg["products"], bar=data.clock.BAR)[2])
+    if not HF:
+        _attach_screen(p, res)
     lpath = os.path.join(p["state"], "ledger.json")
     from swarm import formula
     from swarm.brain import decode
@@ -473,6 +493,14 @@ def cmd_finalize():
     save_state(p, state, None, None)
     report.write(p, state, cfg, ts, close, os.path.exists(p["kill"]))
     log(f"deployed {len(picks)} agents")
+
+
+def _attach_screen(p, res):
+    from swarm import screen
+    sc = screen.load(os.path.join(p["data"], "screen.json"))
+    if sc:
+        res["screen"] = sc
+        screen.save(sc, os.path.join(p["docs"], "screen.json"))
 
 
 if __name__ == "__main__":

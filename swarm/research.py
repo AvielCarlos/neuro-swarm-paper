@@ -124,11 +124,15 @@ def consistent_score(s, d, worst, both=None):
     return 0.35 * s + 0.35 * worst + 0.3 * both - 3.0 * np.maximum(d - 0.10, 0)
 
 
-def initial_population(rng, cfg, hall, species="neural", ledger=None):
-    """Half the islands start from the all-time hall of fame (plus mutants), half from scratch."""
+def initial_population(rng, cfg, hall, species="neural", ledger=None, seeds=None):
+    """Half the islands start from the all-time hall of fame (plus mutants), half from scratch.
+    `seeds` (formula islands): the signal screen's single-signal rules take the last slots."""
     ev = cfg["evolution"]
     P, H = ev["population"], ev["hidden"]
     G = random_genomes(rng, P, H, species=species, ledger=ledger)
+    if seeds is not None and len(seeds) and seeds.shape[1] == G.shape[1]:
+        k = min(len(seeds), P // 4)
+        G[P - k:] = seeds[:k]
     if hall is not None and len(hall) and hall.shape[1] == G.shape[1]:
         n = min(len(hall), P // 2)
         G[:n] = hall[:n]
@@ -145,7 +149,8 @@ MAJORS = ["BTC", "ETH", "SOL", "XRP", "DOGE", "ADA"]
 # validation score is what luck alone reaches, and a real genome must beat it to go live.
 SWARMS = [
     dict(name="Core 1h", coins="all", every=1, recent=None, islands=["bull", "bear", "chop", "style"]),
-    dict(name="Core 1h twin", coins="all", every=1, recent=None, islands=["formula", "style", "all", "bear"]),
+    dict(name="Core 1h twin", coins="all", every=1, recent=None, islands=["formula", "style", "all", "bear"],
+         wildcard="all"),      # this swarm's "all" island ignores the signal screen and sees every signal
     dict(name="Core 1h triplet", coins="all", every=1, recent=None, islands=["style", "formula", "bull", "null"]),
     dict(name="Bot styles", coins="all", every=1, recent=None, islands=["style", "style", "style", "formula"]),
     dict(name="4h swing", coins="all", every=4, recent=None, islands=["bull", "bear", "chop", "style"]),
@@ -183,7 +188,11 @@ def coin_cols(coins, products):
 
 
 def island(seed, minutes, X, R, cfg, out_path, log=print, ts=None, close=None, vol=None, hall=None,
-           per_regime=2, regime_only=None, force_seed=False, species="neural", ledger=None, lens=None):
+           per_regime=2, regime_only=None, force_seed=False, species="neural", ledger=None, lens=None,
+           keep=None, seeds=None):
+    """`keep`: signal indices that passed the screen (swarm.screen); genomes are restricted to them
+    every generation. None = every signal (the wildcard island)."""
+    from . import screen
     rng = np.random.default_rng(int(time.time()) % 100000 * 10 + seed)
     lens = lens or SWARMS[0]
     cols = coin_cols(lens["coins"], cfg["products"])
@@ -221,7 +230,11 @@ def island(seed, minutes, X, R, cfg, out_path, log=print, ts=None, close=None, v
         per_regime = 6
     log(f"island {seed}: train blocks by regime " + ", ".join(f"{k} {len(v)}" for k, v in by.items()))
     seeded = hall is not None and (force_seed or seed % 2 == 0)
-    G, sig = initial_population(rng, cfg, hall if seeded else None, species, ledger)
+    G, sig = initial_population(rng, cfg, hall if seeded else None, species, ledger,
+                                seeds if species == "formula" else None)
+    F = X.shape[-1]
+    G = screen.restrict(G, keep, F)
+    log(f"island {seed}: " + ("every signal (wildcard)" if keep is None else f"{len(keep)} screened signals"))
     hall_G, hall_s, hall_meta = [], [], []
     t_end = time.time() + minutes * 60
     gens, curve = 0, []
@@ -238,6 +251,7 @@ def island(seed, minutes, X, R, cfg, out_path, log=print, ts=None, close=None, v
             gens += 1
             last_fit = fit
             G, sig = evolve.next_generation(rng, G, sig, fit, ev, ledger)
+            G = screen.restrict(G, keep, F)
         # judge the current population (pre-reproduction ranking approximated by last fitness)
         fit, _ = evolve.fitness(G, H, Xc, Rc, cfg, cb, sides)
         base = evolve.fitness.last_base

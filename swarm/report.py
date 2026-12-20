@@ -332,6 +332,17 @@ def leaderboard(p, res, cfg):
     for k, c in sorted(res["curves"].items()):
         if c:
             md.append(f"| {k} | {c[-1][0]} | {c[-1][1]:.2f} | {max(x[3] for x in c):.2f} |")
+    sc = res.get("screen")
+    if sc:
+        md += ["", "## Signal screen (before evolution)", "",
+               f"Every signal was tested on its own as a simple daily strategy (0.2% per side), on training months only: "
+               f"the buy/sell direction is set on half of them and must hold on the other half (t-stat >= {sc['min_t']}) "
+               f"and beat the moon-phase placebo (t {sc['placebo_t']}). **{sc['n_passed']} of {sc['n_tests'] // 2} signals passed**; "
+               f"all islands except one wildcard evolve on these only.", "",
+               "| Signal | Rule | t (half A) | t (half B) | Yearly return on B |", "|---|---|---:|---:|---:|"]
+        for r in [r for r in sc["rows"] if r["passed"]][:20]:
+            rule = ("buy high, sell low" if r["sign"] > 0 else "sell high, buy low") + (" vs other coins" if r["variant"] == "cross" else "")
+            md.append(f"| {r['signal']} | {rule} | {r['t_a']:.1f} | {r['t_b']:.1f} | {r['ann_b']:+.0%} |")
     with open(os.path.join(p["docs"], "leaderboard.md"), "w") as f:
         f.write("\n".join(md) + "\n")
     js = {"by_val": res["by_val"][:30], "sig_rank": res["sig_rank"],
