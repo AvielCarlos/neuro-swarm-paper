@@ -24,6 +24,7 @@ from . import clock
 MIN_T = 2.0
 DAY = 24          # bars per holding period on the hourly clock
 COST = 0.002
+MIN_KEEP = 5      # below this many strict passes, the consistent tier is used
 CONTEXT = ["Hour sin", "Hour cos", "Volatility regime", "VIX level", "Fear & Greed level"]  # conditioners
 
 
@@ -34,15 +35,16 @@ def _daily(X, R, blocks, step):
         t = np.arange(a, b - step + 1, step)
         if len(t) < 3:
             continue
-        cs = np.vstack([np.zeros((1, R.shape[1])), np.cumsum(R[a:b], 0)])
+        cs = np.vstack([np.zeros((1, R.shape[1])), np.cumsum(np.log1p(R[a:b]), 0)])
         S.append(X[t])
-        Y.append(cs[t - a + step] - cs[t - a])
+        Y.append(np.expm1(cs[t - a + step] - cs[t - a]))     # compounded holding-period return
         M.append(X[t].any(-1))
     return S, Y, M
 
 
-def _strategy_returns(S, Y, M, cross):
-    """Daily net returns (D_total, F) of the one-signal strategies over a list of blocks."""
+def _strategy_returns(S, Y, M, cross, sign=None, cost=COST):
+    """Daily NET returns (D_total, F) of the one-signal strategies over a list of blocks.
+    `sign` (F,) +1/-1 flips the direction BEFORE costs (costs are paid either way)."""
     out = []
     for s, y, m in zip(S, Y, M):
         s = np.where(m[..., None], s.astype(np.float64), 0.0)
@@ -51,9 +53,11 @@ def _strategy_returns(S, Y, M, cross):
             s = np.where(m[..., None], s - s.sum(1, keepdims=True) / n, 0.0)
         g = np.abs(s).sum(1, keepdims=True)
         w = s / np.maximum(g, 1e-9)                                    # (D, A, F), unit gross
+        if sign is not None:
+            w = w * np.asarray(sign, float)[None, None, :]
         gross = (w * y[..., None]).sum(1)                              # (D, F)
         turn = np.abs(np.diff(np.concatenate([np.zeros_like(w[:1]), w]), axis=0)).sum(1)
-        out.append(gross - COST * turn)
+        out.append(gross - cost * turn)
     return np.concatenate(out) if out else np.zeros((0, S[0].shape[-1] if S else 0))
 
 
@@ -70,22 +74,35 @@ def run(X, R, train_blocks, names):
     SA, YA, MA = _daily(X, R, A_bl, step)
     SB, YB, MB = _daily(X, R, B_bl, step)
     rows = []
+    F = len(names)
     for cross in (False, True):
-        ra, rb = _strategy_returns(SA, YA, MA, cross), _strategy_returns(SB, YB, MB, cross)
+        # the direction is chosen on half A from the gross (cost-free) result, then both halves are
+        # scored net of costs in that direction: costs can never be flipped into a profit
+        ga = _strategy_returns(SA, YA, MA, cross, sign=None, cost=0.0)
+        sign = np.where(ga.mean(0) >= 0, 1.0, -1.0)
+        ra = _strategy_returns(SA, YA, MA, cross, sign=sign)
+        rb = _strategy_returns(SB, YB, MB, cross, sign=sign)
         ta, tb = _t(ra), _t(rb)
         for f, name in enumerate(names):
-            sign = 1.0 if ta[f] >= 0 else -1.0
             rows.append(dict(signal=name, f=f, variant="cross" if cross else "direction",
-                             sign=int(sign), t_a=round(float(sign * ta[f]), 2), t_b=round(float(sign * tb[f]), 2),
-                             t_all=round(float(sign * (ta[f] + tb[f]) / np.sqrt(2)), 2),
-                             ann_b=round(float(sign * rb[:, f].mean() * 365), 4)))
+                             sign=int(sign[f]), t_a=round(float(ta[f]), 2), t_b=round(float(tb[f]), 2),
+                             t_all=round(float((ta[f] + tb[f]) / np.sqrt(2)), 2),
+                             ann_b=round(float(rb[:, f].mean() * 365), 4)))
     placebo = max([r["t_all"] for r in rows if "placebo" in r["signal"].lower()] + [0.0])
     for r in rows:
         r["passed"] = bool(r["t_b"] >= MIN_T and r["t_a"] >= 1.0 and r["t_all"] > placebo)
-    keep = sorted({r["f"] for r in rows if r["passed"]} | {names.index(c) for c in CONTEXT if c in names})
+        # weaker tier: profitable after costs on BOTH halves (direction held), above the placebo
+        r["consistent"] = bool(r["t_a"] > 0 and r["t_b"] > 0 and r["t_all"] > placebo)
+    strict = {r["f"] for r in rows if r["passed"]}
+    tier = "strict"
+    use = strict
+    if len(strict) < MIN_KEEP:          # too few clear winners: fall back to the consistent ones
+        use = strict | {r["f"] for r in rows if r["consistent"]}
+        tier = "consistent"
+    keep = sorted(use | {names.index(c) for c in CONTEXT if c in names})
     rows.sort(key=lambda r: -r["t_all"])
-    return dict(placebo_t=round(placebo, 2), min_t=MIN_T, n_tests=len(rows),
-                n_passed=len({r["f"] for r in rows if r["passed"]}),
+    return dict(placebo_t=round(placebo, 2), min_t=MIN_T, n_tests=len(rows), tier=tier,
+                n_passed=len(strict), n_consistent=len({r["f"] for r in rows if r["consistent"]}),
                 keep=keep, keep_names=[names[f] for f in keep], rows=rows)
 
 
@@ -138,7 +155,8 @@ def seed_formulas(res, n, rng):
     """Single-signal formula genomes for the screen's survivors (one per passed test), so the
     formula islands start from the simple rules that already work and evolution refines them."""
     from . import brain, formula
-    rows = [r for r in (res or {}).get("rows", []) if r.get("passed")][:n]
+    tier = (res or {}).get("tier", "strict")
+    rows = [r for r in (res or {}).get("rows", []) if r.get("passed") or (tier == "consistent" and r.get("consistent"))][:n]
     if not rows:
         return None
     G = np.zeros((len(rows), formula.LEN))
