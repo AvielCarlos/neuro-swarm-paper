@@ -2,7 +2,7 @@
 
 **Paper trading only.** No exchange account, no API keys, no orders. Simulated $10,000 per agent on free Coinbase public hourly candles (BTC, ETH, SOL, XRP, DOGE, ADA, AVAX, LINK, LTC, DOT, BCH, XLM, ATOM, UNI, AAVE, NEAR, FIL, ETC, HBAR, ICP), with 0.2% cost per trade side and financing on leverage and shorts.
 
-Updated 2026-12-20 01:29 UTC. Kill switch off.
+Updated 2026-12-20 01:59 UTC. Kill switch off.
 
 ## Live paper results (1.3 days since first deploy, Dec 18 17:00 UTC)
 
@@ -13,8 +13,8 @@ Blue = swarm consensus (average of live agents), grey = individual agents.
 | Strategy | Equity | Return | Sharpe (ann.) | Max drawdown |
 |---|---:|---:|---:|---:|
 | **Swarm consensus** | $9,782 | -2.2% | -18.96 | 3.0% |
-| Buy & hold, all 20 coins | $10,417 | +4.2% | 26.69 | 1.5% |
-| Buy & hold BTC | $10,292 | +2.9% | 18.83 | 0.9% |
+| Buy & hold, all 20 coins | $10,430 | +4.3% | 28.09 | 1.5% |
+| Buy & hold BTC | $10,313 | +3.1% | 20.63 | 0.9% |
 
 Sharpe on under ~2 weeks of hourly data is mostly noise; read it at the 30-day mark.
 
@@ -46,6 +46,7 @@ Sharpe on under ~2 weeks of hourly data is mostly noise; read it at the 30-day m
 
 ## Recent events
 
+- Dec 19 23:00 UTC: research run finished: no new genome passed validation + test
 - Dec 19 21:00 UTC: research run finished: no new genome passed validation + test
 - Dec 19 19:00 UTC: research run finished: no new genome passed validation + test
 - Dec 19 15:00 UTC: research run finished: no new genome passed validation + test
@@ -57,7 +58,6 @@ Sharpe on under ~2 weeks of hourly data is mostly noise; read it at the 30-day m
 - Dec 19 06:00 UTC: research run finished: no new genome passed validation + test
 - Dec 19 04:00 UTC: research run finished: no new genome passed validation + test
 - Dec 19 02:00 UTC: research run finished: no new genome passed validation + test
-- Dec 19 02:00 UTC: Genome layout upgraded (new signals and risk genes); live agents carried over unchanged
 
 Past-year walk-forward replay (12 months, no look-ahead): [docs/replay.md](docs/replay.md)
 
