@@ -2,7 +2,7 @@
 
 **Paper trading only.** No exchange account, no API keys, no orders. Simulated $10,000 per agent on free Coinbase public hourly candles (BTC, ETH, SOL, XRP, DOGE, ADA, AVAX, LINK, LTC, DOT, BCH, XLM, ATOM, UNI, AAVE, NEAR, FIL, ETC, HBAR, ICP), with 0.2% cost per trade side and financing on leverage and shorts.
 
-Updated 2026-12-21 02:39 UTC. Kill switch off.
+Updated 2026-12-21 02:56 UTC. Kill switch off.
 
 ## Live paper results (2.3 days since first deploy, Dec 18 17:00 UTC)
 
@@ -13,8 +13,8 @@ Blue = swarm consensus (average of live agents), grey = individual agents.
 | Strategy | Equity | Return | Sharpe (ann.) | Max drawdown |
 |---|---:|---:|---:|---:|
 | **Swarm consensus** | $9,835 | -1.7% | -7.16 | 3.0% |
-| Buy & hold, all 20 coins | $10,107 | +1.1% | 3.40 | 3.7% |
-| Buy & hold BTC | $10,098 | +1.0% | 3.16 | 2.8% |
+| Buy & hold, all 20 coins | $10,092 | +0.9% | 2.99 | 3.7% |
+| Buy & hold BTC | $10,075 | +0.8% | 2.52 | 2.8% |
 
 Sharpe on under ~2 weeks of hourly data is mostly noise; read it at the 30-day mark.
 
@@ -46,6 +46,7 @@ Sharpe on under ~2 weeks of hourly data is mostly noise; read it at the 30-day m
 
 ## Recent events
 
+- Dec 21 00:00 UTC: research run finished: no new genome passed validation + test
 - Dec 20 22:00 UTC: research run finished: no new genome passed validation + test
 - Dec 20 20:00 UTC: research run finished: no new genome passed validation + test
 - Dec 20 18:00 UTC: research run finished: no new genome passed validation + test
@@ -57,7 +58,6 @@ Sharpe on under ~2 weeks of hourly data is mostly noise; read it at the 30-day m
 - Dec 20 06:00 UTC: research run finished: no new genome passed validation + test
 - Dec 20 04:00 UTC: research run finished: no new genome passed validation + test
 - Dec 20 02:00 UTC: research run finished: no new genome passed validation + test
-- Dec 20 01:00 UTC: research run finished: no new genome passed validation + test
 
 Past-year walk-forward replay (12 months, no look-ahead): [docs/replay.md](docs/replay.md)
 
