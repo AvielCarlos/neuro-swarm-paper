@@ -346,6 +346,11 @@ def leaderboard(p, res, cfg):
         for r in [r for r in sc["rows"] if r["passed"] or r.get("consistent")][:20]:
             rule = ("buy high, sell low" if r["sign"] > 0 else "sell high, buy low") + (" vs other coins" if r["variant"] == "cross" else "")
             md.append(f"| {r['signal']} | {rule} | {r['t_a']:.1f} | {r['t_b']:.1f} | {r['ann_b']:+.0%} |")
+    ab = res.get("screen_ab") or {}
+    if len(ab) == 2:
+        md += ["", "**Screen A/B** (half the swarms evolve on screened signals, half on all of them): " + "; ".join(
+            f"{k}: {v['n']} genomes, {v['mean_failed']} luck checks failed on average, {v['beats_null']} beat the null, "
+            f"{v['passed']} passed all, best val score {v['best_val']}" for k, v in ab.items()) + "."]
     with open(os.path.join(p["docs"], "leaderboard.md"), "w") as f:
         f.write("\n".join(md) + "\n")
     js = {"by_val": res["by_val"][:30], "sig_rank": res["sig_rank"],

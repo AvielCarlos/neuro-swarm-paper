@@ -268,6 +268,7 @@ def island(seed, minutes, X, R, cfg, out_path, log=print, ts=None, close=None, v
             hall_G.append(G[i].copy())
             hall_s.append(float(vs[k]))
             hall_meta.append(dict(island=seed, gen=gens, seeded=seeded, swarm=lens["name"], train_fit=float(base[i]),
+                                  screened=keep is not None,
                                   kind="null" if null_shift is not None else
                                   (species if species in ("formula", "style") else regime_only or ("crossbred" if force_seed else "all"))))
         if len(hall_G) > 60:
@@ -436,6 +437,19 @@ def _score_group(G, meta, X, R, va, te, H, cfg, vsets=None):
     return sorted(meta, key=lambda m: -m["val_score"])
 
 
+def _screen_ab(ranked):
+    """A/B: genomes from islands restricted to screened signals vs islands that saw every signal."""
+    out = {}
+    for lab, flag in (("screened", True), ("all signals", False)):
+        ms = [m for v in ranked.values() for m in v if m.get("screened") is flag and m.get("kind") != "null"]
+        if ms:
+            out[lab] = dict(n=len(ms), mean_failed=round(float(np.mean([len(m["failed"]) for m in ms])), 2),
+                            beats_null=sum(1 for m in ms if "beats null" not in m["failed"]),
+                            passed=sum(1 for m in ms if not m["failed"]),
+                            best_val=round(float(max(m["val_score"] for m in ms)), 2))
+    return out
+
+
 def _dedupe(G, meta):
     uniq = []
     for k in range(len(G)):       # drop exact repeats (a hall-of-fame genome can survive in several places)
@@ -585,7 +599,8 @@ def finalize(files, X, R, ts, cfg, products, prior_hall=None, prior_formulas=Non
                router=regime_router(Gs, teams, X, R, va, H, cfg),
                null=dict(runs=null_scores, bar=null_bar),
                luck={k: sum(1 for ms in ranked.values() for m in ms if not f(m)) for k, f in checks.items()},
-               n_scored=sum(len(ms) for ms in ranked.values()))
+               n_scored=sum(len(ms) for ms in ranked.values()),
+               screen_ab=_screen_ab(ranked))
     if "formula" in Gs:
         fby = ranked["formula"]
         for m in fby:

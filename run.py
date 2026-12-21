@@ -309,6 +309,8 @@ def screen_for(p, kind, lens):
     res = screen.load(os.path.join(p["data"], "screen.json"))
     if res is None or HF or (lens.get("wildcard") and lens["wildcard"] == kind):
         return None, None
+    if research.SWARMS.index(lens) % 2:      # A/B: odd swarms see every signal, even swarms the screened ones
+        return None, None
     return res["keep"], screen.seed_formulas(res, 24, np.random.default_rng())
 
 
