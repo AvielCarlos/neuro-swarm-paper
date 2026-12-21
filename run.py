@@ -77,9 +77,12 @@ def market(cfg, p, synthetic, upto=None, fetch=True):
         os.makedirs(cache, exist_ok=True)
         for n, a in zip(("ts", "close", "X", "R"), out):
             np.save(os.path.join(cache, f"{n}.npy"), a)
-        ts, close, X, R = out
+        del out                                   # free the in-memory copy before the mirror build
+        import gc
+        gc.collect()
+        ts, close, X = (np.load(os.path.join(cache, f"{n}.npy"), mmap_mode="r") for n in ("ts", "close", "X"))
         vol = data.aligned(p["data"], cfg["products"], bar=data.clock.BAR)[2]
-        Xm, Rm = features.mirror(ts, close, vol, X)
+        Xm, Rm = features.mirror(np.asarray(ts), np.asarray(close), vol, X)
         np.save(os.path.join(cache, "Xm.npy"), Xm)
         np.save(os.path.join(cache, "Rm.npy"), Rm)
         del Xm, Rm

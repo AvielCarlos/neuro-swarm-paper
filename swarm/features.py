@@ -65,8 +65,12 @@ def build(ts, close, vol, data_dir=None, products=None, avail=None):
         with np.errstate(all="ignore"):
             mu = np.nanmean(xs, 1, keepdims=True) if (~av).any() else rk.mean(1, keepdims=True)
         feats.append((rk - mu) / (v24 * np.sqrt(k)))
-    X = np.stack(feats, -1)
-    T_ = np.stack([ta.build_asset(ts, close[:, j], vol[:, j], v24[:, j]) for j in range(A)], 1)
+    # every block goes to float32 as soon as it exists (values end up clipped to +-4 in float32
+    # anyway); at 50 coins x 5 years the old float64 concatenate/clip copies peaked near 8 GB
+    f32 = np.float32
+    X = np.stack(feats, -1).astype(f32)
+    del feats
+    T_ = np.stack([ta.build_asset(ts, close[:, j], vol[:, j], v24[:, j]).astype(f32) for j in range(A)], 1)
     T_[..., ta.NAMES.index("Ichimoku cloud distance")] /= 2.5
     T_[..., ta.NAMES.index("Regression projection 14d->3d")] /= 2.5
     T_[..., ta.NAMES.index("Kaufman efficiency")] = (T_[..., ta.NAMES.index("Kaufman efficiency")] + 0.68) * 2.5
@@ -74,16 +78,18 @@ def build(ts, close, vol, data_dir=None, products=None, avail=None):
         E = ext.build(data_dir, ts)
     else:
         E = np.zeros((T, len(ext.NAMES)))
-    E = np.repeat(E[:, None, :], A, 1)
-    M = mathx.build(ts, lc, r1, v24)
-    D = edges.build(ts, lc, r1, v24, vol, data_dir, products, None if avail is None else av)
-    Z = alt.build(ts, data_dir, products or [], r1, v24) if products else np.zeros((T, A, len(alt.NAMES)))
+    E = np.repeat(np.asarray(E, f32)[:, None, :], A, 1)
+    M = mathx.build(ts, lc, r1, v24).astype(f32)
+    D = edges.build(ts, lc, r1, v24, vol, data_dir, products, None if avail is None else av).astype(f32)
+    Z = (alt.build(ts, data_dir, products or [], r1, v24) if products else np.zeros((T, A, len(alt.NAMES)))).astype(f32)
     X = np.concatenate([X, T_, M, E, D, Z], -1)
-    X = np.nan_to_num(np.clip(X, -4, 4))
+    del T_, M, E, D, Z
+    np.clip(X, -4, 4, out=X)
+    np.nan_to_num(X, copy=False)
     X[:WARMUP] = 0
     X[~av] = 0
     assert X.shape[-1] == N_FEATURES
-    return X.astype(np.float32)
+    return X
 
 
 def next_returns(close, avail=None):
