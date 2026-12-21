@@ -2,9 +2,9 @@
 
 **Paper trading only.** No exchange account, no API keys, no orders. Simulated $10,000 per agent on free Coinbase public hourly candles (BTC, ETH, SOL, XRP, DOGE, ADA, AVAX, LINK, LTC, DOT, BCH, XLM, ATOM, UNI, AAVE, NEAR, FIL, ETC, HBAR, ICP), with 0.2% cost per trade side and financing on leverage and shorts.
 
-Updated 2026-12-21 12:14 UTC. Kill switch off.
+Updated 2026-12-21 12:56 UTC. Kill switch off.
 
-## Live paper results (2.7 days since first deploy, Dec 18 17:00 UTC)
+## Live paper results (2.8 days since first deploy, Dec 18 17:00 UTC)
 
 ![equity](docs/equity.svg)
 
@@ -12,9 +12,9 @@ Blue = swarm consensus (average of live agents), grey = individual agents.
 
 | Strategy | Equity | Return | Sharpe (ann.) | Max drawdown |
 |---|---:|---:|---:|---:|
-| **Swarm consensus** | $9,961 | -0.4% | -1.34 | 3.0% |
-| Buy & hold, all 20 coins | $9,954 | -0.5% | -0.92 | 5.1% |
-| Buy & hold BTC | $9,929 | -0.7% | -1.55 | 4.2% |
+| **Swarm consensus** | $9,982 | -0.2% | -0.55 | 3.0% |
+| Buy & hold, all 20 coins | $9,904 | -1.0% | -2.19 | 5.6% |
+| Buy & hold BTC | $9,891 | -1.1% | -2.47 | 4.6% |
 
 Sharpe on under ~2 weeks of hourly data is mostly noise; read it at the 30-day mark.
 
@@ -22,12 +22,12 @@ Sharpe on under ~2 weeks of hourly data is mostly noise; read it at the 30-day m
 
 | Agent | Status | Born (UTC) | Equity | Return | Sharpe | Max DD | Val Sharpe at deploy |
 |---|---|---|---:|---:|---:|---:|---:|
-| A001 | live | Dec 18 17:00 | $10,020 | +0.2% | 0.85 | 2.7% | 1.25 |
-| A002 | live | Dec 18 17:00 | $10,018 | +0.2% | 0.84 | 2.4% | 1.44 |
-| A003 | live | Dec 18 22:00 | $10,139 | +1.4% | 5.88 | 1.7% | 1.93 |
-| A004 | live | Dec 18 22:00 | $10,126 | +1.3% | 5.89 | 1.6% | 1.55 |
-| A005 | live | Dec 19 00:00 | $9,917 | -0.8% | -2.12 | 3.7% | 2.23 |
-| A006 | live | Dec 19 00:00 | $9,933 | -0.7% | -2.11 | 3.0% | 2.77 |
+| A001 | live | Dec 18 17:00 | $10,043 | +0.4% | 1.67 | 2.7% | 1.25 |
+| A002 | live | Dec 18 17:00 | $10,038 | +0.4% | 1.66 | 2.4% | 1.44 |
+| A003 | live | Dec 18 22:00 | $10,161 | +1.6% | 6.69 | 1.7% | 1.93 |
+| A004 | live | Dec 18 22:00 | $10,146 | +1.5% | 6.69 | 1.6% | 1.55 |
+| A005 | live | Dec 19 00:00 | $9,940 | -0.6% | -1.46 | 3.7% | 2.23 |
+| A006 | live | Dec 19 00:00 | $9,952 | -0.5% | -1.44 | 3.0% | 2.77 |
 
 ## Evolution
 
