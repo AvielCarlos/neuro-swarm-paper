@@ -303,13 +303,19 @@ def cmd_prep():
             ", ".join(res["keep_names"]))
 
 
+# Dec 21 A/B (batch 04:52Z): islands on all signals failed 3.7 luck checks on average vs 8.2 when
+# restricted to the screen, and 378 vs 33 beat the null. Restricting hurts, so the screen now only
+# reports (leaderboard + docs/screen.json); set True to restrict even-numbered swarms again.
+SCREEN_ISLANDS = False
+
+
 def screen_for(p, kind, lens):
     """(keep, seeds) for an island: screened signals, or None for the wildcard island."""
     from swarm import screen
     res = screen.load(os.path.join(p["data"], "screen.json"))
     if res is None or HF or (lens.get("wildcard") and lens["wildcard"] == kind):
         return None, None
-    if research.SWARMS.index(lens) % 2:      # A/B: odd swarms see every signal, even swarms the screened ones
+    if not SCREEN_ISLANDS or research.SWARMS.index(lens) % 2:   # A/B: odd swarms see every signal
         return None, None
     return res["keep"], screen.seed_formulas(res, 24, np.random.default_rng())
 
