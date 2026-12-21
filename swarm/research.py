@@ -48,12 +48,19 @@ def val_score(s, d):
     return s - 3.0 * np.maximum(d - 0.10, 0)
 
 
-def augmented(X, R, blocks, ts, close, vol, cfg):
+# (Xm, Rm): the mirrored market for ALL coins, built once per runner by run.py and memory-mapped,
+# so parallel islands don't each rebuild it (that build peaks near 8 GB with 50 coins). Islands
+# take their coin columns from it, so mirrored cross-coin signals match the real ones (which are
+# also computed over all coins before an island picks its columns).
+MIRROR = None
+
+
+def augmented(X, R, blocks, ts, close, vol, cfg, mir=None):
     """Training arrays: real history, plus (if enabled) the mirrored history appended after it."""
-    if not cfg["evolution"].get("mirror_training") or close is None or vol is None:
+    if not cfg["evolution"].get("mirror_training") or ((close is None or vol is None) and mir is None):
         return X, R, blocks
     T = len(X)
-    Xm, Rm = features.mirror(ts[:T], close[:T], vol[:T], X)
+    Xm, Rm = (mir[0][:T], mir[1][:T]) if mir is not None else features.mirror(ts[:T], close[:T], vol[:T], X)
     return np.concatenate([X, Xm]), np.concatenate([R, Rm]), blocks + [(a + T, b + T) for a, b in blocks]
 
 
@@ -196,7 +203,10 @@ def island(seed, minutes, X, R, cfg, out_path, log=print, ts=None, close=None, v
     rng = np.random.default_rng(int(time.time()) % 100000 * 10 + seed)
     lens = lens or SWARMS[0]
     cols = coin_cols(lens["coins"], cfg["products"])
-    X, R = X[:, cols], R[:, cols]
+    mir = None
+    if MIRROR is not None and MIRROR[0].shape[:2] == X.shape[:2]:
+        mir = (MIRROR[0], MIRROR[1]) if len(cols) == X.shape[1] else (MIRROR[0][:, cols], MIRROR[1][:, cols])
+    X, R = (X, R) if len(cols) == X.shape[1] else (X[:, cols], R[:, cols])
     close = close[:, cols] if close is not None else None
     vol = vol[:, cols] if vol is not None else None
     cfg = dict(cfg, decide_every=lens["every"],
@@ -213,14 +223,14 @@ def island(seed, minutes, X, R, cfg, out_path, log=print, ts=None, close=None, v
         regime_only = None
         null_shift = int(rng.integers(te.start // 4, 3 * te.start // 4))
         cfg = dict(cfg, evolution=dict(cfg["evolution"], mirror_training=True))
-        Xp, Rp, tr_aug = augmented(X[:te.start], null_returns(R, te.start, null_shift)[:te.start], tr, ts, close, vol, cfg)
+        Xp, Rp, tr_aug = augmented(X[:te.start], null_returns(R, te.start, null_shift)[:te.start], tr, ts, close, vol, cfg, mir)
         if len(Xp) > te.start:
             Rp = Rp.copy()
             Rp[te.start:] = np.roll(Rp[te.start:], null_shift, axis=0)
         vsets = val_sets(X, null_returns(R, te.start, null_shift), va, te.start,
                          *((None, None, None, Xp[te.start:], Rp[te.start:]) if len(Xp) > te.start else (None, None, None)))
     else:
-        Xp, Rp, tr_aug = augmented(X[:te.start], R[:te.start], tr, ts, close, vol, cfg)
+        Xp, Rp, tr_aug = augmented(X[:te.start], R[:te.start], tr, ts, close, vol, cfg, mir)
         vsets = val_sets(X, R, va, te.start, ts, close, vol,
                          *((Xp[te.start:], Rp[te.start:]) if len(Xp) > te.start else (None, None)))
     labels = regimes(Rp, tr_aug)

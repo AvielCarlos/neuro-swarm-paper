@@ -10,6 +10,7 @@
 """
 import json
 import os
+import shutil
 import sys
 import time
 
@@ -29,9 +30,13 @@ def log(*a):
     print(*a, flush=True)
 
 
-def load_cfg():
+def load_cfg(research=False):
+    """research=True swaps in the wider research coin list (trimmed to tradable coins in market());
+    the live book, forward bench and HF lab keep their own lists."""
     with open(os.path.join(ROOT, "config.json")) as f:
         cfg = json.load(f)
+    if research and not HF and cfg.get("research_products"):
+        cfg["products"], cfg["_research"] = cfg["research_products"], True
     if HF:
         with open(os.path.join(ROOT, "config_hf.json")) as f:
             over = json.load(f)
@@ -53,6 +58,39 @@ def paths(synthetic):
 
 
 def market(cfg, p, synthetic, upto=None, fetch=True):
+    """ts, close, X, R.  With SWARM_MARKET_CACHE set (island runners), the first call builds the
+    market and saves it there and later calls memory-map it, so parallel islands share one copy
+    instead of each rebuilding (building 50 coins x 5 years peaks near 8 GB per process)."""
+    cache = os.environ.get("SWARM_MARKET_CACHE")
+    if cache and not fetch and not synthetic and upto is None:
+        meta = os.path.join(cache, "meta.json")
+        key = {"asked": cfg["products"], "hf": HF}
+        if os.path.exists(meta):
+            with open(meta) as fh:
+                m = json.load(fh)
+            if m["key"] == key:
+                cfg["products"] = m["products"]
+                ld = {n: np.load(os.path.join(cache, f"{n}.npy"), mmap_mode="c") for n in ("ts", "close", "X", "R", "Xm", "Rm")}
+                research.MIRROR = (ld["Xm"], ld["Rm"])
+                return ld["ts"], ld["close"], ld["X"], ld["R"]
+        out = _market(cfg, p, synthetic, upto, fetch)
+        os.makedirs(cache, exist_ok=True)
+        for n, a in zip(("ts", "close", "X", "R"), out):
+            np.save(os.path.join(cache, f"{n}.npy"), a)
+        ts, close, X, R = out
+        vol = data.aligned(p["data"], cfg["products"], bar=data.clock.BAR)[2]
+        Xm, Rm = features.mirror(ts, close, vol, X)
+        np.save(os.path.join(cache, "Xm.npy"), Xm)
+        np.save(os.path.join(cache, "Rm.npy"), Rm)
+        del Xm, Rm
+        with open(meta, "w") as fh:
+            json.dump({"key": key, "products": cfg["products"]}, fh)
+        cfg["products"] = key["asked"]
+        return market(cfg, p, synthetic, upto, fetch)        # reload memory-mapped, mirror included
+    return _market(cfg, p, synthetic, upto, fetch)
+
+
+def _market(cfg, p, synthetic, upto=None, fetch=True):
     if synthetic:
         ts, close, vol = data.synthetic(seed=1, n_assets=len(cfg["products"]))
         if upto is not None:
@@ -80,6 +118,12 @@ def market(cfg, p, synthetic, upto=None, fetch=True):
                     log(name + ":", fn())
                 except Exception as ex:        # alt data must never stop trading
                     log(name, "failed:", type(ex).__name__, ex)
+        if cfg.get("_research"):           # drop unknown, delisted or too-new coins (deterministic per data folder)
+            keep = data.tradable(p["data"], cfg["products"])[:cfg.get("research_max", 50)]
+            if keep != cfg["products"]:
+                log(f"research coins: {len(keep)} of {len(cfg['products'])} tradable"
+                    + (f" (left out: {', '.join(x.split('-')[0] for x in cfg['products'] if x not in keep)})" if fetch else ""))
+            cfg["products"] = keep
         ts, close, vol, avail = data.aligned(p["data"], cfg["products"], bar=data.clock.BAR, with_avail=True)
         ddir = p["data"]
     if synthetic or HF:
@@ -291,7 +335,7 @@ def cmd_forward():
 
 
 def cmd_prep():
-    cfg = load_cfg()
+    cfg = load_cfg(research=True)
     p = paths(False)
     ts, close, X, R = market(cfg, p, False)
     if not HF:     # signal screen on training months only (validation + test stay untouched)
@@ -346,7 +390,7 @@ def load_hall(p, cfg):
 
 
 def cmd_replay_fold(m, minutes):
-    cfg = load_cfg()
+    cfg = load_cfg(research=True)
     p = paths(False)
     ts, close, X, R = market(cfg, p, False, fetch=False)
     _, _, vol = data.aligned(p["data"], cfg["products"], bar=data.clock.BAR)
@@ -354,7 +398,7 @@ def cmd_replay_fold(m, minutes):
 
 
 def cmd_replay_stitch():
-    cfg = load_cfg()
+    cfg = load_cfg(research=True)
     p = paths(False)
     ts, close, X, R = market(cfg, p, False, fetch=False)
     replay.stitch(os.path.join(ROOT, "out"), X, R, ts, cfg, p["docs"], log)
@@ -366,10 +410,15 @@ def cmd_islands(k, minutes, procs):
     crossbreeding island seeded from their neural halls plus the all-time hall, which holds
     survivors from every swarm of earlier batches, so swarms cross-pollinate."""
     import subprocess
-    cfg = load_cfg()
+    cfg = load_cfg(research=True)
     p = paths(False)
     sw = research.SWARMS[k % len(research.SWARMS)]
     spec_min = minutes * 0.75
+    os.environ["SWARM_MARKET_CACHE"] = os.path.join(ROOT, "out", "_market")   # build once, islands share it
+    shutil.rmtree(os.environ["SWARM_MARKET_CACHE"], ignore_errors=True)
+    market(dict(cfg), p, False, fetch=False)
+    import gc
+    gc.collect()
     ids = [k * (procs + 1) + j for j in range(procs)]
     kids = [subprocess.Popen([sys.executable, os.path.abspath(__file__), "island", str(i), str(spec_min),
                               sw["islands"][j % len(sw["islands"])], str(k)] + (["--hf"] if HF else []))
@@ -399,7 +448,7 @@ def cmd_islands(k, minutes, procs):
 
 
 def cmd_island(k, minutes, kind="all", swarm=0):
-    cfg = load_cfg()
+    cfg = load_cfg(research=True)
     p = paths(False)
     ts, close, X, R = market(cfg, p, False, fetch=False)
     os.makedirs(os.path.join(ROOT, "out"), exist_ok=True)
@@ -416,7 +465,7 @@ def cmd_island(k, minutes, kind="all", swarm=0):
 
 def cmd_finalize():
     import glob
-    cfg = load_cfg()
+    cfg = load_cfg(research=True)
     p = paths(False)
     ts, close, X, R = market(cfg, p, False, fetch=False)
     files = sorted(glob.glob(os.path.join(ROOT, "out", "**", "island_*.npz"), recursive=True))
@@ -442,6 +491,9 @@ def cmd_finalize():
     # persistent all-time hall of fame (re-scored every run on the current validation blocks)
     hall = res["G"][[m["idx"] for m in res["by_val"][:60]]]
     np.savez_compressed(os.path.join(p["state"], "hall.npz"), G=hall)
+    if cfg.get("_research"):     # research ran on the wider list; the bench and live book trade the live list
+        cfg = load_cfg()
+        ts, close, X, R = market(cfg, p, False, fetch=False)
     fwd = forward.load(p)                        # best candidates go to the live-price bench
     if not fwd["last_ts"]:
         fwd["last_ts"] = int(ts[-1])

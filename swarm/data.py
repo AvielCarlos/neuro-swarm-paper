@@ -67,9 +67,19 @@ def update(data_dir, products, backfill_days, bar=3600):
     last_complete = (now // HOUR) * HOUR - HOUR  # open time of the last fully closed hour
     out = {}
     for prod in products:
-        rows = load_csv(data_dir, prod)
-        want = last_complete - backfill_days * 86400
-        added = 0
+        try:
+            out[prod] = _update_one(data_dir, prod, backfill_days, bar, last_complete)
+        except Exception as ex:          # unknown / delisted product: skip it, the rest still update
+            out[prod] = f"error {type(ex).__name__}"
+    return out
+
+
+def _update_one(data_dir, prod, backfill_days, bar, last_complete):
+    HOUR = bar
+    rows = load_csv(data_dir, prod)
+    want = last_complete - backfill_days * 86400
+    n0 = len(rows)
+    try:
         if rows and min(rows) > want + 48 * HOUR:   # extend history backwards
             s0, first = want, min(rows)
             while s0 < first:
@@ -78,23 +88,37 @@ def update(data_dir, products, backfill_days, bar=3600):
                     ts = int(c[0])
                     if ts not in rows:
                         rows[ts] = [c[3], c[2], c[1], c[4], c[5]]
-                        added += 1
                 s0 = e0 + HOUR
                 time.sleep(0.25)
         start = (max(rows) + HOUR) if rows else want
         while start <= last_complete:
             end = min(start + 299 * HOUR, last_complete)
-            data = _get(API.format(p=prod, g=bar, s=_iso(start), e=_iso(end)))
-            for c in data:  # [time, low, high, open, close, volume]
+            for c in _get(API.format(p=prod, g=bar, s=_iso(start), e=_iso(end))):  # [time, low, high, open, close, volume]
                 ts = int(c[0])
                 if ts <= last_complete and ts not in rows:
                     rows[ts] = [c[3], c[2], c[1], c[4], c[5]]
-                    added += 1
             start = end + HOUR
             time.sleep(0.25)
-        save_csv(data_dir, prod, rows)
-        out[prod] = added
-    return out
+    finally:                                         # keep what arrived even if a later page failed
+        if len(rows) > n0:
+            save_csv(data_dir, prod, rows)
+    return len(rows) - n0
+
+
+def tradable(data_dir, products, min_days=365, fresh_hours=72):
+    """The products worth researching: real (volume > 0) candles on file, listed for at least
+    min_days, and still trading within fresh_hours of the newest candle on file. A delisted or
+    unknown product would otherwise end the shared clock early or add a coin that never trades."""
+    span = {}
+    for p in products:
+        tr = [t for t, r in load_csv(data_dir, p).items() if r[4] > 0]
+        if tr:
+            span[p] = (min(tr), max(tr))
+    if not span:
+        return []
+    last = max(b for a, b in span.values())
+    return [p for p in products if p in span and span[p][1] >= last - fresh_hours * 3600
+            and span[p][1] - span[p][0] >= min_days * 86400]
 
 
 def aligned(data_dir, products, bar=3600, with_avail=False):
@@ -107,7 +131,8 @@ def aligned(data_dir, products, bar=3600, with_avail=False):
     HOUR = bar
     series = [load_csv(data_dir, p) for p in products]
     firsts = sorted(min(t for t, r in s.items() if r[4] > 0) for s in series)
-    start = firsts[(len(firsts) - 1) // 2]
+    start = firsts[min(len(firsts) - 1, 9)]     # once 10 coins trade (= the median of the 20-coin
+                                                # live list, so a wider list never shortens history)
     end = min(max(s) for s in series)
     ts = np.arange(start, end + HOUR, HOUR, dtype=np.int64)
     close = np.full((len(ts), len(products)), np.nan)
