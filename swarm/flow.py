@@ -47,7 +47,7 @@ def _get(url, tries=4):
         except urllib.error.HTTPError as ex:
             if ex.code in (400, 404) or i == tries - 1:
                 raise
-            time.sleep(10 * (i + 1) if ex.code in (418, 429) else 1.5 * (i + 1))
+            time.sleep(65 if ex.code in (418, 429) else 1.5 * (i + 1))
         except Exception:
             if i == tries - 1:
                 raise
@@ -173,24 +173,24 @@ def update_margin(d, now_h, start=None, pause=0.0):
     if not len(old) and start is None:
         return 0
     a = int(old[-1, 0]) + 3600 if len(old) else int(start)
-    out = []
+    n = 0
+    os.makedirs(d, exist_ok=True)
     while a < now_h:
         b = min(a + 6 * 86400, now_h)
         side = []
         for s in ("long", "short"):
-            r = json.loads(_get(MARGIN.format(side=s, a=a * 1000, b=b * 1000 - 1), tries=6))
+            r = json.loads(_get(MARGIN.format(side=s, a=a * 1000, b=b * 1000 - 1)))
             side.append({int(x[0]) // 3600000 * 3600: float(x[1]) for x in r})
             time.sleep(pause)
-        out += [(h, side[0][h], side[1][h]) for h in sorted(side[0].keys() & side[1].keys())]
-        a = b
-    if out:
-        os.makedirs(d, exist_ok=True)
         fresh = not os.path.exists(f)
-        with open(f, "a") as fh:
+        with open(f, "a") as fh:                      # saved as it goes: a rate limit never loses progress
             if fresh:
                 fh.write("ts,long,short\n")
-            fh.writelines(f"{h},{x:.6g},{y:.6g}\n" for h, x, y in out)
-    return len(out)
+            for h in sorted(side[0].keys() & side[1].keys()):
+                fh.write(f"{h},{side[0][h]:.6g},{side[1][h]:.6g}\n")
+                n += 1
+        a = b
+    return n
 
 
 # ---------------------------------------------------------------- signals

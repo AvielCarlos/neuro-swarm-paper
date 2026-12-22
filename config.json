@@ -82,6 +82,8 @@
     "SKL-USD"
   ],
   "backfill_days": 1830,
+  "research_days": 2580,
+  "context_days": 2580,
   "cost_per_side": 0.002,
   "financing_per_hour": 1.25e-05,
   "limits": {

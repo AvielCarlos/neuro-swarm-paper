@@ -25,8 +25,8 @@ def one(c):
 
 if __name__ == "__main__":
     if sys.argv[1] == "margin":
-        start = int(dt.datetime(START, 1, 1, tzinfo=dt.timezone.utc).timestamp())
-        print("margin hours:", flow.update_margin(D, int(time.time()) // 3600 * 3600, start=start, pause=2.2))
+        start = int(dt.datetime(2019, 11, 1, tzinfo=dt.timezone.utc).timestamp())
+        print("margin hours:", flow.update_margin(D, int(time.time()) // 3600 * 3600, start=start, pause=4.5))
     else:
         k, n = int(sys.argv[2]), int(sys.argv[3])
         cfg = json.load(open(os.path.join(ROOT, "config.json")))

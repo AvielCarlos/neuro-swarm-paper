@@ -24,7 +24,9 @@ import numpy as np
 
 from swarm import clock
 
-from . import live
+from . import formula, live
+from .brain import migrate
+from .features import N_FEATURES
 from .research import reality_check
 
 BENCH = 120 if clock.BAR >= 3600 else 40      # split evenly over the three species
@@ -41,12 +43,23 @@ def path(p):
     return os.path.join(p["state"], "forward.json")
 
 
-def load(p):
+def load(p, hidden=16):
     f = path(p)
     if os.path.exists(f):
         with open(f) as fh:
-            return json.load(fh)
-    return {"last_ts": 0, "next_id": 1, "agents": [], "promoted": [], "retired": 0}
+            fwd = json.load(fh)
+        old_F, fwd["n_features"] = fwd.get("n_features", 93), N_FEATURES
+        for a in fwd["agents"] if old_F != N_FEATURES else []:   # signals were added: carry genomes over unchanged
+            if len(a["genome"]) == formula.LEN:
+                a["genome"] = formula.rewire(a["genome"], old_F)
+                a["key"] = _key(a["genome"])
+                continue
+            g = migrate(np.array([a["genome"]]), hidden)
+            if g is not None and g.shape[1] != len(a["genome"]):
+                a["genome"] = [round(float(x), 5) for x in g[0]]
+                a["key"] = _key(a["genome"])
+        return fwd
+    return {"last_ts": 0, "next_id": 1, "agents": [], "promoted": [], "retired": 0, "n_features": N_FEATURES}
 
 
 def save(p, fwd):

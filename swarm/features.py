@@ -1,14 +1,14 @@
 """Causal features: the value at bar t uses only data available at bar t."""
 import numpy as np
 
-from . import alt, edges, ext, mathx, ta
+from . import alt, edges, ext, flow, mathx, ta
 
 WARMUP = 340  # bars needed before features are valid
 BASE_NAMES = ["Return 1h", "Return 4h", "Return 12h", "Return 1d", "Return 3d", "Return 7d",
               "Volatility regime", "Distance from 1d mean", "Distance from 7d mean", "RSI",
               "Volume surprise", "BTC 1d move", "Hour sin", "Hour cos",
               "Relative strength 1d", "Relative strength 7d"]
-NAMES = BASE_NAMES + ta.NAMES + mathx.NAMES + ext.NAMES + edges.NAMES + alt.NAMES
+NAMES = BASE_NAMES + ta.NAMES + mathx.NAMES + ext.NAMES + edges.NAMES + alt.NAMES + flow.NAMES
 N_FEATURES = len(NAMES)
 
 
@@ -82,8 +82,9 @@ def build(ts, close, vol, data_dir=None, products=None, avail=None):
     M = mathx.build(ts, lc, r1, v24).astype(f32)
     D = edges.build(ts, lc, r1, v24, vol, data_dir, products, None if avail is None else av).astype(f32)
     Z = (alt.build(ts, data_dir, products or [], r1, v24) if products else np.zeros((T, A, len(alt.NAMES)))).astype(f32)
-    X = np.concatenate([X, T_, M, E, D, Z], -1)
-    del T_, M, E, D, Z
+    O = flow.build(ts, close, data_dir, products, None if avail is None else av).astype(f32)
+    X = np.concatenate([X, T_, M, E, D, Z, O], -1)
+    del T_, M, E, D, Z, O
     np.clip(X, -4, 4, out=X)
     np.nan_to_num(X, copy=False)
     X[:WARMUP] = 0
@@ -127,4 +128,7 @@ def mirror(ts, close, vol, X_real):
     k2 = k1 + len(edges.NAMES)
     for j, name in enumerate(alt.NAMES):   # good news reads as bad news upside down; attention stays attention
         Xm[..., k2 + j] = -X_real[..., k2 + j] if name in alt.DIRECTIONAL else X_real[..., k2 + j]
+    k3 = k2 + len(alt.NAMES)
+    for j, name in enumerate(flow.NAMES):  # buyers become sellers; how much was traded stays the same
+        Xm[..., k3 + j] = X_real[..., k3 + j] if name in flow.UNSIGNED else -X_real[..., k3 + j]
     return Xm, next_returns(cm, av)

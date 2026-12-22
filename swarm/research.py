@@ -61,7 +61,25 @@ def augmented(X, R, blocks, ts, close, vol, cfg, mir=None):
         return X, R, blocks
     T = len(X)
     Xm, Rm = (mir[0][:T], mir[1][:T]) if mir is not None else features.mirror(ts[:T], close[:T], vol[:T], X)
-    return np.concatenate([X, Xm]), np.concatenate([R, Rm]), blocks + [(a + T, b + T) for a, b in blocks]
+    return Stacked(X, Xm), np.concatenate([R, Rm]), blocks + [(a + T, b + T) for a, b in blocks]
+
+
+class Stacked:
+    """[real history, mirrored history] read as one array without copying either (4 islands share
+    one memory-mapped market per runner). Slices must stay inside one half; blocks always do."""
+    def __init__(self, X, Xm):
+        self.X, self.Xm, self.T = X, Xm, len(X)
+        self.shape = (len(X) + len(Xm),) + X.shape[1:]
+
+    def __len__(self):
+        return self.shape[0]
+
+    def __getitem__(self, s):
+        a, b, _ = s.indices(len(self))
+        if a >= self.T:
+            return self.Xm[a - self.T:b - self.T]
+        assert b <= self.T
+        return self.X[a:b]
 
 
 def compact(X, R, blocks):
@@ -244,7 +262,7 @@ def island(seed, minutes, X, R, cfg, out_path, log=print, ts=None, close=None, v
                                 seeds if species == "formula" else None)
     F = X.shape[-1]
     G = screen.restrict(G, keep, F)
-    log(f"island {seed}: " + ("every signal (wildcard)" if keep is None else f"{len(keep)} screened signals"))
+    log(f"island {seed}: " + ("every signal (wildcard)" if keep is None else f"{len(keep)} of {F} signals"))
     hall_G, hall_s, hall_meta = [], [], []
     t_end = time.time() + minutes * 60
     gens, curve = 0, []
@@ -278,7 +296,7 @@ def island(seed, minutes, X, R, cfg, out_path, log=print, ts=None, close=None, v
             hall_G.append(G[i].copy())
             hall_s.append(float(vs[k]))
             hall_meta.append(dict(island=seed, gen=gens, seeded=seeded, swarm=lens["name"], train_fit=float(base[i]),
-                                  screened=keep is not None,
+                                  arm="without" if keep is not None else "with",
                                   kind="null" if null_shift is not None else
                                   (species if species in ("formula", "style") else regime_only or ("crossbred" if force_seed else "all"))))
         if len(hall_G) > 60:
@@ -450,13 +468,17 @@ def _score_group(G, meta, X, R, va, te, H, cfg, vsets=None):
     return sorted(meta, key=lambda m: -m["val_score"])
 
 
-def _screen_ab(ranked):
-    """A/B: genomes from islands restricted to screened signals vs islands that saw every signal."""
+def _flow_ab(ranked):
+    """A/B: genomes from islands that could use the order-flow data vs islands blind to it.
+    Test figures cover each arm's 40 best by validation, so neither arm is picked on the test."""
     out = {}
-    for lab, flag in (("screened", True), ("all signals", False)):
-        ms = [m for v in ranked.values() for m in v if m.get("screened") is flag and m.get("kind") != "null"]
+    for lab in ("with", "without"):
+        ms = [m for v in ranked.values() for m in v if m.get("arm") == lab and m.get("kind") not in ("null", "crossbred")]
+        best = sorted(ms, key=lambda m: -m["val_score"])[:40]
         if ms:
-            out[lab] = dict(n=len(ms), mean_failed=round(float(np.mean([len(m["failed"]) for m in ms])), 2),
+            out[lab] = dict(test_ret=round(float(np.median([m["test_ret"] for m in best])), 4),
+                            test_pos=round(float(np.mean([m["test_ret"] > 0 for m in best])), 2),
+                            n=len(ms), mean_failed=round(float(np.mean([len(m["failed"]) for m in ms])), 2),
                             beats_null=sum(1 for m in ms if "beats null" not in m["failed"]),
                             passed=sum(1 for m in ms if not m["failed"]),
                             best_val=round(float(max(m["val_score"] for m in ms)), 2))
@@ -613,7 +635,7 @@ def finalize(files, X, R, ts, cfg, products, prior_hall=None, prior_formulas=Non
                null=dict(runs=null_scores, bar=null_bar),
                luck={k: sum(1 for ms in ranked.values() for m in ms if not f(m)) for k, f in checks.items()},
                n_scored=sum(len(ms) for ms in ranked.values()),
-               screen_ab=_screen_ab(ranked))
+               flow_ab=_flow_ab(ranked))
     if "formula" in Gs:
         fby = ranked["formula"]
         for m in fby:

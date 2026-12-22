@@ -37,6 +37,9 @@ def load_cfg(research=False):
         cfg = json.load(f)
     if research and not HF and cfg.get("research_products"):
         cfg["products"], cfg["_research"] = cfg["research_products"], True
+        extra = cfg.get("research_days", cfg["backfill_days"]) - cfg["backfill_days"]   # older market cycles
+        cfg["backfill_days"] += extra
+        cfg["evolution"]["train_days"] += extra
     if HF:
         with open(os.path.join(ROOT, "config_hf.json")) as f:
             over = json.load(f)
@@ -81,7 +84,7 @@ def market(cfg, p, synthetic, upto=None, fetch=True):
         import gc
         gc.collect()
         ts, close, X = (np.load(os.path.join(cache, f"{n}.npy"), mmap_mode="r") for n in ("ts", "close", "X"))
-        vol = data.aligned(p["data"], cfg["products"], bar=data.clock.BAR)[2]
+        vol = data.aligned(p["data"], cfg["products"], bar=data.clock.BAR, max_days=cfg["backfill_days"])[2]
         Xm, Rm = features.mirror(np.asarray(ts), np.asarray(close), vol, X)
         np.save(os.path.join(cache, "Xm.npy"), Xm)
         np.save(os.path.join(cache, "Rm.npy"), Rm)
@@ -103,17 +106,19 @@ def _market(cfg, p, synthetic, upto=None, fetch=True):
     elif HF:
         if fetch:
             log("new 5-minute candles:", data.update(p["data"], cfg["products"], cfg["backfill_days"], bar=data.clock.BAR))
-        ts, close, vol = data.aligned(p["data"], cfg["products"], bar=data.clock.BAR)
+        ts, close, vol = data.aligned(p["data"], cfg["products"], bar=data.clock.BAR, max_days=cfg["backfill_days"])
         ddir = p["context"]
     else:
         if fetch:
             log("new candles:", data.update(p["data"], cfg["products"], cfg["backfill_days"]))
-            log("context data:", ext.update(p["data"], int(time.time()) // 86400 - cfg["backfill_days"] - 70))
+            log("context data:", ext.update(p["data"], int(time.time()) // 86400 - cfg.get("context_days", cfg["backfill_days"]) - 70))
             from swarm import edges
             log("funding data:", edges.update_funding(p["data"], cfg["products"],
                                                       int(time.time()) - (cfg["backfill_days"] + 10) * 86400))
+            from swarm import flow
+            log("order flow:", flow.update(p["data"], cfg["products"]))
             from swarm import alt
-            t0 = int(time.time()) - (cfg["backfill_days"] + 10) * 86400
+            t0 = int(time.time()) - (cfg.get("context_days", cfg["backfill_days"]) + 10) * 86400
             for name, fn in (("headlines", lambda: alt.update_headlines(p["data"], t0, log=log)),
                              ("daily alt data", lambda: alt.update_daily(p["data"], cfg["products"], t0, log=log)),
                              ("derivatives", lambda: alt.update_hourly(p["data"], t0, log=log))):
@@ -127,7 +132,7 @@ def _market(cfg, p, synthetic, upto=None, fetch=True):
                 log(f"research coins: {len(keep)} of {len(cfg['products'])} tradable"
                     + (f" (left out: {', '.join(x.split('-')[0] for x in cfg['products'] if x not in keep)})" if fetch else ""))
             cfg["products"] = keep
-        ts, close, vol, avail = data.aligned(p["data"], cfg["products"], bar=data.clock.BAR, with_avail=True)
+        ts, close, vol, avail = data.aligned(p["data"], cfg["products"], bar=data.clock.BAR, with_avail=True, max_days=cfg["backfill_days"])
         ddir = p["data"]
     if synthetic or HF:
         avail = None
@@ -152,6 +157,7 @@ def load_state(p):
             return st
         old = st.get("signature") or {}
         if old.get("products") == cfg["products"] and old.get("hidden") == cfg["evolution"]["hidden"]:
+            from swarm import formula
             from swarm.brain import migrate
             ok = True
             for a in st["agents"]:
@@ -160,6 +166,8 @@ def load_state(p):
                     ok = False
                     break
                 a["genome"] = [round(float(x), 5) for x in g[0]]
+                if len(a["genome"]) == formula.LEN:
+                    a["genome"] = formula.rewire(a["genome"], old.get("features", 93))
             if ok:
                 st["signature"] = signature(cfg)
                 st["generations"] = 0           # live population is re-seeded from the migrated hall
@@ -313,7 +321,7 @@ def cmd_step(synthetic=False, upto=None):
     if not halted and not waiting and ts[-1] - state["last_evolve_ts"] >= cfg["evolution"]["evolve_every_hours"] * 3600:
         state["_G"], state["_sig"] = G, sig
         if not synthetic:
-            state["_vol"] = data.aligned(p["data"], cfg["products"], bar=data.clock.BAR)[2]
+            state["_vol"] = data.aligned(p["data"], cfg["products"], bar=data.clock.BAR, max_days=cfg["backfill_days"])[2]
         G, sig = evolve_and_deploy(state, cfg, ts, X, R, rng, close)
     save_state(p, state, G, sig)
     report.write(p, state, cfg, ts, close, halted)
@@ -356,13 +364,25 @@ def cmd_prep():
 SCREEN_ISLANDS = False
 
 
+def without_flow(seed, swarm):
+    """A/B on the order-flow data: half the islands evolve blind to it (their other settings are
+    balanced against this split). Returns the signals those islands may use, or None = all."""
+    j = seed - swarm * 5
+    if HF or j > 3 or (j // 2 + swarm) % 2:
+        return None
+    from swarm import flow
+    return [i for i, n in enumerate(features.NAMES) if n not in flow.NAMES]
+
+
 def screen_for(p, kind, lens):
     """(keep, seeds) for an island: screened signals, or None for the wildcard island."""
     from swarm import screen
     res = screen.load(os.path.join(p["data"], "screen.json"))
     if res is None or HF or (lens.get("wildcard") and lens["wildcard"] == kind):
         return None, None
-    if not SCREEN_ISLANDS or research.SWARMS.index(lens) % 2:   # A/B: odd swarms see every signal
+    if not SCREEN_ISLANDS:
+        return None, None
+    if research.SWARMS.index(lens) % 2:   # A/B: odd swarms see every signal
         return None, None
     return res["keep"], screen.seed_formulas(res, 24, np.random.default_rng())
 
@@ -396,7 +416,7 @@ def cmd_replay_fold(m, minutes):
     cfg = load_cfg(research=True)
     p = paths(False)
     ts, close, X, R = market(cfg, p, False, fetch=False)
-    _, _, vol = data.aligned(p["data"], cfg["products"], bar=data.clock.BAR)
+    _, _, vol = data.aligned(p["data"], cfg["products"], bar=data.clock.BAR, max_days=cfg["backfill_days"])
     replay.run_fold(m, minutes, X, R, ts, close, vol, cfg, os.path.join(ROOT, "out"), log)
 
 
@@ -443,11 +463,10 @@ def cmd_islands(k, minutes, procs):
     if not halls:
         sys.exit(0)
     ts, close, X, R = market(cfg, p, False, fetch=False)
-    _, _, vol = data.aligned(p["data"], cfg["products"], bar=data.clock.BAR)
+    _, _, vol = data.aligned(p["data"], cfg["products"], bar=data.clock.BAR, max_days=cfg["backfill_days"])
     i = k * (procs + 1) + procs
-    keep, _ = screen_for(p, "crossbred", sw)
     research.island(i, minutes - spec_min, X, R, cfg, os.path.join(ROOT, "out", f"island_{i}.npz"), log,
-                    ts=ts, close=close, vol=vol, hall=np.vstack(halls), force_seed=True, lens=sw, keep=keep)
+                    ts=ts, close=close, vol=vol, hall=np.vstack(halls), force_seed=True, lens=sw)
 
 
 def cmd_island(k, minutes, kind="all", swarm=0):
@@ -455,7 +474,7 @@ def cmd_island(k, minutes, kind="all", swarm=0):
     p = paths(False)
     ts, close, X, R = market(cfg, p, False, fetch=False)
     os.makedirs(os.path.join(ROOT, "out"), exist_ok=True)
-    _, _, vol = data.aligned(p["data"], cfg["products"], bar=data.clock.BAR)
+    _, _, vol = data.aligned(p["data"], cfg["products"], bar=data.clock.BAR, max_days=cfg["backfill_days"])
     hall = load_formulas(p) if kind == "formula" else load_styles(p) if kind == "style" else load_hall(p, cfg)
     won = forward.winners(p, kind if kind in ("formula", "style") else "neural")   # what works on live prices breeds first
     if won is not None and kind != "null":
@@ -470,7 +489,7 @@ def cmd_island(k, minutes, kind="all", swarm=0):
                     species=kind if kind in ("formula", "style") else "neural",
                     ledger=ledger.vector(ledger.load(os.path.join(p["state"], "ledger.json")), features.NAMES),
                     lens=research.SWARMS[int(swarm) % len(research.SWARMS)],
-                    **dict(zip(("keep", "seeds"), screen_for(p, kind, research.SWARMS[int(swarm) % len(research.SWARMS)]))))
+                    keep=without_flow(k, int(swarm)))
 
 
 def cmd_finalize():
@@ -482,7 +501,7 @@ def cmd_finalize():
     log("islands:", files)
     res = research.finalize(files, X, R, ts, cfg, cfg["products"], prior_hall=load_hall(p, cfg),
                             prior_formulas=load_formulas(p), prior_styles=load_styles(p),
-                            close=close, vol=data.aligned(p["data"], cfg["products"], bar=data.clock.BAR)[2])
+                            close=close, vol=data.aligned(p["data"], cfg["products"], bar=data.clock.BAR, max_days=cfg["backfill_days"])[2])
     if not HF:
         _attach_screen(p, res)
     lpath = os.path.join(p["state"], "ledger.json")

@@ -74,13 +74,27 @@ def update(data_dir, products, backfill_days, bar=3600):
     return out
 
 
+def _searched(data_dir, prod, want, done=False):
+    """Remember how far back a coin was already searched, so its pre-listing years aren't asked for again."""
+    f = os.path.join(data_dir, "searched_back.json")
+    seen = {}
+    if os.path.exists(f):
+        with open(f) as fh:
+            seen = json.load(fh)
+    if done:
+        seen[prod] = min(int(want), seen.get(prod, int(want)))
+        with open(f, "w") as fh:
+            json.dump(seen, fh, sort_keys=True)
+    return seen.get(prod, 1 << 60) <= want
+
+
 def _update_one(data_dir, prod, backfill_days, bar, last_complete):
     HOUR = bar
     rows = load_csv(data_dir, prod)
     want = last_complete - backfill_days * 86400
     n0 = len(rows)
     try:
-        if rows and min(rows) > want + 48 * HOUR:   # extend history backwards
+        if rows and min(rows) > want + 48 * HOUR and not _searched(data_dir, prod, want):   # extend history backwards
             s0, first = want, min(rows)
             while s0 < first:
                 e0 = min(s0 + 299 * HOUR, first - HOUR)
@@ -90,6 +104,7 @@ def _update_one(data_dir, prod, backfill_days, bar, last_complete):
                         rows[ts] = [c[3], c[2], c[1], c[4], c[5]]
                 s0 = e0 + HOUR
                 time.sleep(0.25)
+            _searched(data_dir, prod, want, done=True)
         start = (max(rows) + HOUR) if rows else want
         while start <= last_complete:
             end = min(start + 299 * HOUR, last_complete)
@@ -121,7 +136,7 @@ def tradable(data_dir, products, min_days=365, fresh_hours=72):
             and span[p][1] - span[p][0] >= min_days * 86400]
 
 
-def aligned(data_dir, products, bar=3600, with_avail=False):
+def aligned(data_dir, products, bar=3600, with_avail=False, max_days=None):
     """Return ts (T,), close (T,A), volume (T,A) on one hourly clock.
     The clock starts once at least half the coins trade, so a long history isn't cut short by the
     newest listing. A coin is "not listed" before its first candle and during any outage longer
@@ -134,6 +149,8 @@ def aligned(data_dir, products, bar=3600, with_avail=False):
     start = firsts[min(len(firsts) - 1, 9)]     # once 10 coins trade (= the median of the 20-coin
                                                 # live list, so a wider list never shortens history)
     end = min(max(s) for s in series)
+    if max_days:                                # files may hold more history than this caller wants
+        start = max(start, end - max_days * 86400)
     ts = np.arange(start, end + HOUR, HOUR, dtype=np.int64)
     close = np.full((len(ts), len(products)), np.nan)
     vol = np.zeros((len(ts), len(products)))

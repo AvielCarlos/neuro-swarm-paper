@@ -15,8 +15,24 @@ NB = 7
 LEN = K * 4 + 1 + NB     # per term: a, b, op, weight; then bias and the shared behaviour/risk genes
 
 
+WRAP = 93       # large genes wrap at the list length they evolved under, so adding signals doesn't rewire old rules
+
+
 def _idx(g, n):
-    return (np.floor(np.abs(g) * 10).astype(int)) % n
+    i = np.floor(np.abs(g) * 10).astype(int)
+    return np.where(i < n, i, i % min(n, WRAP))
+
+
+def rewire(g, old_F):
+    """Pin the signal genes of a rule that evolved when the list had old_F signals, so it keeps
+    reading the same signals after new ones are appended."""
+    g = [float(x) for x in g]
+    for k in range(K):
+        for j in (k * 4, k * 4 + 1):
+            i = int(abs(g[j]) * 10)
+            if i >= old_F:
+                g[j] = round((i % old_F + 0.5) / 10, 5)
+    return g
 
 
 def decode(G, F):
