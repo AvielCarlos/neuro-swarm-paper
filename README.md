@@ -2,7 +2,7 @@
 
 **Paper trading only.** No exchange account, no API keys, no orders. Simulated $10,000 per agent on free Coinbase public hourly candles (BTC, ETH, SOL, XRP, DOGE, ADA, AVAX, LINK, LTC, DOT, BCH, XLM, ATOM, UNI, AAVE, NEAR, FIL, ETC, HBAR, ICP), with 0.2% cost per trade side and financing on leverage and shorts.
 
-Updated 2026-12-22 14:40 UTC. Kill switch off.
+Updated 2026-12-22 15:37 UTC. Kill switch off.
 
 ## Live paper results (3.8 days since first deploy, Dec 18 17:00 UTC)
 
@@ -13,8 +13,8 @@ Blue = swarm consensus (average of live agents), grey = individual agents.
 | Strategy | Equity | Return | Sharpe (ann.) | Max drawdown |
 |---|---:|---:|---:|---:|
 | **Swarm consensus** | $10,093 | +0.9% | 2.54 | 3.0% |
-| Buy & hold, all 20 coins | $9,686 | -3.1% | -5.56 | 7.7% |
-| Buy & hold BTC | $9,888 | -1.1% | -1.73 | 5.6% |
+| Buy & hold, all 20 coins | $9,741 | -2.6% | -4.58 | 7.7% |
+| Buy & hold BTC | $9,914 | -0.9% | -1.27 | 5.6% |
 
 **Learner** (trades every bench candidate, weighted only by live results; live): -0.1% vs market -1.3% over 0.5 days. Current weight: neural 29%, formula 42%, style 29%.
 
@@ -30,6 +30,7 @@ Sharpe on under ~2 weeks of hourly data is mostly noise; read it at the 30-day m
 | A004 | live | Dec 18 22:00 | $10,254 | +2.5% | 7.96 | 1.6% | 1.55 |
 | A005 | live | Dec 19 00:00 | $10,063 | +0.6% | 1.45 | 3.7% | 2.23 |
 | A006 | live | Dec 19 00:00 | $10,054 | +0.5% | 1.46 | 3.0% | 2.77 |
+| A007 | live | Dec 22 11:00 | $10,000 | +0.0% | 0.00 | 0.0% | 2.38 |
 
 ## Evolution
 
@@ -48,6 +49,7 @@ Sharpe on under ~2 weeks of hourly data is mostly noise; read it at the 30-day m
 
 ## Recent events
 
+- Dec 22 11:00 UTC: A007 deployed: neural genome from swarm Bot styles, island 19 (val Sharpe 2.38, test Sharpe 3.41)
 - Dec 22 09:00 UTC: research run finished: no new genome passed validation + test
 - Dec 22 07:00 UTC: research run finished: no new genome passed validation + test
 - Dec 22 03:00 UTC: research run finished: no new genome passed validation + test
@@ -59,7 +61,6 @@ Sharpe on under ~2 weeks of hourly data is mostly noise; read it at the 30-day m
 - Dec 21 15:00 UTC: research run finished: no new genome passed validation + test
 - Dec 21 13:00 UTC: research run finished: no new genome passed validation + test
 - Dec 21 11:00 UTC: research run finished: no new genome passed validation + test
-- Dec 21 09:00 UTC: research run finished: no new genome passed validation + test
 
 Past-year walk-forward replay (12 months, no look-ahead): [docs/replay.md](docs/replay.md)
 
