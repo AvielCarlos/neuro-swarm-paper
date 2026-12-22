@@ -354,9 +354,18 @@ def leaderboard(p, res, cfg):
             md.append(f"| {r['signal']} | {rule} | {r['t_a']:.1f} | {r['t_b']:.1f} | {r['ann_b']:+.0%} |")
     ab = res.get("flow_ab") or {}
     if len(ab) == 2:
-        md += ["", "**Order-flow A/B** (half the islands can use the 1-minute buying-pressure data, half are blind to it): " + "; ".join(
+        md += ["", "**Order-flow A/B** (half the islands can use the 1-minute buying-pressure data, half are blind to it. The halves hold different kinds of islands and swap every batch, so one batch alone says nothing): " + "; ".join(
             f"{k}: {v['n']} genomes, {v['mean_failed']} luck checks failed on average, {v['beats_null']} beat the null, "
             f"{v['passed']} passed all, their 40 best by practice score made a median {v['test_ret']:+.1%} on the test ({v['test_pos']:.0%} positive), best val score {v['best_val']}" for k, v in ab.items()) + "."]
+        path = os.path.join(p["state"], "flow_ab.json")     # the fair comparison pools two swapped batches
+        past = json.load(open(path)) if os.path.exists(path) else []
+        past = (past + [ab])[-20:]
+        with open(path, "w") as f:
+            json.dump(past, f)
+        if len(past) > 1:
+            m = {k: [sum(b[k][q] for b in past[-2:]) / 2 for q in ("test_ret", "beats_null")] for k in ("with", "without")}
+            md += ["", "**Fair order-flow comparison (last two swapped batches averaged):** " + "; ".join(
+                f"{k} the data {v[0]:+.1%} median on the test, {v[1]:.0f} beat the null" for k, v in m.items()) + "."]
     with open(os.path.join(p["docs"], "leaderboard.md"), "w") as f:
         f.write("\n".join(md) + "\n")
     js = {"by_val": res["by_val"][:30], "sig_rank": res["sig_rank"],
