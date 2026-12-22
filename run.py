@@ -430,6 +430,18 @@ def cmd_replay_stitch():
     replay.stitch(os.path.join(ROOT, "out"), X, R, ts, cfg, p["docs"], log)
 
 
+def cmd_timemachine(m, minutes):
+    """One fold of the 5-year time machine (swarm/timemachine.py): evolve before a past date, trade after it."""
+    from swarm import timemachine
+    cfg = load_cfg(research=True)
+    p = paths(False)
+    os.environ["SWARM_MARKET_CACHE"] = os.path.join(ROOT, "out", "_market")   # memory-mapped, shared by the islands
+    shutil.rmtree(os.environ["SWARM_MARKET_CACHE"], ignore_errors=True)
+    ts, close, X, R = market(cfg, p, False, fetch=False)
+    vol = data.aligned(p["data"], cfg["products"], bar=data.clock.BAR, max_days=cfg["backfill_days"])[2]
+    timemachine.run_fold(m, minutes, X, R, ts, close, vol, cfg, os.path.join(ROOT, "out"), log)
+
+
 def cmd_islands(k, minutes, procs):
     """One runner = one swarm (research.SWARMS[k]): its own view of the data (coin universe,
     timeframe, history length) and mix of species. Four islands run in parallel, then a
@@ -604,6 +616,11 @@ if __name__ == "__main__":
         cmd_replay_fold(int(args[1]), float(args[2]))
     elif args and args[0] == "replay_stitch":
         cmd_replay_stitch()
+    elif args and args[0] == "timemachine":
+        cmd_timemachine(int(args[1]), float(args[2]))
+    elif args and args[0] == "timemachine_stitch":
+        from swarm import timemachine
+        timemachine.stitch(os.path.join(ROOT, "out"), paths(False)["docs"], log)
     elif args and args[0] == "islands":
         cmd_islands(int(args[1]), float(args[2]), int(args[3]))
     elif args and args[0] == "island":

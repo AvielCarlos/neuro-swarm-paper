@@ -47,11 +47,12 @@ jobs:
             if [ $((i % 6)) = 0 ]; then
               gh api -X POST repos/$REPO/actions/workflows/swarm.yml/dispatches -f ref=main || true
             fi
-            if [ "$(active research.yml)" = "0" ]; then
+            TM=$(active timemachine.yml)                 # the time machine gets every free runner while it runs
+            if [ "$TM" = "0" ] && [ "$(active research.yml)" = "0" ]; then
               echo "$(date -u) starting a research batch"
               gh api -X POST repos/$REPO/actions/workflows/research.yml/dispatches -f ref=main -f 'inputs[minutes]=90' || true
             fi
-            if [ "$(active hf.yml)" = "0" ]; then        # 2 more runners, leaving room for the live step
+            if [ "$TM" = "0" ] && [ "$(active hf.yml)" = "0" ]; then        # 2 more runners, leaving room for the live step
               echo "$(date -u) starting a high-frequency lab batch"
               gh api -X POST repos/$REPO/actions/workflows/hf.yml/dispatches -f ref=main -f 'inputs[minutes]=90' || true
             fi
