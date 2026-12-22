@@ -367,9 +367,11 @@ SCREEN_ISLANDS = False
 
 def without_flow(seed, swarm):
     """A/B on the order-flow data: half the islands evolve blind to it (their other settings are
-    balanced against this split). Returns the signals those islands may use, or None = all."""
+    balanced against this split). The halves swap every batch, so a gain can't come from which
+    islands happened to get the data. Returns the signals those islands may use, or None = all."""
     j = seed - swarm * 5
-    if HF or j > 3 or (j // 2 + swarm) % 2:
+    swap = (int(os.environ.get("GITHUB_RUN_NUMBER", "0")) + 0) % 2
+    if HF or j > 3 or (j // 2 + swarm + swap) % 2:
         return None
     from swarm import flow
     return [i for i, n in enumerate(features.NAMES) if n not in flow.NAMES]
