@@ -1,12 +1,15 @@
 name: probe
 # Checks which free public data sources answer from GitHub runners. Read-only, no keys.
-on: workflow_dispatch
+on:
+  workflow_dispatch:
+    inputs:
+      script: { description: "probe, probe_fine or probe_more", default: probe_more }
 permissions: { contents: read }
 jobs:
   probe:
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    env: { SCRIPT: "${{ inputs.script }}" }
     steps:
       - uses: actions/checkout@v4
-      - run: python tools/probe.py
-      - run: python tools/probe_fine.py
+      - run: python "tools/$SCRIPT.py"
