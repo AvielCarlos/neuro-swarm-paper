@@ -2,7 +2,7 @@
 
 **Paper trading only.** No exchange account, no API keys, no orders. Simulated $10,000 per agent on free Coinbase public hourly candles (BTC, ETH, SOL, XRP, DOGE, ADA, AVAX, LINK, LTC, DOT, BCH, XLM, ATOM, UNI, AAVE, NEAR, FIL, ETC, HBAR, ICP), with 0.2% cost per trade side and financing on leverage and shorts.
 
-Updated 2026-12-22 20:23 UTC. Kill switch off.
+Updated 2026-12-22 20:51 UTC. Kill switch off.
 
 ## Live paper results (4.1 days since first deploy, Dec 18 17:00 UTC)
 
@@ -13,8 +13,8 @@ Blue = swarm consensus (average of live agents), grey = individual agents.
 | Strategy | Equity | Return | Sharpe (ann.) | Max drawdown |
 |---|---:|---:|---:|---:|
 | **Swarm consensus** | $10,095 | +0.9% | 2.47 | 3.0% |
-| Buy & hold, all 20 coins | $9,783 | -2.2% | -3.48 | 8.2% |
-| Buy & hold BTC | $9,950 | -0.5% | -0.57 | 5.6% |
+| Buy & hold, all 20 coins | $9,621 | -3.8% | -6.55 | 8.2% |
+| Buy & hold BTC | $9,865 | -1.3% | -2.03 | 5.6% |
 
 **Learner** (trades every bench candidate, weighted only by live results; live): -0.2% vs market -0.3% over 0.8 days. Current weight: neural 30%, formula 40%, style 30%.
 
@@ -50,6 +50,7 @@ Sharpe on under ~2 weeks of hourly data is mostly noise; read it at the 30-day m
 
 ## Recent events
 
+- Dec 22 17:00 UTC: research run finished: no new genome passed validation + test
 - Dec 22 14:00 UTC: A008 deployed: neural genome from swarm Past best, island -1 (val Sharpe 2.60, test Sharpe 3.46)
 - Dec 22 11:00 UTC: A007 deployed: neural genome from swarm Bot styles, island 19 (val Sharpe 2.38, test Sharpe 3.41)
 - Dec 22 09:00 UTC: research run finished: no new genome passed validation + test
@@ -61,7 +62,6 @@ Sharpe on under ~2 weeks of hourly data is mostly noise; read it at the 30-day m
 - Dec 21 19:00 UTC: research run finished: no new genome passed validation + test
 - Dec 21 17:00 UTC: research run finished: no new genome passed validation + test
 - Dec 21 15:00 UTC: research run finished: no new genome passed validation + test
-- Dec 21 13:00 UTC: research run finished: no new genome passed validation + test
 
 Past-year walk-forward replay (12 months, no look-ahead): [docs/replay.md](docs/replay.md)
 
