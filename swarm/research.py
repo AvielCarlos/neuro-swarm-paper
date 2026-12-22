@@ -282,16 +282,17 @@ def island(seed, minutes, X, R, cfg, out_path, log=print, ts=None, close=None, v
                                   kind="null" if null_shift is not None else
                                   (species if species in ("formula", "style") else regime_only or ("crossbred" if force_seed else "all"))))
         if len(hall_G) > 60:
-            keep = np.argsort(-np.array(hall_s))[:40]
-            hall_G = [hall_G[i] for i in keep]
-            hall_s = [hall_s[i] for i in keep]
-            hall_meta = [hall_meta[i] for i in keep]
+            # `order`, not `keep`: reusing that name made restrict() above shut most signals (Dec 20-22 bug)
+            order = np.argsort(-np.array(hall_s))[:40]
+            hall_G = [hall_G[i] for i in order]
+            hall_s = [hall_s[i] for i in order]
+            hall_meta = [hall_meta[i] for i in order]
         if len(curve) % 5 == 1:
             log(f"island {seed} gen {gens}: sample best {fit.max():+.2f} median {np.median(fit):+.2f} | "
                 f"val best {vs.max():+.2f} | hall {len(hall_G)}")
-    keep = np.argsort(-np.array(hall_s))[:40]
-    hall_G = [hall_G[i] for i in keep]
-    hall_meta = [hall_meta[i] for i in keep]
+    order = np.argsort(-np.array(hall_s))[:40]
+    hall_G = [hall_G[i] for i in order]
+    hall_meta = [hall_meta[i] for i in order]
     extra = {} if null_shift is None else dict(null_shift=null_shift)
     np.savez_compressed(out_path, G=np.array(hall_G), pop=G, sig=sig, island=seed,
                         meta=json.dumps(hall_meta), curve=json.dumps(curve), swarm=lens["name"], **extra)
