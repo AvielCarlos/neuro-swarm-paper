@@ -331,6 +331,7 @@ def cmd_forward():
     """5-minute forward bench (heartbeat, every 10 minutes): fetch the newest 5-minute candles and
     paper-trade every HF candidate through them. Paper only; HF genomes never join the hourly book."""
     cfg = load_cfg()
+    cfg["backfill_days"] = min(cfg["backfill_days"], 120)      # the bench only needs recent bars
     p = paths(False)
     ts, close, X, R = market(cfg, p, False)
     fwd = forward.load(p)
