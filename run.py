@@ -295,7 +295,7 @@ def cmd_step(synthetic=False, upto=None):
         # forward-test bench: candidates paper-trade every new bar; the ones that pass the luck
         # filter on live prices are promoted into the live swarm
         fwd = forward.load(p)
-        log(f"forward bench stepped {forward.step(fwd, cfg, ts, X, R, log)} bars")
+        log(f"forward bench stepped {forward.step(fwd, cfg, ts, X, R, log, halted)} bars")
         passed = forward.judge(fwd, ts, R, cfg, log)
         if passed and not halted and state["consensus"] is not None:
             forward.promote(state, fwd, passed, int(ts[-1]), X[-1], cfg, log)
@@ -329,7 +329,7 @@ def cmd_forward():
     if not fwd["agents"]:
         log("forward bench empty: waiting for the first HF batch")
         return
-    log(f"5-minute bench stepped {forward.step(fwd, cfg, ts, X, R, log)} bars")
+    log(f"5-minute bench stepped {forward.step(fwd, cfg, ts, X, R, log, os.path.exists(os.path.join(ROOT, 'KILL_SWITCH')))} bars")
     for a in forward.judge(fwd, ts, R, cfg, log):
         if not a.get("flagged"):
             a["flagged"] = int(ts[-1])
@@ -457,6 +457,13 @@ def cmd_island(k, minutes, kind="all", swarm=0):
     os.makedirs(os.path.join(ROOT, "out"), exist_ok=True)
     _, _, vol = data.aligned(p["data"], cfg["products"], bar=data.clock.BAR)
     hall = load_formulas(p) if kind == "formula" else load_styles(p) if kind == "style" else load_hall(p, cfg)
+    won = forward.winners(p, kind if kind in ("formula", "style") else "neural")   # what works on live prices breeds first
+    if won is not None and kind != "null":
+        from swarm.brain import migrate
+        won = migrate(won, cfg["evolution"]["hidden"])
+        if won is not None and (hall is None or won.shape[1] == hall.shape[1]):
+            hall = won if hall is None else np.vstack([won, hall])
+            log(f"seeding with {len(won)} live-price winners")
     research.island(k, minutes, X, R, cfg, os.path.join(ROOT, "out", f"island_{k}.npz"), log,
                     ts=ts, close=close, vol=vol, hall=hall,
                     regime_only=None if kind in ("all", "formula", "style") else kind,

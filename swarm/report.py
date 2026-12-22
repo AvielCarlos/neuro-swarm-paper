@@ -105,6 +105,12 @@ def write(p, state, cfg, ts, close, halted):
         for name, e in rows:
             s, d, r = _sharpe_dd(e)
             md.append(f"| {name} | ${e[-1]:,.0f} | {r:+.1%} | {s:.2f} | {d:.1%} |")
+        from . import forward
+        lr = forward.summary(forward.load(p)).get("learner")
+        if lr:
+            sh = ", ".join(f"{k} {v:.0%}" for k, v in lr["species_share"].items())
+            md += ["", f"**Learner** (trades every bench candidate, weighted only by live results; {lr['status']}): "
+                   f"{lr['ret']:+.1%} vs market {lr['market']:+.1%} over {lr['days']:.1f} days. Current weight: {sh}."]
         md += ["", "Sharpe on under ~2 weeks of hourly data is mostly noise; read it at the 30-day mark.", "",
                "## Agents", "", "| Agent | Status | Born (UTC) | Equity | Return | Sharpe | Max DD | Val Sharpe at deploy |",
                "|---|---|---|---:|---:|---:|---:|---:|"]

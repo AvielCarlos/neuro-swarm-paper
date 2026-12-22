@@ -90,7 +90,8 @@ def step(state, cfg, ts, X, R, halted, log):
                                   (1 - book.eq[ix] / book.peak[ix], sig, r24))
                 book.mem[ix] = mem
             pend[~book.alive] = 0
-            w = ensemble_weights(live, state.get("router"), R, t) * book.alive
+            weigh = state.get("weigher") or ensemble_weights     # the learner book brings its own
+            w = weigh(live, state.get("router"), R, t) * book.alive
             cpend = (w[:, None] * pend).sum(0, keepdims=True) / w.sum() if w.sum() > 0 else np.zeros((1, A))
             if w.sum() > 0:                              # shown on the HUD: who steers the consensus now
                 from .research import market_regime

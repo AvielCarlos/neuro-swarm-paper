@@ -344,7 +344,9 @@ def _phi_inv(p):
 def deflated_sharpe(rets, n_trials):
     """Bailey & Lopez de Prado deflated Sharpe ratio for each column of hourly returns rets (T, P):
     the probability that the true Sharpe is above zero after accounting for picking the best of
-    n_trials candidates, fat tails and skew. Near 1 = robust, near 0 = likely luck."""
+    n_trials candidates, fat tails and skew. Near 1 = robust, near 0 = likely luck.
+    The luck bar uses the sampling error of a zero-edge Sharpe (1/T). It used to use the spread of
+    Sharpes across all genomes, which mixes in genuinely bad ones and set an unreachable bar."""
     T = len(rets)
     mu, sd = rets.mean(0), rets.std(0) + 1e-12
     sr = mu / sd
@@ -352,7 +354,7 @@ def deflated_sharpe(rets, n_trials):
     skew, kurt = (z ** 3).mean(0), (z ** 4).mean(0)
     g = 0.5772156649
     N = max(int(n_trials), 2)
-    sr0 = np.sqrt(max(sr.var(), 1e-12)) * ((1 - g) * _phi_inv(1 - 1 / N) + g * _phi_inv(1 - 1 / (N * np.e)))
+    sr0 = np.sqrt(1 / max(T - 1, 1)) * ((1 - g) * _phi_inv(1 - 1 / N) + g * _phi_inv(1 - 1 / (N * np.e)))
     den = np.sqrt(np.maximum(1 - skew * sr + (kurt - 1) / 4 * sr ** 2, 1e-6))
     return np.array([_phi(v) for v in (sr - sr0) * np.sqrt(T - 1) / den])
 
