@@ -1,0 +1,25 @@
+name: flow-history
+# One-off: turns years of free 1-minute Binance candles into hourly order-flow history (data/flow).
+on: workflow_dispatch
+permissions: { contents: write }
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix: { part: ["coins 0 3", "coins 1 3", "coins 2 3", "margin"] }
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: main }
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12", cache: pip }
+      - run: pip install -r requirements.txt
+      - run: python tools/build_flow.py ${{ matrix.part }}
+      - name: Save
+        run: |
+          git config user.name "swarm-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A data/flow
+          git diff --cached --quiet || git commit -m "flow history: ${{ matrix.part }}"
+          for i in 1 2 3 4 5 6; do git pull --rebase --autostash -q && git push -q && break; sleep $((RANDOM % 8 + 3)); done
