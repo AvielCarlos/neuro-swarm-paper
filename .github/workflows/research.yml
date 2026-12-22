@@ -47,7 +47,7 @@ jobs:
     needs: [prep, island]
     if: always() && needs.prep.result == 'success'
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 90
     concurrency: { group: swarm, cancel-in-progress: false }
     steps:
       - uses: actions/checkout@v4
