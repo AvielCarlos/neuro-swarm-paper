@@ -8,7 +8,7 @@ on:
 jobs:
   finalize:
     runs-on: ubuntu-latest
-    timeout-minutes: 90
+    timeout-minutes: 150
     concurrency: { group: swarm, cancel-in-progress: false }
     steps:
       - uses: actions/checkout@v4

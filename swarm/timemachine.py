@@ -6,9 +6,11 @@ data before it, and its candidates then trade the hours that came next, unseen. 
 90 days apart, give 20 separate unseen quarters (bull, bear and sideways).
 
 Nothing is seeded from the hall of fame, ledger or bench: those hold knowledge from later years.
-Each fold also trades random, un-evolved genomes: if evolution can't beat them, it found nothing.
+The control is each candidate's own twin: same genome, same prices and costs, but signals from
+another part of the quarter. A candidate that can't beat its twin isn't reading the market. (Random
+genomes were the first control and a bad one: they overtrade and simply bleed fees.)
 The stitch step answers, over all folds:
-  - does the evolved swarm make money, and does it beat holding the coins and random genomes?
+  - does the evolved swarm make money, and does it beat holding the coins and its own twins?
   - does the practice (validation) score predict unseen results?
   - does a good live record predict the next months? (the Learner's whole premise)
   - what would the Learner have done over five years?
@@ -21,7 +23,7 @@ import time
 
 import numpy as np
 
-from . import forward, research
+from . import evolve, forward, research
 from .brain import metrics, random_genomes, simulate
 
 FOLDS = 20
@@ -74,6 +76,9 @@ def run_fold(m, minutes, X, R, ts, close, vol, cfg, out_dir, log=print, folds=FO
         out[f"r_{sp}"] = research.daily(simulate(res["Gs"][sp][[q["idx"] for q in ms]], H, X[a:-1], R[a:-1], *research._args(cfg)))
         out[f"v_{sp}"] = np.array([q["val_score"] for q in ms])
         out[f"G_{sp}"] = res["Gs"][sp][[q["idx"] for q in ms]]
+        Gt = res["Gs"][sp][[q["idx"] for q in ms]]
+        out[f"r_twin_{sp}"] = np.mean([research.daily(simulate(Gt, H, evolve.scrambled(X[a:e], (e - a) * k // 6), R[a:e], *research._args(cfg)))
+                                       for k in range(1, 6)], 0)
         out[f"r_random_{sp}"] = research.daily(simulate(random_genomes(rng, TOP, H, species=sp), H, X[a:e], R[a:e], *research._args(cfg)))
     allm = res["everyone"]
     np.savez_compressed(os.path.join(out_dir, f"timemachine_{m}.npz"), m=m, start=int(ts[a]), folds=folds,
@@ -161,6 +166,9 @@ def stitch(in_dir, docs, log=print):
         rows["Same bench, equal votes (no learning)"] = learner(fs, learn=False)
     for sp in SPECIES:
         rows[f"Evolved {sp}, all {TOP} averaged"] = cat(lambda f: f[f"r_{sp}"][:n].mean(1))
+    twins = all("r_twin_neural" in f for f in fs)
+    if twins:
+        rows["Same agents, scrambled signals (control)"] = cat(lambda f: np.mean([f[f"r_twin_{sp}"].mean(1) for sp in SPECIES], 0))
     rows["Random genomes (never evolved)"] = cat(lambda f: np.mean([f[f"r_random_{sp}"].mean(1) for sp in SPECIES], 0))
     rows["Hold all coins equally"] = cat(lambda f: f["market"])
     rows["Hold BTC"] = cat(lambda f: f["btc"])
@@ -201,16 +209,18 @@ def stitch(in_dir, docs, log=print):
            "Rank correlation inside each test, averaged over tests: 0 = useless, 1 = perfect. "
            "The t-stat is across tests.", "", "| Predictor | Correlation | t-stat | Tests |", "|---|---:|---:|---:|"]
     md += [f"| {k} | {c:+.2f} | {t:.1f} | {k_} |" for k, (c, t, k_) in corr.items()]
-    edge = [a - b for a, b in zip(*(np.array([np.mean([f[p + sp][:n].mean() for sp in SPECIES]) for f in fs]) for p in ("r_", "r_random_")))]
+    edge = [a - b for a, b in zip(*(np.array([np.mean([f[p + sp][:n].mean() for sp in SPECIES]) for f in fs])
+                                    for p in ("r_", "r_twin_" if twins else "r_random_")))]
     ec, et, _ = _over_folds(edge)
-    md += ["", f"**Evolved vs random genomes:** {ec * 365:+.1%} a year, t-stat {et:.1f} across {len(fs)} tests. "
-           "This is the plainest test of whether evolution learned anything.",
+    md += ["", f"**What reading the market added:** {ec * 365:+.1%} a year over the same agents with scrambled signals, "
+           f"t-stat {et:.1f} across {len(fs)} tests. This is the plainest test of whether evolution learned anything."
+           if twins else "",
            "", "## Quarter by quarter", "", "| Start | " + " | ".join(k.replace("*", "") for k in rows) + " |", "|---|" + "---:|" * len(rows)]
     for i, f in enumerate(fs):
         md.append(f"| {time.strftime('%d %b %Y', time.gmtime(int(f['start'])))} | " + " | ".join(f"{qs[k][i]:+.0%}" for k in rows) + " |")
     with open(os.path.join(docs, "timemachine.md"), "w") as fh:
         fh.write("\n".join(md) + "\n")
     with open(os.path.join(docs, "timemachine.json"), "w") as fh:
-        json.dump(dict(stats=st, quarters=qs, market_kind=kind, predictors=corr, evolved_minus_random=[ec * 365, et],
+        json.dump(dict(stats=st, quarters=qs, market_kind=kind, predictors=corr, evolved_minus_control=[ec * 365, et],
                        starts=[int(f["start"]) for f in fs], passed=[int(f["passed"]) for f in fs]), fh)
     log("\n".join(md[:60]))

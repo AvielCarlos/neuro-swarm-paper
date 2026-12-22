@@ -112,7 +112,11 @@ def score_val(G, H, Xv, Rv, vb, cfg):
     early = metrics(np.concatenate([rets[a:b] for a, b in vb[:half]]))[0]
     late = metrics(np.concatenate([rets[a:b] for a, b in vb[half:]]))[0] if len(vb) > 1 else early
     score_val.last = dict(frac_pos=(bs > 0).mean(0), worst=bs.min(0), rets=rets, trades=simulate.last_trades.copy(),
-                          early=early, late=late)
+                          early=early, late=late, skill=s)
+    if cfg["evolution"].get("twin_test", True):      # against the genome's own scrambled-signal twins
+        tw = np.mean([simulate(G, H, evolve.scrambled(Xv, len(Xv) * k // 3), Rv, *_args(cfg), resets=[a for a, _ in vb],
+                               every=cfg.get("decide_every", 1)) for k in (1, 2)], 0)
+        score_val.last["skill"] = evolve.skill(rets, tw)
     return s, d, tot, expo
 
 
@@ -137,6 +141,8 @@ def score_both(G, H, sets, cfg):
     worst = np.min([o[4]["worst"] for o in out], 0)
     score_both.last = dict(frac_pos=np.mean([o[4]["frac_pos"] for o in out], 0), worst=worst,
                            s_real=out[0][0], s_mirror=out[-1][0], rets=out[0][4]["rets"],
+                           skill=np.mean([o[4]["skill"] for o in out], 0),
+                           skill_worst=np.min([o[4]["skill"] for o in out], 0),
                            trades=out[0][4]["trades"], early=out[0][4]["early"], late=out[0][4]["late"])
     return s, d, out[0][2], out[0][3]
 
@@ -286,7 +292,8 @@ def island(seed, minutes, X, R, cfg, out_path, log=print, ts=None, close=None, v
         top = np.argsort(-fit)[:16]
         s, d, tot, expo = score_both(G[top], H, vsets, cfg)
         lb = score_both.last
-        vs = (consistent_score(s, d, lb["worst"], np.minimum(lb["s_real"], lb["s_mirror"]))
+        vs = (consistent_score(np.minimum(s, lb["skill"]), d, lb["worst"],
+                               np.minimum(np.minimum(lb["s_real"], lb["s_mirror"]), lb["skill_worst"]))
               - 10 * np.maximum(evolve.MIN_EXPOSURE - expo, 0)
               - GAP_PENALTY * np.maximum(base[top] - s, 0))       # training skill that didn't carry over
         curve.append([gens, float(fit.max()), float(np.median(fit)), float(vs.max())])
@@ -457,12 +464,12 @@ def _score_group(G, meta, X, R, va, te, H, cfg, vsets=None):
                  train_fit=float(m.get("train_fit", 0.0)),
                  val_frac_pos=float(lb["frac_pos"][k]), val_worst=float(lb["worst"][k]),
                  val_up_side=float(lb["s_real"][k]), val_down_side=float(lb["s_mirror"][k]), dsr=float(dsr[k]),
-                 val_trades=int(lb["trades"][k]), val_tstat=float(tst[k]), val_early=float(lb["early"][k]),
+                 val_skill=float(lb["skill"][k]), val_trades=int(lb["trades"][k]), val_tstat=float(tst[k]), val_early=float(lb["early"][k]),
                  val_late=float(lb["late"][k]), val_coins_a=float(sa[k]), val_coins_b=float(sb[k]),
                  test_sharpe=float(s[k]), test_dd=float(d[k]), test_ret=float(tot[k]), idx=k,
                  beta=float(beta[k]), neut=float(neut[k]), expo=float(texpo[k]), hist_expo=float(vexpo[k]))
-        both = min(m["val_up_side"], m["val_down_side"]) if len(vsets) > 1 else None
-        m["val_score"] = float(consistent_score(m["val_sharpe"], m["val_dd"], m["val_worst"], both)
+        both = min(m["val_up_side"], m["val_down_side"], float(lb["skill_worst"][k])) if len(vsets) > 1 else None
+        m["val_score"] = float(consistent_score(min(m["val_sharpe"], m["val_skill"]), m["val_dd"], m["val_worst"], both)
                                - 10 * max(evolve.MIN_EXPOSURE - m["hist_expo"], 0)
                                - (GAP_PENALTY * max(m["train_fit"] - m["val_sharpe"], 0) if m["train_fit"] else 0))
     return sorted(meta, key=lambda m: -m["val_score"])
@@ -600,6 +607,7 @@ def finalize(files, X, R, ts, cfg, products, prior_hall=None, prior_formulas=Non
         "val Sharpe": lambda m: m["val_sharpe"] >= gate["min_val_sharpe"],
         "val drawdown": lambda m: m["val_dd"] <= gate["max_val_drawdown"],
         "exposure": lambda m: m["hist_expo"] >= evolve.MIN_EXPOSURE,
+        "reads the market": lambda m: m["val_skill"] >= gate.get("min_skill", 0.3),
         "months won": lambda m: m["val_frac_pos"] >= 0.6,
         "up and down markets": lambda m: min(m["val_up_side"], m["val_down_side"]) > 0,
         "deflated Sharpe": lambda m: m["dsr"] >= gate.get("min_deflated_sharpe", 0.8),

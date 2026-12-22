@@ -305,6 +305,7 @@ def leaderboard(p, res, cfg):
                f"{res.get('n_scored', 0)} genomes scored this batch. {len(res.get('passed', []))} passed every check.", "",
                "| Check | What it guards against | Genomes failing |", "|---|---|---:|"]
         why = {"val Sharpe": "weak practice score", "val drawdown": "big losses in practice", "exposure": "barely trading",
+               "reads the market": "earning the same with scrambled signals (always long, lucky risk settings)",
                "months won": "one lucky month carrying the rest", "up and down markets": "only winning in one market direction",
                "deflated Sharpe": "best-of-many-tries luck", "enough trades": "too few bets to judge",
                "t-stat": "returns not clearly above zero", "both coin groups": "edge on only a few coins",

@@ -88,6 +88,24 @@ def robustness(rets, blocks, trades, coin_pnl, sides=None):
     return bonus
 
 
+def scrambled(X, shift):
+    """The same signals from another time: X rolled by `shift` bars, with today's coin listings kept
+    (coins not listed then read as "no signal", 1e-9, because all-zero means untradable)."""
+    Xs = np.roll(np.asarray(X), shift, axis=0)
+    now, then = np.asarray(X).any(-1), Xs.any(-1)
+    Xs[~now] = 0
+    Xs[now & ~then] = 1e-9
+    return Xs
+
+
+def skill(rets, twin):
+    """(P,) yearly Sharpe-like measure of what the signals added: return above the genome's own
+    scrambled-signal twin, per unit of the genome's risk. The twin has the same habits (bias,
+    leverage, stops, costs), so always-long, always-short and lucky risk settings score zero."""
+    ex = rets - twin
+    return ex.mean(0) / np.maximum(np.maximum(ex.std(0), rets.std(0)), 1e-9) * np.sqrt(clock.BPY)
+
+
 def fitness(G, H, X, R, cfg, blocks=None, sides=None):
     lim = cfg["limits"]
     resets = [a for a, _ in blocks] + [b for _, b in blocks] if blocks else ()
@@ -96,6 +114,15 @@ def fitness(G, H, X, R, cfg, blocks=None, sides=None):
     if blocks:
         fit = block_scores(rets, blocks)
         fitness.last_base = fit.copy()                 # plain Sharpe-style score (for the train/val gap)
+        if cfg["evolution"].get("twin_test", True):    # paid only for what reading the market adds
+            shift = int(np.random.default_rng().integers(len(X) // 6, 5 * len(X) // 6 + 1))
+            expo, ntr, cp = simulate.last_expo.copy(), simulate.last_trades.copy(), simulate.last_coin_pnl.copy()
+            twin = simulate(G, H, scrambled(X, shift), R, cfg["cost_per_side"], cfg["financing_per_hour"],
+                            lim["max_gross_leverage"], lim["agent_max_drawdown"], resets, cfg.get("decide_every", 1))
+            simulate.last_expo, simulate.last_trades, simulate.last_coin_pnl = expo, ntr, cp
+            S = np.stack([skill(rets[a:b], twin[a:b]) for a, b in blocks])
+            q = max(1, len(S) // 4)
+            fit = np.minimum(fit, 0.5 * S.mean(0) + 0.5 * np.sort(S, 0)[:q].mean(0))
         if cfg["evolution"].get("robust_fitness", True):
             fit = fit + robustness(rets, blocks, simulate.last_trades, simulate.last_coin_pnl, sides)
         mask = np.zeros(len(rets), bool)

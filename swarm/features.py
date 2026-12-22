@@ -131,4 +131,8 @@ def mirror(ts, close, vol, X_real):
     k3 = k2 + len(alt.NAMES)
     for j, name in enumerate(flow.NAMES):  # buyers become sellers; how much was traded stays the same
         Xm[..., k3 + j] = X_real[..., k3 + j] if name in flow.UNSIGNED else -X_real[..., k3 + j]
-    return Xm, next_returns(cm, av)
+    # Returns are the exact opposite of the real ones. Returns of the inverted price path (1/p) are
+    # not: volatility adds a drift to both, so holding every coin forever "won" in the real AND the
+    # mirrored market (+19% and +77% a year) and always-long genomes passed the both-ways test.
+    Rm = np.maximum(-next_returns(close, av), -0.95)
+    return Xm, Rm
