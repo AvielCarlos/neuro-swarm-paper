@@ -9,3 +9,4 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: python tools/probe.py
+      - run: python tools/probe_fine.py
