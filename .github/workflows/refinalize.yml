@@ -1,0 +1,30 @@
+name: refinalize
+# Re-scores the islands of an earlier research run (e.g. when its finalize job ran out of time).
+permissions: { contents: write, actions: read }
+on:
+  workflow_dispatch:
+    inputs:
+      run_id: { description: "research run id", required: true }
+jobs:
+  finalize:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    concurrency: { group: swarm, cancel-in-progress: false }
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: main }
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12", cache: pip }
+      - run: pip install -r requirements.txt
+      - uses: actions/download-artifact@v4
+        with: { name: data, path: data, run-id: "${{ inputs.run_id }}", github-token: "${{ github.token }}" }
+      - uses: actions/download-artifact@v4
+        with: { pattern: "island-*", path: out, run-id: "${{ inputs.run_id }}", github-token: "${{ github.token }}" }
+      - run: python run.py finalize
+      - name: Save leaderboard, seed and live state
+        run: |
+          git config user.name "swarm-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A data state docs README.md
+          git diff --cached --quiet || git commit -m "overnight research results $(date -u +%Y-%m-%dT%H:%MZ)"
+          for i in 1 2 3; do git pull --rebase --autostash -q && git push -q && break; sleep 5; done
