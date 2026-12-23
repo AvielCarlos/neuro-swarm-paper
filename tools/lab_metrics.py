@@ -64,7 +64,7 @@ def one(q):
 
 
 with ThreadPoolExecutor(40) as ex:
-    keys = [(j, x) for j, g in enumerate(ex.map(lambda s: ls(f"{P}{s}/", "<Key>([^<]*\\.zip)</Key>"), syms)) for x in g]
+    keys = [(j, x) for j, g in enumerate(ex.map(lambda s: ls(f"{P}{s}/", "<Key>([^<]*-20\\d\\d-\\d\\d-\\d\\d\\.zip)</Key>"), syms)) for x in g]
     print(len(syms), "symbols", len(keys), "files", flush=True)
     list(ex.map(one, keys))
 np.savez_compressed(f"out/metrics_{k}.npz", syms=syms, day0=D0, A=A, lost=len(lost))
