@@ -60,7 +60,7 @@ def one(q):
     c = z.read(z.namelist()[0]).decode().strip().split("\n")[-1].split(",")
     d = int((np.datetime64(key[-14:-4]) - np.datetime64("1970-01-01")).astype(int)) - D0
     if 0 <= d < len(A) and len(c) >= 7:
-        A[d, j] = [float(x or 0) for x in (c[2], c[3], c[4], c[5], c[6])]
+        A[d, j] = [float(x.strip('"') or 0) for x in (c[2], c[3], c[4], c[5], c[6])]
 
 
 with ThreadPoolExecutor(40) as ex:

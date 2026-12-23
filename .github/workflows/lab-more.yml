@@ -22,7 +22,7 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
-        with: { ref: main, sparse-checkout: tools }
+        with: { ref: main }
       - run: python tools/lab_unlocks.py
       - &push
         name: Save to the lab-data branch
@@ -38,7 +38,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-        with: { ref: main, sparse-checkout: tools }
+        with: { ref: main }
       - uses: actions/download-artifact@v4
         with: { pattern: "metrics-*", path: out, merge-multiple: true }
       - run: pip install -q numpy requests && python tools/lab_metrics.py join
