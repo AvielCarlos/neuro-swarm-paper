@@ -302,7 +302,7 @@ def main(root):
     if (C[-1] > 0).sum() < 0.97 * (C[-2] > 0).sum():       # today's files are still being published
         C, V, F, days = C[:-1], V[:-1], F[:-1], days[:-1]
     new = st["last_day"] is None or days[-1] > st["last_day"]
-    if not new and "rules" in st:
+    if not new and "rules" in st and os.path.exists(os.path.join(root, "state", "trials.json")):
         print("nothing new", iso(days[-1]))
         return
     W, r, parts = targets(C, V, F)
@@ -312,6 +312,12 @@ def main(root):
                         top=[[syms[j], round(float(p[-1][j]), 5)] for j in np.argsort(-np.abs(p[-1]))[:5]])
                    for n, p in zip(NAMES, parts)]       # what each rule wants now, for the HUD
     json.dump(st, open(p, "w"), separators=(",", ":"))
+    try:                                                  # separate trial books; a failure there never touches the team
+        sys.path.insert(0, root)
+        from swarm import trials
+        trials.run(root, syms, days, C, V, F, W, r, os.path.exists(os.path.join(root, "KILL_SWITCH")))
+    except Exception as ex:
+        print("trials skipped:", type(ex).__name__, ex)
     open(os.path.join(root, "docs", "allcoins.md"), "w").write(report(st))
     print(report(st))
 
