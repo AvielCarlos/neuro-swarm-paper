@@ -1,0 +1,21 @@
+name: lab-fundamentals
+# Free public fee, revenue and value-locked history (DefiLlama) for the idea hunt, saved on the branch
+# lab-data-fundamentals. Run by hand. PAPER RESEARCH ONLY: no keys, no orders.
+on:
+  workflow_dispatch: {}
+permissions:
+  contents: write
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: main }
+      - run: pip install -q requests && mkdir -p out && python -u tools/hunt/fundamentals.py && ls -la out
+      - run: |
+          cp -r out /tmp/keep
+          git config user.name "swarm-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -q --orphan lab-data-fundamentals && git rm -rfq --cached . && rm -rf out && cp -r /tmp/keep out
+          git add -f out && git commit -qm "lab data" && git push -qf origin lab-data-fundamentals
