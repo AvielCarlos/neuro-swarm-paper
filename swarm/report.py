@@ -230,6 +230,17 @@ def hud(p, state, cfg, ts, close, halted):
         out["team"] = {k: ac.get(k) for k in ("status", "eq", "peak", "start_day", "last_day", "hist", "rules", "late")}
         out["team"].update(saved=tg["saved"], held=len(ac["pos"]) > 0,
                            pos=sorted(([s[:-4], w] for s, w in (ac["pos"] or tg["w"]).items()), key=lambda x: -abs(x[1])))
+        k = sorted(ac["targets"], key=int)[-2:]          # what the newest plan changes
+        if len(k) == 2:
+            o, n = (ac["targets"][x]["w"] for x in k)
+            ch = sorted(((n.get(c, 0) - o.get(c, 0), c) for c in set(o) | set(n)), key=lambda x: -abs(x[0]))[:6]
+            out["team"]["changes"] = [[c[:-4], round(o.get(c, 0), 5), round(n.get(c, 0), 5)] for _, c in ch]
+    fp = os.path.join(p["state"], "trials.json")
+    if os.path.exists(fp):
+        tr = json.load(open(fp))
+        out["trials"] = {k: {q: v[q] for q in ("status", "eq", "peak", "start_day", "last_day", "hist")} for k, v in tr.items() if k != "info"}
+        out["trials_info"] = tr.get("info")
+    out["learner"] = forward.summary(forward.load(p)).get("learner")
     fp = os.path.join(p["docs"], "ideas.json")
     if os.path.exists(fp):
         out["lab"] = json.load(open(fp))

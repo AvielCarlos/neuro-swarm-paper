@@ -1,0 +1,311 @@
+{
+"updated": 1798049045,
+"next": null,
+"past": {
+"years": [
+[
+2020,
+15
+],
+[
+2021,
+25
+],
+[
+2022,
+-11
+],
+[
+2023,
+15
+],
+[
+2024,
+13
+],
+[
+2025,
+8
+],
+[
+2026,
+3
+]
+],
+"note": "Test on past prices at the size it runs now, after fees. 2020 is July to December and 2026 is January to November."
+},
+"ideas": [
+{
+"name": "Follow the strongest coins, bet against the weakest",
+"market": "falling",
+"result": "team",
+"why": "Winners tend to keep winning for a few weeks.",
+"tune": 0.43,
+"exam": 0.98
+},
+{
+"name": "Prefer calm coins over wild ones",
+"market": "sideways",
+"result": "team",
+"why": "People overpay for lottery-like coins.",
+"tune": 0.95,
+"exam": 0.79
+},
+{
+"name": "Hold coins that are trending up",
+"market": "rising",
+"result": "team",
+"why": "Big rises take weeks to play out. Goes to cash in falls.",
+"tune": 1.3,
+"exam": 0.1
+},
+{
+"name": "Avoid coins where bettors overpay",
+"market": "sideways",
+"result": "team",
+"why": "Crowded bets pay a fee to whoever takes the other side.",
+"tune": 1.5,
+"exam": -0.17
+},
+{
+"name": "Bet against coins about to flood the market",
+"market": "falling",
+"result": "trial",
+"why": "Coins whose published schedule releases the most new supply tend to lag.",
+"tune": -0.63,
+"exam": 1.2
+},
+{
+"name": "Crash brake: half size when markets fall hard",
+"market": "crashing",
+"result": "trial",
+"why": "Same four rules, smaller bets after a 15% drop.",
+"tune": 1.62,
+"exam": 1.14
+},
+{
+"name": "Collect fees only when they are very high",
+"market": "sideways",
+"result": "fail",
+"why": "Paid well in 2021. Loses a little since 2025.",
+"tune": 4.04,
+"exam": -0.61
+},
+{
+"name": "Short a coin right before a big token release",
+"market": "falling",
+"result": "fail",
+"why": "Worked since 2024, but not in the years before.",
+"tune": -0.29,
+"exam": 0.64
+},
+{
+"name": "Buy the relief after a token release",
+"market": "rising",
+"result": "fail",
+"why": "Lost money in 2024 to 2026.",
+"tune": 0.24,
+"exam": -0.68
+},
+{
+"name": "Avoid coins driven by borrowed money",
+"market": "falling",
+"result": "fail",
+"why": "Heavy borrowing did not predict a fall.",
+"tune": -0.49,
+"exam": -0.05
+},
+{
+"name": "Follow what a coin's closest cousins did",
+"market": "any",
+"result": "fail",
+"why": "Too weak to cover the fees.",
+"tune": -0.4,
+"exam": -0.2
+},
+{
+"name": "Hold coins only while new money arrives",
+"market": "rising",
+"result": "fail",
+"why": "Great in 2021, almost nothing since 2025.",
+"tune": 1.02,
+"exam": 0.22
+},
+{
+"name": "Buy when the whole market is fearful",
+"market": "crashing",
+"result": "fail",
+"why": "Close, but it just missed the bar and swings too hard.",
+"tune": 0.29,
+"exam": 0.45
+},
+{
+"name": "Buy on extreme fear, by the fear index",
+"market": "crashing",
+"result": "fail",
+"why": "No better than a coin toss.",
+"tune": -0.29,
+"exam": 0.09
+},
+{
+"name": "Sell on extreme greed, by the greed index",
+"market": "rising",
+"result": "fail",
+"why": "Greedy markets kept rising.",
+"tune": -1.18,
+"exam": 0.06
+},
+{
+"name": "Follow the majority of coins, up or down",
+"market": "any",
+"result": "fail",
+"why": "Always a step late.",
+"tune": 0.04,
+"exam": -0.34
+},
+{
+"name": "Hold coins only while stocks are calm and rising",
+"market": "rising",
+"result": "fail",
+"why": "Stock mood did not help.",
+"tune": -0.33,
+"exam": -0.4
+},
+{
+"name": "Buy after a crash",
+"market": "crashing",
+"result": "fail",
+"why": "Small gains, too rare to count on.",
+"tune": 0.14,
+"exam": 0.51
+},
+{
+"name": "Short newly listed coins",
+"market": "falling",
+"result": "fail",
+"why": "New coins fall often, but the few that soar wipe out the gains.",
+"tune": -0.21,
+"exam": -0.05
+},
+{
+"name": "Bet on squeezes of the crowded side",
+"market": "crashing",
+"result": "fail",
+"why": "Nothing in the early years, so the later gain may be luck.",
+"tune": -0.55,
+"exam": 0.55
+},
+{
+"name": "Drop coins that lose popularity",
+"market": "falling",
+"result": "fail",
+"why": "Too weak.",
+"tune": -0.23,
+"exam": -0.08
+},
+{
+"name": "Pairs that snap back together",
+"market": "sideways",
+"result": "fail",
+"why": "They drift apart as often as they return.",
+"tune": -0.51,
+"exam": -1.58
+},
+{
+"name": "Leftover moves snap back",
+"market": "sideways",
+"result": "fail",
+"why": "Eaten by fees.",
+"tune": -1.21,
+"exam": -2.6
+},
+{
+"name": "Bitcoin against smaller coins",
+"market": "falling",
+"result": "fail",
+"why": "No steady winner.",
+"tune": 0.01,
+"exam": 0.05
+},
+{
+"name": "Trade by day of the week",
+"market": "any",
+"result": "fail",
+"why": "No day is special.",
+"tune": -0.5,
+"exam": -0.58
+},
+{
+"name": "Breakouts with a trailing stop",
+"market": "rising",
+"result": "fail",
+"why": "The same thing as the trend rule.",
+"tune": 0.86,
+"exam": 0.35
+},
+{
+"name": "Small coins pay more",
+"market": "rising",
+"result": "fail",
+"why": "Reversed after 2024.",
+"tune": 0.48,
+"exam": -0.81
+},
+{
+"name": "Hard-to-trade coins pay more",
+"market": "any",
+"result": "fail",
+"why": "Reversed after 2024.",
+"tune": 0.6,
+"exam": -1.03
+},
+{
+"name": "Machine learning picks the coins",
+"market": "any",
+"result": "fail",
+"why": "Learned the past, missed the future.",
+"tune": -0.31,
+"exam": -0.12
+},
+{
+"name": "Breeding formulas on every coin",
+"market": "any",
+"result": "fail",
+"why": "Lost in 5 of 5 unseen years.",
+"tune": null,
+"exam": -0.57
+},
+{
+"name": "Evolving neural swarm",
+"market": "any",
+"result": "fail",
+"why": "Lost 20% over 20 unseen quarters.",
+"tune": null,
+"exam": null
+},
+{
+"name": "Trend on stocks, bonds and gold",
+"market": "any",
+"result": "fail",
+"why": "Worked before 2016, too weak since.",
+"tune": 0.77,
+"exam": 0.15
+},
+{
+"name": "Selling options insurance",
+"market": "sideways",
+"result": "fail",
+"why": "Paid until 2024, not since.",
+"tune": null,
+"exam": null
+},
+{
+"name": "468 plain bots, from 4 hours to 6 months",
+"market": "any",
+"result": "fail",
+"why": "Anything faster than 3 days lost to fees.",
+"tune": null,
+"exam": null
+}
+]
+}
