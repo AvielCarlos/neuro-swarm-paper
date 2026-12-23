@@ -223,6 +223,16 @@ def hud(p, state, cfg, ts, close, halted):
            "Implied vol": "alt/dvol_btc.tsv", "Macro": "ext"}
     sys_["sources"] = {k: os.path.exists(os.path.join(sd, v)) for k, v in src.items()}
     out["system"] = sys_
+    fp = os.path.join(p["state"], "allcoins.json")       # the all-coins team and the idea log
+    if os.path.exists(fp):
+        ac = json.load(open(fp))
+        tg = ac["targets"][max(ac["targets"], key=int)]
+        out["team"] = {k: ac.get(k) for k in ("status", "eq", "peak", "start_day", "last_day", "hist", "rules", "late")}
+        out["team"].update(saved=tg["saved"], held=len(ac["pos"]) > 0,
+                           pos=sorted(([s[:-4], w] for s, w in (ac["pos"] or tg["w"]).items()), key=lambda x: -abs(x[1])))
+    fp = os.path.join(p["docs"], "ideas.json")
+    if os.path.exists(fp):
+        out["lab"] = json.load(open(fp))
     with open(os.path.join(p["docs"], "hud.json"), "w") as f:
         json.dump(out, f, separators=(",", ":"), default=float)
 

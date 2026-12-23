@@ -301,11 +301,16 @@ def main(root):
     syms, days, C, V, F = fetch()
     if (C[-1] > 0).sum() < 0.97 * (C[-2] > 0).sum():       # today's files are still being published
         C, V, F, days = C[:-1], V[:-1], F[:-1], days[:-1]
-    if st["last_day"] is not None and days[-1] <= st["last_day"]:
+    new = st["last_day"] is None or days[-1] > st["last_day"]
+    if not new and "rules" in st:
         print("nothing new", iso(days[-1]))
         return
-    W, r, _ = targets(C, V, F)
-    step(st, syms, days, C, F, W, r, time.time(), os.path.exists(os.path.join(root, "KILL_SWITCH")))
+    W, r, parts = targets(C, V, F)
+    if new:
+        step(st, syms, days, C, F, W, r, time.time(), os.path.exists(os.path.join(root, "KILL_SWITCH")))
+    st["rules"] = [dict(name=n, long=round(float(p[-1][p[-1] > 0].sum()), 4), short=round(float(-p[-1][p[-1] < 0].sum()), 4),
+                        top=[[syms[j], round(float(p[-1][j]), 5)] for j in np.argsort(-np.abs(p[-1]))[:5]])
+                   for n, p in zip(NAMES, parts)]       # what each rule wants now, for the HUD
     json.dump(st, open(p, "w"), separators=(",", ":"))
     open(os.path.join(root, "docs", "allcoins.md"), "w").write(report(st))
     print(report(st))
