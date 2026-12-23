@@ -43,7 +43,7 @@ def run_fold(m, minutes, X, R, ts, close, vol, cfg, out_dir, log=print, folds=FO
     import multiprocessing as mp
     a, e = window(len(X), m, folds)
     cut = e + 1
-    c2 = dict(cfg, test_days=DAYS)
+    c2 = dict(cfg, test_days=DAYS, evolution=dict(cfg["evolution"], known_bots=False))   # those were picked with hindsight
     Xm, Rm = X[:cut], np.array(R[:cut])
     Rm[-1] = 0
     full_mirror = research.MIRROR

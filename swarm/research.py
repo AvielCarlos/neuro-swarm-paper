@@ -218,12 +218,23 @@ def coin_cols(coins, products):
     return list(range(len(syms)))
 
 
+def _min_clock(G, every, F):
+    """Slow swarms (4h): nobody decides more often than `every` bars; slower is up to evolution."""
+    if every <= 1:
+        return G
+    from .brain import clock_gene, genome_len
+    col = G.shape[1] - 1 - (0 if G.shape[1] < 200 else F)      # last behaviour gene (neural: gates follow it)
+    G = G.copy()
+    G[:, col] = np.maximum(G[:, col], clock_gene(every))
+    return G
+
+
 def island(seed, minutes, X, R, cfg, out_path, log=print, ts=None, close=None, vol=None, hall=None,
            per_regime=2, regime_only=None, force_seed=False, species="neural", ledger=None, lens=None,
            keep=None, seeds=None):
     """`keep`: signal indices that passed the screen (swarm.screen); genomes are restricted to them
     every generation. None = every signal (the wildcard island)."""
-    from . import screen
+    from . import screen, styles
     rng = np.random.default_rng(int(time.time()) % 100000 * 10 + seed)
     lens = lens or SWARMS[0]
     cols = coin_cols(lens["coins"], cfg["products"])
@@ -233,7 +244,7 @@ def island(seed, minutes, X, R, cfg, out_path, log=print, ts=None, close=None, v
     X, R = (X, R) if len(cols) == X.shape[1] else (X[:, cols], R[:, cols])
     close = close[:, cols] if close is not None else None
     vol = vol[:, cols] if vol is not None else None
-    cfg = dict(cfg, decide_every=lens["every"],
+    cfg = dict(cfg, decide_every=1,            # the clock is a gene now; a slow swarm only sets its minimum
                evolution=dict(cfg["evolution"], mirror_training=lens.get("mirror", True) and cfg["evolution"].get("mirror_training")))
     ev = cfg["evolution"]
     H = ev["hidden"]
@@ -267,7 +278,11 @@ def island(seed, minutes, X, R, cfg, out_path, log=print, ts=None, close=None, v
     G, sig = initial_population(rng, cfg, hall if seeded else None, species, ledger,
                                 seeds if species == "formula" else None)
     F = X.shape[-1]
-    G = screen.restrict(G, keep, F)
+    if species == "style" and ev.get("known_bots", True):
+        kb = styles.known_bots()
+        G[-len(kb):] = kb
+    slow = lambda G: _min_clock(G, lens["every"], F)
+    G = slow(screen.restrict(G, keep, F))
     log(f"island {seed}: " + ("every signal (wildcard)" if keep is None else f"{len(keep)} of {F} signals"))
     hall_G, hall_s, hall_meta = [], [], []
     t_end = time.time() + minutes * 60
@@ -285,7 +300,7 @@ def island(seed, minutes, X, R, cfg, out_path, log=print, ts=None, close=None, v
             gens += 1
             last_fit = fit
             G, sig = evolve.next_generation(rng, G, sig, fit, ev, ledger)
-            G = screen.restrict(G, keep, F)
+            G = slow(screen.restrict(G, keep, F))
         # judge the current population (pre-reproduction ranking approximated by last fitness)
         fit, _ = evolve.fitness(G, H, Xc, Rc, cfg, cb, sides)
         base = evolve.fitness.last_base
@@ -333,7 +348,7 @@ def consensus_returns(Gs, H, X, R, cfg):
     b, cb = Book(len(Gs), A), Book(1, A)
     out = []
     for t in range(len(X)):
-        tgt = decide(net, X[t], b.pos, lim["max_gross_leverage"], b.mem)
+        tgt = decide(net, X[t], b.pos, lim["max_gross_leverage"], b.mem, age=t)
         apply(b, tgt, R[t], cfg["cost_per_side"], cfg["financing_per_hour"], lim["agent_max_drawdown"])
         tg = tgt[b.alive].mean(0, keepdims=True) if b.alive.any() else np.zeros((1, A))
         r, _ = apply(cb, tg, R[t], cfg["cost_per_side"], cfg["financing_per_hour"], 1.01)
@@ -705,7 +720,7 @@ def _mixed_consensus(Gs, team, H, X, R, cfg):
     for t in range(len(X)):
         tg = []
         for net, b in parts:
-            tgt = decide(net, X[t], b.pos, lim["max_gross_leverage"], b.mem, (1 - b.eq / b.peak, SIG[t], R24[t]))
+            tgt = decide(net, X[t], b.pos, lim["max_gross_leverage"], b.mem, (1 - b.eq / b.peak, SIG[t], R24[t]), age=t)
             apply(b, tgt, R[t], cfg["cost_per_side"], cfg["financing_per_hour"], lim["agent_max_drawdown"])
             tg.append(tgt[b.alive])
         tg = np.vstack(tg)

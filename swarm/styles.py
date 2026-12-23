@@ -11,7 +11,7 @@ import numpy as np
 
 from .features import NAMES
 
-NB = 7
+NB = 8
 STYLES = ["Trend-following", "Moving-average trend", "Mean reversion", "RSI reversion", "Breakout",
           "Grid", "DCA (buy the dip)", "Momentum rotation", "Short-term reversal", "Pairs / relative value",
           "Funding carry", "BTC lead-lag", "Hour-of-day seasonality", "Cascade fade"]
@@ -101,8 +101,24 @@ def random(rng, P):
     return G
 
 
+def known_bots():
+    """Plain slow trend and funding-carry bots: the steadiest of 468 simple bots over 2022-2026 (still
+    unproven). Style islands start with them. The time machine must not: they were picked with hindsight."""
+    from .brain import clock_gene
+    G = []
+    for mix in ({0: 2.0}, {0: 2.0, 10: 2.0}, {10: 2.0}, {1: 1.0, 0: 1.0}):
+        for every in (24, 72):
+            g = np.zeros(LEN)
+            for s, w in mix.items():
+                g[s] = w
+            g[2 * S + 1:] = [0.0, 1.0, -3.0, -1.0, 0.0, -3.0, 3.0, clock_gene(every)]
+            G.append(g)
+    return np.array(G)
+
+
 def describe(g):
     w = np.asarray(g)[:S]
     order = np.argsort(-np.abs(w))
     parts = [f"{w[k]:+.2f}·{STYLES[k]}" for k in order if abs(w[k]) >= 0.15][:5]
-    return " ".join(parts) or "(flat)"
+    from .brain import clock_text
+    return (" ".join(parts) or "(flat)") + clock_text(decode(np.asarray(g)[None, :])["every"][0])

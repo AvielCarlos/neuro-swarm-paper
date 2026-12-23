@@ -11,7 +11,7 @@ import numpy as np
 
 K = 4
 OPS = ["{a}", "{a} × {b}", "({a} - {b})", "max({a}, {b})", "min({a}, {b})", "{a} when {b} > 0"]
-NB = 7
+NB = 8
 LEN = K * 4 + 1 + NB     # per term: a, b, op, weight; then bias and the shared behaviour/risk genes
 
 
@@ -132,7 +132,8 @@ def describe(g, names):
             continue
         expr = OPS[net["op"][0, k]].format(a=names[net["ia"][0, k]], b=names[net["ib"][0, k]])
         parts.append(f"{w:+.2f}·[{expr}]")
-    return " ".join(parts) or "(flat)"
+    from .brain import clock_text
+    return (" ".join(parts) or "(flat)") + clock_text(net["every"][0])
 
 
 def pairs(g, F):

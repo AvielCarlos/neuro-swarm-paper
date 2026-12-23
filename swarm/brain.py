@@ -17,10 +17,18 @@ MEM = 4                    # recurrent memory cells per agent per asset
 IN = N_FEATURES + 1 + MEM
 
 
-NB = 7                     # behaviour genes: leverage, dead-band, neutrality, vol-target strength,
-                           # vol target, drawdown brake, stop distance
+NB = 8                     # behaviour genes: leverage, dead-band, neutrality, vol-target strength,
+                           # vol target, drawdown brake, stop distance, decision clock
 RISK_NAMES = ["Leverage", "Dead-band", "Market neutrality", "Vol targeting", "Vol target",
-              "Drawdown brake", "Stop distance"]
+              "Drawdown brake", "Stop distance", "Decision clock"]
+# Bars between decisions (evolved): 1h, 4h, 12h, 1 day, 3 days, 1 week. On 5-minute bars: 5m to 1 day.
+CLOCKS = np.array([1, 4, 12, 24, 72, 168]) if clock.BAR >= 3600 else np.array([1, 3, 6, 12, 48, 288])
+
+
+def clock_gene(every):
+    """Gene value whose clock is `every` bars (the middle of its slot)."""
+    p = (int(np.argmin(np.abs(CLOCKS - every))) + 0.5) / len(CLOCKS)
+    return float(np.log(p / (1 - p)))
 
 
 def genome_len(H):
@@ -36,7 +44,8 @@ def behaviour(B):
                 vt=sg(2 * B[:, 3]),                       # 0 = ignore vol, 1 = full volatility targeting
                 vtgt=(0.10 + 0.90 * sg(B[:, 4])) / np.sqrt(clock.BPY),   # target vol 10%..100%/yr, per bar
                 brake=4.0 * sg(B[:, 5]),                  # exposure x (1 - brake x drawdown)
-                stop=1.5 + 6.5 * sg(B[:, 6]))             # flatten a coin that moved > stop sigma against us in 24h
+                stop=1.5 + 6.5 * sg(B[:, 6]),             # flatten a coin that moved > stop sigma against us in 24h
+                every=CLOCKS[np.minimum((sg(B[:, 7]) * len(CLOCKS)).astype(int), len(CLOCKS) - 1)])   # bars between decisions
 
 
 def risk_overlay(net, tgt, eq_dd, sig, r24):
@@ -93,6 +102,11 @@ def decode(G, H):
     return dict(W1=W1, b1=b1, W2=W2, b2=b2, Wm=Wm, bm=bm, gate=gate, **beh)
 
 
+def clock_text(every):
+    h = int(every) * clock.BAR / 3600
+    return " (every bar)" if every == 1 else f" (every {h:g}h)" if h < 24 else f" (every {h / 24:g}d)"
+
+
 def random_genomes(rng, P, H, scale=0.5, species="neural", ledger=None):
     if species == "formula":
         from . import formula
@@ -124,9 +138,11 @@ class Book:
         self.mem = np.zeros((P, A, MEM))
 
 
-def decide(net, X_t, pos, max_gross, mem=None, risk=None):
+def decide(net, X_t, pos, max_gross, mem=None, risk=None, age=None):
     """X_t (A, F), pos (P, A) -> target weights (P, A) within hard limits.
-    `mem` (P, A, MEM) is the agent's recurrent memory; it is read and then overwritten in place."""
+    `mem` (P, A, MEM) is the agent's recurrent memory; it is read and then overwritten in place.
+    `age`: bars since each account started; agents only change positions every net["every"] bars and
+    hold in between (None = decide now)."""
     P, A = pos.shape
     if net.get("kind") == "formula":
         from . import formula
@@ -141,7 +157,11 @@ def decide(net, X_t, pos, max_gross, mem=None, risk=None):
         h = np.tanh(np.matmul(inp, net["W1"]) + net["b1"][:, None, :])
         mem[...] = np.tanh(np.matmul(h, net["Wm"]) + net["bm"][:, None, :])
         out = np.tanh(np.matmul(h, net["W2"][:, :, None])[..., 0] + net["b2"][:, None])
-    return finish(net, out, pos, max_gross, risk, avail=np.asarray(X_t).any(-1))
+    av = np.asarray(X_t).any(-1)
+    tgt = finish(net, out, pos, max_gross, risk, avail=av)
+    if age is not None:
+        tgt = np.where((np.asarray(age) % net["every"] == 0)[:, None], tgt, np.where(av[None, :], pos, 0.0))
+    return tgt
 
 
 def finish(net, out, pos, max_gross, risk=None, avail=None):
@@ -193,6 +213,7 @@ def simulate(G, H, X, R, cost, fin, max_gross, max_dd, resets=(), every=1):
     book = Book(G.shape[0], A)
     out = np.zeros((T, G.shape[0]))
     resets = set(resets)
+    clk, t0 = np.maximum(net["every"], every).astype(np.int64), 0       # each genome's own decision clock
     expo = np.zeros(G.shape[0])
     ntr = np.zeros(G.shape[0])
     cpnl = np.zeros((G.shape[0], A))
@@ -210,15 +231,14 @@ def simulate(G, H, X, R, cost, fin, max_gross, max_dd, resets=(), every=1):
             if t % CH == 0:
                 OUT = raw_T(net, X[t:t + CH])
             if t in resets:
-                book = Book(G.shape[0], A)
+                book, t0 = Book(G.shape[0], A), t
+            hold = (t - t0) % clk != 0
             if HAVE_NUMBA:
                 _book_step(np.ascontiguousarray(OUT[t % CH], dtype=np.float64), book.pos, book.eq, book.peak, book.alive,
-                           *K, SIG[t], R24[t], R[t], AV[t], cost, fin, max_gross, max_dd, bool(every > 1 and t % every), out[t], expo, ntr, cpnl)
+                           *K, SIG[t], R24[t], R[t], AV[t], cost, fin, max_gross, max_dd, hold, out[t], expo, ntr, cpnl)
                 continue
-            if every > 1 and t % every:
-                tgt = book.pos                     # slower timeframe: hold between decisions
-            else:
-                tgt = finish(net, OUT[t % CH], book.pos, max_gross, (1 - book.eq / book.peak, SIG[t], R24[t]), AV[t] > 0)
+            tgt = finish(net, OUT[t % CH], book.pos, max_gross, (1 - book.eq / book.peak, SIG[t], R24[t]), AV[t] > 0)
+            tgt = np.where(hold[:, None], book.pos, tgt)       # hold between decisions
             tgt = np.where(AV[t][None, :] > 0, tgt, 0.0)
             tgt_a = np.where(book.alive[:, None], tgt, 0.0)
             ntr += _new_bets(tgt_a, book.pos)
@@ -249,7 +269,8 @@ def simulate(G, H, X, R, cost, fin, max_gross, max_dd, resets=(), every=1):
             for k in range(n):
                 t = c0 + k
                 if t in resets:
-                    book = Book(P, A)
+                    book, t0 = Book(P, A), t
+                hold = (t - t0) % clk != 0
                 pos = book.pos
                 h = np.tanh(Z[k] + pos.astype(np.float32)[..., None] * wpos
                             + np.matmul(book.mem.astype(np.float32), Wmem) + b1)
@@ -258,7 +279,7 @@ def simulate(G, H, X, R, cost, fin, max_gross, max_dd, resets=(), every=1):
                 o = y[..., nm].astype(np.float64)
                 if HAVE_NUMBA:
                     _book_step(o, book.pos, book.eq, book.peak, book.alive, *K, SIG[t], R24[t], R[t], AV[t],
-                               cost, fin, max_gross, max_dd, bool(every > 1 and t % every), out[t], expo, ntr, cpnl)
+                               cost, fin, max_gross, max_dd, hold, out[t], expo, ntr, cpnl)
                     continue
                 av = AV[t][None, :] > 0
                 na = max(float(AV[t].sum()), 1.0)
@@ -268,8 +289,7 @@ def simulate(G, H, X, R, cost, fin, max_gross, max_dd, resets=(), every=1):
                 gross = np.abs(tgt).sum(1, keepdims=True)
                 tgt = tgt * np.minimum(1.0, max_gross / np.maximum(gross, 1e-12))
                 tgt = np.where((np.abs(tgt - pos) < band * A / na) & av, pos, tgt)
-                if every > 1 and t % every:
-                    tgt = pos
+                tgt = np.where(hold[:, None], pos, tgt)
                 tgt = np.where(av, tgt, 0.0)
                 tgt_a = np.where(book.alive[:, None], tgt, 0.0)
                 ntr += _new_bets(tgt_a, book.pos)
@@ -305,11 +325,12 @@ def metrics(rets):
 
 
 RISK_OFF = [-1.5, 0.0, -3.0, 3.0]      # new risk genes for carried-over genomes: start (almost) off
+CLOCK_OFF = [-3.0]                     # carried-over genomes keep deciding every bar
 
 
 def migrate(G, H):
     """Carry genomes from any earlier layout to the current one. Earlier layouts had fewer signals
-    (always a prefix of today's list, new ones are appended) and 3 or 7 behaviour genes.
+    (always a prefix of today's list, new ones are appended) and 3, 7 or 8 behaviour genes.
     New signals get zero weights and nearly closed gates, new risk genes start almost off,
     so a carried-over genome trades as before and evolution can switch the new parts on."""
     from . import formula, styles
@@ -321,9 +342,11 @@ def migrate(G, H):
         return G
     P = len(G)
     if L == formula.K * 4 + 1 + 3:                          # formula genome from before the risk genes
-        return np.hstack([G, np.tile(RISK_OFF, (P, 1))])
-    for old_NB in (7, 3):
-        for old_F in range(40, N_FEATURES):
+        return np.hstack([G, np.tile(RISK_OFF + CLOCK_OFF, (P, 1))])
+    if L in (formula.LEN - 1, styles.LEN - 1):              # from before the decision clock
+        return np.hstack([G, np.tile(CLOCK_OFF, (P, 1))])
+    for old_NB in (8, 7, 3):
+        for old_F in range(40, N_FEATURES + 1):
             old_IN = old_F + 1 + MEM
             if L != old_IN * H + H + H + 1 + H * MEM + MEM + old_NB + old_F:
                 continue
@@ -335,6 +358,8 @@ def migrate(G, H):
             beh = G[:, i:i + old_NB]; i += old_NB
             if old_NB == 3:
                 beh = np.hstack([beh, np.tile(RISK_OFF, (P, 1))])
+            if old_NB < 8:
+                beh = np.hstack([beh, np.tile(CLOCK_OFF, (P, 1))])
             gates = np.hstack([G[:, i:i + old_F], np.full((P, nf), -1.0)])
             out = np.hstack([W1, rest, beh, gates])
             assert out.shape[1] == genome_len(H)
@@ -360,7 +385,7 @@ try:
         if na < 1.0:
             na = 1.0
         for p in range(P):
-            if hold:
+            if hold[p]:
                 for a in range(A):
                     tgt[a] = pos[p, a]
             else:

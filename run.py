@@ -166,7 +166,7 @@ def load_state(p):
                     ok = False
                     break
                 a["genome"] = [round(float(x), 5) for x in g[0]]
-                if len(a["genome"]) == formula.LEN:
+                if len(a["genome"]) == formula.LEN and old.get("features", 93) != features.N_FEATURES:
                     a["genome"] = formula.rewire(a["genome"], old.get("features", 93))
             if ok:
                 st["signature"] = signature(cfg)
@@ -250,7 +250,7 @@ def evolve_and_deploy(state, cfg, ts, X, R, rng, close=None):
             state["next_id"] += 1
             val = {k: round(c[k], 3) for k in ("fit", "vs", "vd", "vt")}
             val["gen"] = state["generations"]
-            state["agents"].append(live.new_agent(aid, G_deploy[c["i"]], now, X[-1], cfg, val))
+            state["agents"].append(live.new_agent(aid, G_deploy[c["i"]], now, X[-1], cfg, val, R=R))
             rec["deployed"] = aid
             state["events"].append([now, f"{aid} deployed (val Sharpe {c['vs']:.2f}, val DD {c['vd']:.1%})"])
             if state["start_ts"] is None:
@@ -306,7 +306,7 @@ def cmd_step(synthetic=False, upto=None):
         log(f"forward bench stepped {forward.step(fwd, cfg, ts, X, R, log, halted)} bars")
         passed = forward.judge(fwd, ts, R, cfg, log)
         if passed and not halted and state["consensus"] is not None:
-            forward.promote(state, fwd, passed, int(ts[-1]), X[-1], cfg, log)
+            forward.promote(state, fwd, passed, int(ts[-1]), X[-1], cfg, log, R=R)
         forward.save(p, fwd)
     if state["consensus"] is not None:
         if state.get("auto_kill") and not os.path.exists(p["kill"]):
@@ -541,7 +541,7 @@ def cmd_finalize():
     fwd = forward.load(p)                        # best candidates go to the live-price bench
     if not fwd["last_ts"]:
         fwd["last_ts"] = int(ts[-1])
-    forward.refresh(p, fwd, res, X[-1], int(ts[-1]), cfg, log)
+    forward.refresh(p, fwd, res, X[-1], int(ts[-1]), cfg, log, R=R)
     forward.save(p, fwd)
     if HF:                       # the HF lab is backtest-only: nothing joins the live book
         log("HF lab: leaderboard written, no live deploy")
@@ -582,7 +582,7 @@ def cmd_finalize():
         val = {"fit": round(m["train_fit"], 3), "vs": round(m["val_sharpe"], 3), "vd": round(m["val_dd"], 3),
                "vt": round(m["val_ret"], 3), "test_sharpe": round(m["test_sharpe"], 3), "island": m["island"],
                "species": m["species"], "swarm": m.get("swarm"), "kind": m.get("kind")}
-        state["agents"].append(live.new_agent(aid, res["Gs"][m["species"]][m["idx"]], now, X[bi], cfg, val))
+        state["agents"].append(live.new_agent(aid, res["Gs"][m["species"]][m["idx"]], now, X[bi], cfg, val, R=R, t=bi))
         state["events"].append([now, f"{aid} deployed: {m['species']} genome from swarm {m.get('swarm', '?')}, island {m['island']} "
                                      f"(val Sharpe {m['val_sharpe']:.2f}, test Sharpe {m['test_sharpe']:.2f})"])
     if picks and state["consensus"] is None:

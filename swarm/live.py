@@ -87,7 +87,8 @@ def step(state, cfg, ts, X, R, halted, log):
             for ix, net in nets.values():
                 mem = book.mem[ix]
                 pend[ix] = decide(net, X[t], book.pos[ix], lim["max_gross_leverage"], mem,
-                                  (1 - book.eq[ix] / book.peak[ix], sig, r24))
+                                  (1 - book.eq[ix] / book.peak[ix], sig, r24),
+                                  age=np.array([(int(ts[t]) - live[i]["born_ts"]) // clock.BAR for i in ix]))
                 book.mem[ix] = mem
             pend[~book.alive] = 0
             weigh = state.get("weigher") or ensemble_weights     # the learner book brings its own
@@ -132,13 +133,15 @@ def ensemble_weights(agents, router, R, t):
     return w
 
 
-def new_agent(aid, genome, ts_now, X_now, cfg, val):
+def new_agent(aid, genome, ts_now, X_now, cfg, val, R=None, t=None):
+    """R, t: returns and current bar, so the first position already obeys the agent's own risk genes."""
     H = cfg["evolution"]["hidden"]
     eq0 = cfg["limits"]["starting_equity"]
     G = np.array([genome])
     from .brain import MEM
     mem = np.zeros((1, X_now.shape[0], MEM))
-    tgt = decide(decode(G, H), X_now, np.zeros((1, X_now.shape[0])), cfg["limits"]["max_gross_leverage"], mem)[0]
+    tgt = decide(decode(G, H), X_now, np.zeros((1, X_now.shape[0])), cfg["limits"]["max_gross_leverage"], mem,
+                 None if R is None else (np.zeros(1), *risk_inputs(R, len(R) - 1 if t is None else t)))[0]
     return {
         "id": aid, "genome": [round(float(x), 5) for x in genome], "born_ts": int(ts_now),
         "status": "live", "eq": eq0, "peak": eq0, "pos": [0.0] * X_now.shape[0],

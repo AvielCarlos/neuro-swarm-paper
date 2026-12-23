@@ -49,8 +49,8 @@ def load(p, hidden=16):
         with open(f) as fh:
             fwd = json.load(fh)
         old_F, fwd["n_features"] = fwd.get("n_features", 93), N_FEATURES
-        for a in fwd["agents"] if old_F != N_FEATURES else []:   # signals were added: carry genomes over unchanged
-            if len(a["genome"]) == formula.LEN:
+        for a in fwd["agents"]:      # signals or genes were added: carry genomes over unchanged
+            if len(a["genome"]) == formula.LEN and old_F != N_FEATURES:
                 a["genome"] = formula.rewire(a["genome"], old_F)
                 a["key"] = _key(a["genome"])
                 continue
@@ -119,7 +119,7 @@ def winners(p, species, k=8, min_days=5):
     return np.array([a["genome"] for _, a in c]) if c else None
 
 
-def refresh(p, fwd, res, X_now, ts_now, cfg, log=print):
+def refresh(p, fwd, res, X_now, ts_now, cfg, log=print, R=None):
     """After a research batch: add each species' best not-yet-benched candidates (no luck filter:
     live prices decide); retire its weakest members (7+ days in, worst live record) to make room."""
     have = {a["key"] for a in fwd["agents"]}
@@ -141,7 +141,7 @@ def refresh(p, fwd, res, X_now, ts_now, cfg, log=print):
         g = res["Gs"][m["species"]][m["idx"]]
         a = live.new_agent(f"F{fwd['next_id']:03d}", g, ts_now, X_now, cfg,
                            {k: m.get(k) for k in ("species", "swarm", "kind", "val_sharpe", "val_score", "test_ret",
-                                                  "dsr", "rc_p", "failed")})
+                                                  "dsr", "rc_p", "failed")}, R=R)
         a["key"] = _key(g)
         a["species"] = m["species"]
         fwd["agents"].append(a)
@@ -222,7 +222,7 @@ def judge(fwd, ts, R, cfg, log=print):
     return passed
 
 
-def promote(state, fwd, passed, ts_now, X_now, cfg, log=print):
+def promote(state, fwd, passed, ts_now, X_now, cfg, log=print, R=None):
     """Move forward-proven candidates into the live swarm (respecting the live-agent cap)."""
     lim = cfg["deploy_gate"]
     alive = [a for a in state["agents"] if a["status"] == "live"]
@@ -231,7 +231,7 @@ def promote(state, fwd, passed, ts_now, X_now, cfg, log=print):
         aid = f"A{state['next_id']:03d}"
         state["next_id"] += 1
         val = dict(a["val"], forward=a["forward"], from_bench=a["id"])
-        state["agents"].append(live.new_agent(aid, a["genome"], ts_now, X_now, cfg, val))
+        state["agents"].append(live.new_agent(aid, a["genome"], ts_now, X_now, cfg, val, R=R))
         a["status"] = "promoted"
         fwd["promoted"].append([int(ts_now), a["id"], aid])
         msg = (f"{aid} promoted from the forward-test bench ({a['id']}): {a['forward']['days']:.0f} days on live prices, "
