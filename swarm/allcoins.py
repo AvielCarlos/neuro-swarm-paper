@@ -302,7 +302,10 @@ def main(root):
     if (C[-1] > 0).sum() < 0.97 * (C[-2] > 0).sum():       # today's files are still being published
         C, V, F, days = C[:-1], V[:-1], F[:-1], days[:-1]
     new = st["last_day"] is None or days[-1] > st["last_day"]
-    if not new and "rules" in st and os.path.exists(os.path.join(root, "state", "trials.json")):
+    tp = os.path.join(root, "state", "trials.json")
+    tr = json.load(open(tp)) if os.path.exists(tp) else {}
+    done = all(tr.get(k, {}).get("last_day") == int(days[-1]) for k in ("brake", "supply", "crowd", "joint"))
+    if not new and "rules" in st and done:
         print("nothing new", iso(days[-1]))
         return
     W, r, parts = targets(C, V, F)
