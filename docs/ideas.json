@@ -1,5 +1,5 @@
 {
-"updated": 1798049781,
+"updated": 1798049962,
 "next": null,
 "past": {
 "years": [
@@ -311,7 +311,7 @@
 "name": "Bet against the coins small traders pile into",
 "market": "any",
 "result": "trial",
-"why": "The one new idea that passed the bar set beforehand. Coins that most small accounts bet on tend to lag. About half the gain is fees collected from the crowd.",
+"why": "The one new idea that passed the bar set beforehand. Coins that most small accounts bet on tend to lag. More than half the gain is fees collected from the crowd.",
 "tune": 0.48,
 "exam": 0.84
 },

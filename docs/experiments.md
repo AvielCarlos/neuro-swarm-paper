@@ -71,9 +71,9 @@ Bar fixed beforehand: average Sharpe over **all** settings above 0.3 in both per
 | Breadth | 0.04 | -0.34 | Fails |
 | Stock market mood | -0.33 | -0.40 | Fails |
 
-**Attacking the crowd rule** (average of all 8 settings, ratio data starts in late 2021): 2022-23 Sharpe 1.03; 2024-26 Sharpe 1.20, t 2.05, positive in 2024, 2025 and 2026. A day late with double fees: 0.77. 20 of 20 random halves of the coins positive. Coins shuffled 12 times: average -0.07, best 1.03, real 1.66 (before fees). After removing what the four rules explain: 1.64 in 2022-23, 0.95 in 2024-26. Weak spots: without its 10 best coins the exam profit is about zero, the wider settings (top 150, 30-day change) lost in the tuning years, over half of the gain is funding received, and with about 18 ideas tested in one day one pass by luck is quite possible.
+**Attacking the crowd rule** (average of all 8 settings, ratio data starts in late 2021): 2022-23 Sharpe 1.03; 2024-26 Sharpe 1.20, t 2.05, positive in 2024, 2025 and 2026. A day late with double fees: 0.77. 20 of 20 random halves of the coins positive. Signals handed to the wrong coins 20 times (before fees): 2022-23 average -0.27, best 0.82, real 1.44; 2024-26 average 0.07, best 1.31, real 1.66. After removing what the four rules explain: 1.64 in 2022-23, 0.95 in 2024-26. Weak spots: without its 10 best coins the exam profit is about zero, the wider settings (top 150, 30-day change) lost in the tuning years, over half of the gain is funding received, and with about 18 ideas tested in one day one pass by luck is quite possible.
 
-**Attacking the supply rule** (average of all 6 settings): 2024-26 Sharpe 1.44, t 2.45; late with double fees 1.21; shuffled coins average 0.13, best 1.12, real 1.62; without its 10 best coins about zero; 2022-23 lost 4.9% a year.
+**Attacking the supply rule** (average of all 6 settings): 2024-26 Sharpe 1.44, t 2.45; late with double fees 1.21; signals handed to the wrong coins 20 times average 0.05, best 0.72, real 1.67; without its 10 best coins about zero; 2022-23 lost 4.9% a year.
 
 **Joint book**, a third each of the four rules, crowd and supply: 2022-23 Sharpe 0.67, 2024-26 Sharpe 1.97, worst drop 3%. The supply rule was let in after seeing 2024-26, so that number is flattering. It is a paper trial, not a result.
 
