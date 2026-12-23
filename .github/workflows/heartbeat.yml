@@ -56,6 +56,13 @@ jobs:
               echo "$(date -u) starting a high-frequency lab batch"
               gh api -X POST repos/$REPO/actions/workflows/hf.yml/dispatches -f ref=main -f 'inputs[minutes]=90' || true
             fi
+            # all-coins team: one paper step a day, once yesterday's public files are out (about 10:00 UTC)
+            if [ $((i % 3)) = 0 ] && [ "$(date -u +%-H)" -ge 11 ] && [ "$(active allcoins.yml)" = "0" ]; then
+              LAST=$(python -c "import json;print(json.load(open('state/allcoins.json'))['last_day'])" 2>/dev/null || echo 0)
+              if [ "$LAST" -lt $(( $(date +%s) / 86400 - 1 )) ]; then
+                gh api -X POST repos/$REPO/actions/workflows/allcoins.yml/dispatches -f ref=main || true
+              fi
+            fi
             # 5-minute forward bench: HF candidates paper-trade the newest live 5-minute prices
             git pull -q --rebase --autostash || true     # pick up the latest bench from HF batches
             if python run.py --hf forward; then

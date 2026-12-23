@@ -1,0 +1,61 @@
+# Idea log
+
+Every idea tried, what happened, and whether it is closed. **Rule: a closed idea is not run again** unless there is new data or a found bug.
+
+**How ideas are judged.** Settings are chosen on 2020-23 only. Then one look at 2024-26. All costs are charged. The more ideas are tried, the more likely one looks good by luck, so nothing counts as proven until it also earns on live paper prices after its rules were frozen.
+
+## Open
+
+| Idea | Result | Next |
+|---|---|---|
+| **All-coins team**: momentum, low beta, trend and funding, every Binance coin incl. dead ones | At the 8% yearly swing it runs at: 2020-26 about +10%/yr, Sharpe 1.18, t 3.0, worst drop 18%, 6 of 7 years up. On 2024-26 alone: Sharpe 0.96, t 1.6, while the average coin lost about half its value a year | Live on paper, rules frozen 23 Dec 2026 |
+
+How that team was attacked (2024-26 unless stated):
+- Same books with coins swapped at random, 2020-26, no fees: 40 copies averaged Sharpe 0.07, best 0.77. The real one scored 1.40.
+- Random half of the coins: profitable 20 out of 20 times.
+- **Weak spot:** without its 5 best coins Sharpe falls from 0.96 to 0.37, and without its 10 best coins to about zero. It lives off a few big moves.
+- **Weak spot:** the funding rule lost money in 2024-26 (-6%/yr). It stays in, because dropping it now would be hindsight.
+- The low beta and trend ideas had already been seen on 2024-26 prices of our 50 coins, so that exam was not fully blind.
+- It trails off: 2024 best, 2026 weakest.
+
+## Closed, 22-23 Dec 2026
+
+Sharpe on tuning years / exam years. Our 50 coins, 0.2% a side, unless stated.
+
+| Idea | Tune | Exam | Verdict |
+|---|---:|---:|---|
+| Low volatility coins beat wild ones | 0.02 | 0.69 | Nothing in tuning; on all coins 0.18 |
+| Lottery-like coins lose | 0.09 | 0.43 | Too weak |
+| Skewed coins | 0.06 | -0.45 | Fails |
+| Hard-to-trade coins pay more | 0.74 | -0.89 | Reversed |
+| Small coins pay more | 0.80 | -0.70 | Reversed |
+| Growing trading volume | 0.54 | 0.09 | Gone |
+| Momentum with the market removed | 0.26 | -0.41 | Fails |
+| Smooth climbers | 0.30 | -0.25 | Fails |
+| Coins near their high | 0.23 | 0.13 | Too weak |
+| US hours against Asian hours | -0.33 | -1.19 | Fails |
+| Pairs that snap back | -0.11 | -1.19 | Fails |
+| Factor-model leftovers snap back | -0.86 | -2.03 | Fails, fees |
+| Bitcoin against altcoins | 0.50 | -0.25 | Fails |
+| Buy after crashes | 0.30 | 0.43 | Too weak |
+| Day of the week | 0.49 | -0.26 | Fails |
+| Breakout with trailing stop | 1.15 | 0.37 | Same thing as trend |
+| Machine learning ranks coins (ridge and trees) | 0.00 | -0.77 | Fails |
+| New listings fade (all coins) | 0.41 | -0.05 | Fails |
+| Coins losing popularity (all coins) | 0.07 | 0.10 | Too weak |
+| Crowded side gets squeezed (all coins) | 0.18 | 1.05 | Nothing in tuning, so the exam may be luck |
+| Funding harvest, spot against perpetual (all coins) | 7.75 | 4.90 | Real but gone: +22% in 2021, about 0% in 2025 and 2026 |
+| Trend on 23 stock, bond, gold and currency funds (tuned 2006-15, exam 2016-26) | 0.92 | 0.22 | Too weak since 2016 |
+| Selling Bitcoin and Ether options volatility (first half / second half) | t 2.6 / 0.4 | t -0.3 / -2.0 | Stopped working |
+
+## Closed earlier
+
+| Idea | Verdict |
+|---|---|
+| Evolved swarm on 50 coins, picked by practice score, 20 quarters | -20% over 5 years. Reading the market made agents 3.6% a year *worse* than scrambled signals (t -2.7). Practice score did not predict results |
+| Learner that weights agents by live results | +1% over 5 years, no edge |
+| 468 plain bots: 14 styles, 4 hours to 6 months, 3 market conditions | None passed; moves shorter than 3 days lose to fees |
+| Switching bots by market condition | No better than one team for all conditions |
+| Order flow data | No gain once the test halves were swapped |
+| Screening signals before evolution | Invalid, run during a bug. Not repeated |
+| 5- and 15-minute trading | Loses to fees |

@@ -111,6 +111,12 @@ def write(p, state, cfg, ts, close, halted):
             sh = ", ".join(f"{k} {v:.0%}" for k, v in lr["species_share"].items())
             md += ["", f"**Learner** (trades every bench candidate, weighted only by live results; {lr['status']}): "
                    f"{lr['ret']:+.1%} vs market {lr['market']:+.1%} over {lr['days']:.1f} days. Current weight: {sh}."]
+        fp = os.path.join(p["state"], "allcoins.json")
+        if os.path.exists(fp):
+            ac = json.load(open(fp))
+            n = len([h for h in ac["hist"] if ac["start_day"] is not None and h[0] >= ac["start_day"]])
+            md += ["", f"**All-coins team** (4 fixed rules, every Binance coin; {ac['status']}): {ac['eq'] / 10000 - 1:+.1%} "
+                   f"after {n} live days. [Details](docs/allcoins.md), [everything tried so far](docs/experiments.md)."]
         md += ["", "Sharpe on under ~2 weeks of hourly data is mostly noise; read it at the 30-day mark.", "",
                "## Agents", "", "| Agent | Status | Born (UTC) | Equity | Return | Sharpe | Max DD | Val Sharpe at deploy |",
                "|---|---|---|---:|---:|---:|---:|---:|"]
