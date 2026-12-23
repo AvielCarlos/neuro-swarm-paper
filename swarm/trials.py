@@ -2,14 +2,20 @@
 
 supply   bet against coins whose published release schedule adds the most new supply in the next 7 to 60 days,
          and hold the ones that add least (dollar neutral, equal parts of six settings, 8% volatility target)
+crowd    bet against coins where the most small accounts are betting on a rise (or have piled in over 30 days),
+         and hold the ones they bet against (dollar neutral, equal parts of eight settings, 8% volatility target)
+joint    the four frozen rules, supply and crowd together, a third each, scaled back to 8% volatility
 brake    the four frozen rules, at half size while the average big coin is down more than 15% over 10 days
 
 The four frozen rules themselves are untouched by this file. Schedules: DefiLlama's free dataset files.
+Long/short account ratios: Binance's public archive.
 """
+import io
 import json
 import os
 import time
 import urllib.request
+import zipfile
 from concurrent.futures import ThreadPoolExecutor
 
 import numpy as np
@@ -76,8 +82,33 @@ def fetch_supply(syms, days):
     return out
 
 
-def supply_book(C, V, supply):
-    """Target weights at every close, before volatility scaling."""
+def fetch_crowd(syms, days, V, back=150):
+    """Accounts betting on a rise per account betting on a fall, at the end of each day. nan = unknown."""
+    T, X = len(days), np.full(V.shape, np.nan)
+    v30 = np.nan_to_num(A.roll(V, 30))
+    first = max(0, T - back)
+    big = np.unique(np.argsort(-v30[first:], 1)[:, :170])      # every coin that was in the top 150 lately
+    names = {int(d): str(np.datetime64(int(d), "D")) for d in days[first:]}
+    P = f"{A.UM}/daily/metrics/"
+    jobs = [(t, j, f"{A.BASE}/{P}{syms[j]}/{syms[j]}-metrics-{names[int(days[t])]}.zip")
+            for j in big for t in range(first, T) if V[t, j] > 0]
+
+    def one(q):
+        b = A._get(q[2])
+        if b:
+            z = zipfile.ZipFile(io.BytesIO(b))
+            c = z.read(z.namelist()[0]).decode().strip().split("\n")[-1].split(",")
+            x = float(c[6].strip('"') or 0) if len(c) > 6 else 0
+            if x > 0:
+                X[q[0], q[1]] = x
+
+    with ThreadPoolExecutor(40) as ex:
+        list(ex.map(one, jobs))
+    return X
+
+
+def _basics(C, V):
+    """-> trading today, days listed, 30-day volatility, size rank (0 = most traded)"""
     T, N = C.shape
     on = C > 0
     r = np.zeros((T, N))
@@ -91,10 +122,24 @@ def supply_book(C, V, supply):
     for t in range(T):
         i = np.where(on[t] & (V[t] > 0))[0]
         rank[t, i[np.argsort(-np.nan_to_num(v30[t, i]))]] = np.arange(len(i))
-    now = supply[:T]
-    ok = (rank < 300) & (np.cumsum(on, 0) >= 62) & np.isfinite(now)
-    grow = [np.where(now > 0, np.log(supply[n:n + T] / now), np.nan) for n in HORIZONS]
+    return on, np.cumsum(on, 0), vol, rank
+
+
+def supply_book(C, V, supply):
+    """Target weights at every close, before volatility scaling."""
+    on, age, vol, rank = _basics(C, V)
+    now = supply[:len(C)]
+    ok = (rank < 300) & (age >= 62) & np.isfinite(now)
+    grow = [np.where(now > 0, np.log(supply[n:n + len(C)] / now), np.nan) for n in HORIZONS]
     return np.mean([A._stagger(A._long_short(-g, ok, vol), h) for g in grow for h in HOLDS], 0) * on
+
+
+def crowd_book(C, V, ratio):
+    on, age, vol, rank = _basics(C, V)
+    x = np.log(ratio)
+    rise = x - np.vstack([np.full((30, C.shape[1]), np.nan), x[:-30]])
+    return np.mean([A._stagger(A._long_short(-s, (rank < k) & (age >= 62), vol), h)
+                    for s in (x, rise) for k in (50, 150) for h in HOLDS], 0) * on
 
 
 def scaled(W, C, F, r):
@@ -129,10 +174,16 @@ def run(root, syms, days, C, V, F, W, r, kill=False):
     books["brake"] = B
     if n >= 80:                                    # source down: keep yesterday's targets rather than trade on half the coins
         books["supply"] = scaled(supply_book(C, V, supply), C, F, r)
+    ratio = fetch_crowd(syms, days, V)
+    m = int(np.isfinite(ratio[-1]).sum())
+    if m >= 100:
+        books["crowd"] = scaled(crowd_book(C, V, ratio), C, F, r)
+    if "supply" in books and "crowd" in books:
+        books["joint"] = scaled((W + books["supply"] + books["crowd"]) / 3, C, F, r)
     for k, w in books.items():
         s = st.setdefault(k, A.new_state())
         if s["last_day"] is None or days[-1] > s["last_day"]:
             A.step(s, syms, days, C, F, w, r, time.time(), kill)
-    st["info"] = dict(schedules=n, brake_on=on)
+    st["info"] = dict(schedules=n, crowd=m, brake_on=on)
     json.dump(st, open(p, "w"), separators=(",", ":"))
     print("trials:", {k: (round(s["eq"], 2), len(s["hist"])) for k, s in st.items() if k != "info"}, st["info"])
