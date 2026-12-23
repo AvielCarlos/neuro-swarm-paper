@@ -1,0 +1,20 @@
+name: lab-data
+# Free public market history for the idea lab. PAPER RESEARCH ONLY: no keys, no orders.
+on:
+  workflow_dispatch: {}
+permissions:
+  contents: write
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: main }
+      - run: python tools/lab_data.py
+      - run: |
+          git config user.name "swarm-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/lab
+          git diff --cached --quiet || git commit -m "Idea lab market history"
+          for i in 1 2 3; do git pull --rebase --autostash -q && git push -q && break; sleep 5; done
