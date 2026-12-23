@@ -48,6 +48,35 @@ Sharpe on tuning years / exam years. Our 50 coins, 0.2% a side, unless stated.
 | Trend on 23 stock, bond, gold and currency funds (tuned 2006-15, exam 2016-26) | 0.92 | 0.22 | Too weak since 2016 |
 | Selling Bitcoin and Ether options volatility (first half / second half) | t 2.6 / 0.4 | t -0.3 / -2.0 | Stopped working |
 
+## Tested 23 December: rules for rising, falling, sideways and crashing markets
+
+Bar fixed beforehand: average Sharpe over **all** settings above 0.3 in both periods, and the chosen setting still above 0.3 in 2024-26 when traded a day late with double fees. Numbers are that all-settings average.
+
+| Idea | 2020-23 | 2024-26 | Verdict |
+|---|---:|---:|---|
+| Bet against coins small traders pile into (accounts long per account short: level and 30-day change) | 0.48 | 0.84 | **Passes.** Paper trial `crowd` |
+| Bet against coins whose supply is about to grow fastest | -0.63 | 1.20 | Misses the bar, but only 5 to 37 coins had schedules in the early years. Paper trial `supply` |
+| Four rules at half size after the market falls 15% in 10 days | 1.62 | 1.14 | Hardly differs from no brake (1.47 / 1.02), version picked with hindsight. Paper trial `brake` |
+| Crowd fear: buy when the whole market pays to be short | 0.29 | 0.45 | Just misses |
+| Follow big traders against small ones | 0.21 | 0.36 | Fails |
+| Fee collector only at high funding | 4.04 | -0.61 | Used to pay, gone since 2024 |
+| Hold coins while stablecoin supply grows | 1.02 | 0.22 | Fails |
+| Short before big token unlocks | -0.29 | 0.64 | Fails |
+| Buy after big token unlocks | 0.24 | -0.68 | Fails |
+| Open interest large next to volume | -0.11 | -0.79 | Fails |
+| Open interest grew most | -0.31 | -0.58 | Fails |
+| Hot money (perpetual volume dwarfs spot), level / rising | -0.49 / -0.21 | -0.05 / -1.11 | Fails |
+| Linked coins: follow the closest peers | -0.40 | -0.20 | Fails |
+| Fear and greed index: buy fear / sell greed | -0.29 / -1.18 | 0.09 / 0.06 | Fails |
+| Breadth | 0.04 | -0.34 | Fails |
+| Stock market mood | -0.33 | -0.40 | Fails |
+
+**Attacking the crowd rule** (average of all 8 settings, ratio data starts in late 2021): 2022-23 Sharpe 1.03; 2024-26 Sharpe 1.20, t 2.05, positive in 2024, 2025 and 2026. A day late with double fees: 0.77. 20 of 20 random halves of the coins positive. Coins shuffled 12 times: average -0.07, best 1.03, real 1.66 (before fees). After removing what the four rules explain: 1.64 in 2022-23, 0.95 in 2024-26. Weak spots: without its 10 best coins the exam profit is about zero, the wider settings (top 150, 30-day change) lost in the tuning years, over half of the gain is funding received, and with about 18 ideas tested in one day one pass by luck is quite possible.
+
+**Attacking the supply rule** (average of all 6 settings): 2024-26 Sharpe 1.44, t 2.45; late with double fees 1.21; shuffled coins average 0.13, best 1.12, real 1.62; without its 10 best coins about zero; 2022-23 lost 4.9% a year.
+
+**Joint book**, a third each of the four rules, crowd and supply: 2022-23 Sharpe 0.67, 2024-26 Sharpe 1.97, worst drop 3%. The supply rule was let in after seeing 2024-26, so that number is flattering. It is a paper trial, not a result.
+
 ## Closed, breeding formulas on every Binance coin
 
 Formulas over 23 slow signals (trend, funding, volume, risk, age, market state), bred only on earlier years and judged on the next one, fees and a day's delay included.

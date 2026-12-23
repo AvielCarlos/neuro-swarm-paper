@@ -1,5 +1,5 @@
 {
-"updated": 1798049045,
+"updated": 1798049781,
 "next": null,
 "past": {
 "years": [
@@ -306,6 +306,46 @@
 "why": "Anything faster than 3 days lost to fees.",
 "tune": null,
 "exam": null
+},
+{
+"name": "Bet against the coins small traders pile into",
+"market": "any",
+"result": "trial",
+"why": "The one new idea that passed the bar set beforehand. Coins that most small accounts bet on tend to lag. About half the gain is fees collected from the crowd.",
+"tune": 0.48,
+"exam": 0.84
+},
+{
+"name": "Four rules, crowd and supply as one team",
+"market": "any",
+"result": "trial",
+"why": "They lose at different times, so together the swings are smaller. The mix was put together after seeing the test, so only live trading can prove it.",
+"tune": null,
+"exam": 1.97
+},
+{
+"name": "Bet against coins with the most open bets",
+"market": "falling",
+"result": "fail",
+"why": "Lost badly.",
+"tune": -0.11,
+"exam": -0.79
+},
+{
+"name": "Bet against coins where open bets grow fastest",
+"market": "falling",
+"result": "fail",
+"why": "Lost in both periods.",
+"tune": -0.31,
+"exam": -0.58
+},
+{
+"name": "Follow big traders against small ones",
+"market": "any",
+"result": "fail",
+"why": "Too weak, and gone after a day's delay.",
+"tune": 0.21,
+"exam": 0.36
 }
 ]
 }
