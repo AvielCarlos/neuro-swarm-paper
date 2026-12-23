@@ -7,7 +7,7 @@ Closed ideas: read /home/user/neuro-swarm-paper/docs/experiments.md first. A clo
 ## Bench
 `cd /home/user/hunt; OMP_NUM_THREADS=1 timeout 170 python3 -W ignore yourfile.py`, with `import sys; sys.path.insert(0,'/home/user/hunt'); import h`. Read h.py first (short).
 You see 2020 to 2023 only. **Never open anything in sealed/, /tmp/bn, /mnt/project-files/swarm-research, or data after 2023 in the repo.** If you download newer rows, do not look at any number, chart or statistic after 2023: save through `h.save_extra`, which hides them, and check only coverage up to 2023.
-Work in /home/user/hunt/teams/<team>/ and only there (plus ideas/ and save_extra).
+The folder sealed/raw is closed to all teams. Work in /home/user/hunt/teams/<team>/ and only there (plus ideas/ and save_extra).
 4 CPU cores and 15 GB are shared by 5 teams: one process at a time each, never more than 3 GB, no busy loops. Downloads of up to 24 threads are fine. Bash calls stop at 120 s unless you set a longer timeout; use background runs for long downloads and keep them resumable.
 
 ## What counts
@@ -40,3 +40,4 @@ Every idea scored with its numbers (including failures and why), ideas skipped a
 Per coin: wiki_coins (Wikipedia page views of ~50 big coins, chosen in 2026, so it favours survivors).
 Whole market (T,): wiki_bitcoin, wiki_crypto, wiki_ethereum, defi_tvl, hn_stories (Hacker News), sp500, vix, us10y, dollar, nasdaq (from late 2021).
 data/x_markets_raw.npz: closes of ETFs and Deribit's implied volatility index, own symbols, gaps on days without trading (open it with np.load).
+Added for team earnings: `fund` (T,N,5) = fees, revenue kept by the protocol, revenue paid to coin holders, DEX trading volume, value locked on the chain; dollars per day, one-day lag, nan = no data. `released` (T,N) = tokens out so far from the published schedules (about 150 coins, schedules as published today). Which project feeds which coin: data/fund_sources.json.

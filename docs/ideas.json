@@ -1,5 +1,5 @@
 {
-"updated": 1798065815,
+"updated": 1798068065,
 "next": null,
 "past": {
 "years": [
@@ -529,6 +529,46 @@
 "result": "fail",
 "why": "Jumpy winners kept winning.",
 "tune": -1.58,
+"exam": null
+},
+{
+"name": "Buy projects cheap for the fees they earn",
+"market": "any",
+"result": "fail",
+"why": "Passed on 2020 to 2023, then made about nothing on 2024 to 2026.",
+"tune": 1.43,
+"exam": 0.13
+},
+{
+"name": "Buy projects whose fees grow faster than their price",
+"market": "rising",
+"result": "fail",
+"why": "Close, but short of the mark.",
+"tune": 0.96,
+"exam": null
+},
+{
+"name": "Hold coins while total project fees grow",
+"market": "rising",
+"result": "fail",
+"why": "Lost.",
+"tune": -0.37,
+"exam": null
+},
+{
+"name": "Buy blockchains gaining deposits faster than price",
+"market": "rising",
+"result": "fail",
+"why": "Lost.",
+"tune": -0.53,
+"exam": null
+},
+{
+"name": "Project fees against betting volume",
+"market": "any",
+"result": "fail",
+"why": "Lost.",
+"tune": -0.68,
 "exam": null
 }
 ]

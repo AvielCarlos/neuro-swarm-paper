@@ -77,6 +77,20 @@ Bar fixed beforehand: average Sharpe over **all** settings above 0.3 in both per
 
 **Joint book**, a third each of the four rules, crowd and supply: 2022-23 Sharpe 0.67, 2024-26 Sharpe 1.97, worst drop 3%. The supply rule was let in after seeing 2024-26, so that number is flattering. It is a paper trial, not a result.
 
+## Project earnings, 23 December: one idea reached the exam and failed it
+
+Data: DefiLlama fees, revenue, trading volume and value locked (workflow `lab-fundamentals`), matched to coins. Thin: 15 usable coins only from February 2021, about 45 by the end of 2023. The source fills history in afterwards and only the 500 biggest projects were taken, so the past looks a little better than it was.
+
+| Idea | 2020-23 Sharpe | t | t beyond running rules | 2024-26 Sharpe | Verdict |
+|---|---:|---:|---:|---:|---|
+| Cheap against its own past price-to-fees, recent return taken out | 1.43 | 2.43 | 2.04 | **0.13** (t 0.22) | Fails the exam: -8.5% in 2024, -3.2% in 2025, +15.7% in 2026; below zero with double fees and a day's delay |
+| Fees growing faster than price | 0.96 | 1.63 | 1.42 | not looked at | Misses the bar |
+| Total fee growth as market timer | -0.37 | -0.62 | -0.35 | not looked at | Fails |
+| Value locked growing beyond price | -0.53 | -0.81 | -0.72 | not looked at | Fails |
+| Fees against futures volume | -0.68 | -1.16 | -1.15 | not looked at | Fails |
+
+It had passed every check on 2020-23 (shuffled coins, random halves, delays), so those checks alone do not prove an edge. Ideas looked at so far: 67.
+
 ## Idea hunt, 23 December: five parallel teams, 23 ideas, none sent on
 
 Five agents each took one area (order flow, futures and options, listings and other markets, calendar and hours, attention and world markets). They saw **2020-23 only**. An idea is the plain average of all its settings, fixed before scoring, with no sign flips and at most 6 tries per team.
@@ -115,7 +129,7 @@ Exam pass mark for later rounds, fixed before the hunt: whole-period t above z(1
 - "Short coins just given an extra spot pair" missed by a hair (t 1.95). About 10 coins at a time, a slight look-ahead in its filter, and below zero without its 10 best coins. Closed unless rebuilt with clean data.
 - Fed-meeting days: about 28 meetings, too few to judge. Worth watching live only.
 - Common pattern: most ideas earned in 2020-21 and nothing in 2022-23, and every one except three market timers fell below zero without its 10 best coins.
-- Not tested, because the source can't be reached from the research machine: project earnings (fees, revenue) and developer activity.
+- Not tested, because the source can't be reached from the research machine: developer activity. Project earnings were tested later the same day, see above.
 
 ## Closed, breeding formulas on every Binance coin
 
