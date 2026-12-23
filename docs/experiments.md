@@ -48,6 +48,20 @@ Sharpe on tuning years / exam years. Our 50 coins, 0.2% a side, unless stated.
 | Trend on 23 stock, bond, gold and currency funds (tuned 2006-15, exam 2016-26) | 0.92 | 0.22 | Too weak since 2016 |
 | Selling Bitcoin and Ether options volatility (first half / second half) | t 2.6 / 0.4 | t -0.3 / -2.0 | Stopped working |
 
+## Closed, breeding formulas on every Binance coin
+
+Formulas over 23 slow signals (trend, funding, volume, risk, age, market state), bred only on earlier years and judged on the next one, fees and a day's delay included.
+
+| Bred on data before | Formulas tried | Sharpe in the years it saw | Sharpe in the next, unseen year |
+|---|---:|---:|---:|
+| 2022 | 8,197 | 7.10 | -0.59 |
+| 2023 | 4,577 | 4.33 | -0.57 |
+| 2024 | 2,744 | 3.14 | -0.50 |
+| 2025 | 1,507 | 2.49 | -0.74 |
+| 2026 (short run) | 337 | 2.14 | -0.45 |
+
+Five out of five lost. The harder it searches, the better the past looks and the future does not improve. **Lesson: a big search over price history mostly memorises noise; a few simple rules with a reason behind them did better.** The back-to-back breeding batches were switched off for the same reason.
+
 ## Closed earlier
 
 | Idea | Verdict |

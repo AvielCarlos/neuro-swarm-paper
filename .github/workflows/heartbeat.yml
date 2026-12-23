@@ -1,7 +1,6 @@
 name: heartbeat
 # Backup clock: GitHub's cron can be delayed or skipped, so this job keeps the system moving.
-# Every 10 minutes it checks for a research batch and starts the next one the moment the last
-# one is done (batches run back to back, no idle gap), and the same for the high-frequency lab; every hour it starts a live paper step.
+# Every hour it starts a live paper step, every 10 minutes it steps the 5-minute bench, and once a day the all-coins team.
 # After ~3 hours it restarts itself. Only one heartbeat lives at a time (a newer one cancels the older).
 on:
   workflow_dispatch: {}
@@ -47,15 +46,8 @@ jobs:
             if [ $((i % 6)) = 0 ]; then
               gh api -X POST repos/$REPO/actions/workflows/swarm.yml/dispatches -f ref=main || true
             fi
-            TM=$(active timemachine.yml)                 # the time machine gets every free runner while it runs
-            if [ "$TM" = "0" ] && [ "$(active research.yml)" = "0" ]; then
-              echo "$(date -u) starting a research batch"
-              gh api -X POST repos/$REPO/actions/workflows/research.yml/dispatches -f ref=main -f 'inputs[minutes]=90' || true
-            fi
-            if [ "$TM" = "0" ] && [ "$(active hf.yml)" = "0" ]; then        # 2 more runners, leaving room for the live step
-              echo "$(date -u) starting a high-frequency lab batch"
-              gh api -X POST repos/$REPO/actions/workflows/hf.yml/dispatches -f ref=main -f 'inputs[minutes]=90' || true
-            fi
+            # Breeding batches (research.yml, hf.yml) are switched off since 23 Dec 2026: 20 unseen quarters showed the
+            # evolver adds nothing (docs/experiments.md). They can still be started by hand.
             # all-coins team: one paper step a day, once yesterday's public files are out (about 10:00 UTC)
             if [ $((i % 3)) = 0 ] && [ "$(date -u +%-H)" -ge 11 ] && [ "$(active allcoins.yml)" = "0" ]; then
               LAST=$(python -c "import json;print(json.load(open('state/allcoins.json'))['last_day'])" 2>/dev/null || echo 0)

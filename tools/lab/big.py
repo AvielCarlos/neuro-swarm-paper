@@ -5,10 +5,10 @@ zp,zf=[np.load(f'/tmp/bn/{k}.npz') for k in('perp','fund')];zs=np.load('/tmp/bn/
 bad={'USDCUSDT','BUSDUSDT','FDUSDUSDT','TUSDUSDT','BTCDOMUSDT','DEFIUSDT','FOOTBALLUSDT','BLUEBIRDUSDT','USD1USDT','USDEUSDT'}
 S=[s for s in zp['syms'] if s not in bad];d0=int(zp['day0']);px=zp['A'][:,[list(zp['syms']).index(s) for s in S]];T,N=px.shape[:2]
 def al(z):
-    o=np.zeros((T,N)+z['A'].shape[2:]);sy={s:i for i,s in enumerate(z['syms'])};a=int(z['day0'])-d0;n=len(z['A'])
+    A_=z['A'];o=np.zeros((T,N)+A_.shape[2:]);sy={s:i for i,s in enumerate(z['syms'])};a=int(z['day0'])-d0;n=len(A_)
     for j,s in enumerate(S):
         if s in sy:
-            lo=max(0,a);hi=min(T,a+n);o[lo:hi,j]=z['A'][lo-a:hi-a,sy[s]]
+            lo=max(0,a);hi=min(T,a+n);o[lo:hi,j]=A_[lo-a:hi-a,sy[s]]
     return o
 F=al(zf)[:,:,0];sp=al(zs) if zs is not None else None;C=px[:,:,0];V=px[:,:,3]
 on=C>0;day=np.arange(T)+d0;date=day.astype('datetime64[D]')

@@ -401,8 +401,13 @@ def load_formulas(p):
 
 
 def load_styles(p):
+    from swarm.brain import migrate
+    from swarm import styles
     f = os.path.join(p["state"], "styles.npz")
-    return np.load(f)["G"] if os.path.exists(f) else None
+    if not os.path.exists(f):
+        return None
+    G = migrate(np.load(f)["G"], load_cfg()["evolution"]["hidden"])
+    return G if G is not None and len(G) and G.shape[1] == styles.LEN else None
 
 
 def load_hall(p, cfg):
