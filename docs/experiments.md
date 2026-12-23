@@ -77,6 +77,46 @@ Bar fixed beforehand: average Sharpe over **all** settings above 0.3 in both per
 
 **Joint book**, a third each of the four rules, crowd and supply: 2022-23 Sharpe 0.67, 2024-26 Sharpe 1.97, worst drop 3%. The supply rule was let in after seeing 2024-26, so that number is flattering. It is a paper trial, not a result.
 
+## Idea hunt, 23 December: five parallel teams, 23 ideas, none sent on
+
+Five agents each took one area (order flow, futures and options, listings and other markets, calendar and hours, attention and world markets). They saw **2020-23 only**. An idea is the plain average of all its settings, fixed before scoring, with no sign flips and at most 6 tries per team.
+
+To reach the 2024-26 exam an idea needed t of 2 or more, a Sharpe above 0.3 a day late with double fees, a t of 1.5 or more after removing what the six running rules explain, and both halves positive. None did, **so none was looked up on 2024-26**. That period stays unused for all of them.
+
+Exam pass mark for later rounds, fixed before the hunt: whole-period t above z(1 - 0.10 / ideas looked at), now 62 ideas, so about 2.9; exam t of 1.65 or more; two of three exam years positive; whole-period t of 2 or more beyond the running rules; no weight changes when the future is cut off.
+
+| Idea (2020-23) | Team | Sharpe | t | Late, double fees | Halves | t beyond running rules |
+|---|---|---:|---:|---:|---|---:|
+| Follow buyers in a hurry | lead | 1.12 | 2.09 | 0.77 | 1.73 / 0.30 | 1.38 |
+| Short coins just given an extra spot pair | events | 1.04 | 1.95 | 0.89 | 0.98 / 1.15 | 2.08 |
+| Month turn and Fed days, net of average holding | calendar | 0.86 | 1.60 | 0.42 | 1.21 / 0.38 | 1.92 |
+| Weekday winners over weekend winners | calendar | 0.81 | 1.51 | 0.53 | 1.86 / -0.87 | 1.83 |
+| Easy money: dollar, real rates and credit trend as market timer | attention | 0.68 | 1.27 | 0.64 | 0.43 / 0.88 | 1.32 |
+| Short coins that lost a spot pair unexpectedly | events | 0.49 | 0.92 | 0.30 | 0.93 / -0.27 | 0.34 |
+| Crypto attention beyond what prices explain | attention | 0.46 | 0.87 | 0.42 | 0.52 / 0.49 | 0.60 |
+| Short coins traded in amateur hours | calendar | 0.43 | 0.80 | 0.21 | 1.00 / -0.35 | 1.22 |
+| Hidden premium: leverage demand that capped funding does not show | derivs | 0.23 | 0.43 | -0.21 | 0.58 / -0.32 | 0.54 |
+| Listing wave: short the market when unusually many perpetuals and pairs are added, long when few | events | 0.24 | 0.41 | 0.21 | 0.73 / -0.33 | -0.03 |
+| Implied against realised volatility as market timer | derivs | 0.17 | 0.27 | 0.01 | 0.71 / -0.71 | 0.13 |
+| Calmed-down coins against newly wild coins, momentum taken out | attention | 0.12 | 0.23 | -0.19 | 1.20 / -1.45 | 0.73 |
+| Altcoins against bitcoin when alt traders pay unusually little for leverage | derivs | 0.10 | 0.19 | -0.00 | 0.10 / 0.10 | -0.26 |
+| Asian gains sold back in US hours, more often than usual | calendar | 0.10 | 0.18 | -0.04 | 1.00 / -1.33 | -0.23 |
+| Short coins hot with weak-currency retail | events | 0.00 | 0.00 | -0.38 | -0.21 / 0.37 | 0.11 |
+| Buy forced-selling wicks, short squeeze wicks | derivs | -0.33 | -0.61 | -1.01 | -0.51 / -0.01 | -1.11 |
+| Spot-led buying over perpetual-led buying | flow | -0.35 | -0.66 | -0.48 | -0.41 / -0.28 | -0.18 |
+| Coin-margined against dollar-margined premium | derivs | -0.56 | -0.95 | -0.69 | -0.69 / -0.38 | -0.41 |
+| Follow big-ticket days: gains made on days of unusually large trades | flow | -0.59 | -1.10 | -1.00 | -0.85 / -0.24 | -1.12 |
+| Patient money against fast money: dated futures basis minus funding as timer | derivs | -0.69 | -1.25 | -0.84 | -0.89 / -0.43 | -0.65 |
+| Short coins with a low unit price | events | -1.29 | -2.42 | -1.39 | -2.13 / 0.11 | -2.68 |
+| Short sudden-jump gains | flow | -1.58 | -2.95 | -2.06 | -2.72 / 0.04 | -2.16 |
+| Fade impatient buyers: heavy taker buying that did not lift the price | flow | -1.74 | -3.26 | -2.00 | -2.27 / -1.07 | -2.69 |
+
+- "Follow buyers in a hurry" is the exact opposite of the worst idea, sign taken from 2020-23. It was an open exception to the no-flip rule. It then missed the bar anyway (1.38 against 1.5).
+- "Short coins just given an extra spot pair" missed by a hair (t 1.95). About 10 coins at a time, a slight look-ahead in its filter, and below zero without its 10 best coins. Closed unless rebuilt with clean data.
+- Fed-meeting days: about 28 meetings, too few to judge. Worth watching live only.
+- Common pattern: most ideas earned in 2020-21 and nothing in 2022-23, and every one except three market timers fell below zero without its 10 best coins.
+- Not tested, because the source can't be reached from the research machine: project earnings (fees, revenue) and developer activity.
+
 ## Closed, breeding formulas on every Binance coin
 
 Formulas over 23 slow signals (trend, funding, volume, risk, age, market state), bred only on earlier years and judged on the next one, fees and a day's delay included.

@@ -1,0 +1,2 @@
+import sys; from lib import *
+k=sys.argv[1]; {"A":lambda:h.score("Weekday winners over weekend winners",weekend_gains(),"calendar"),"B":lambda:h.score("Short coins traded in amateur hours (weekend, Asian day)",amateur_hours(),"calendar"),"C":lambda:h.score("Asian gains sold back in US hours, more often than usual",tug(),"calendar"),"D":lambda:h.score("Month turn and Fed days, net of average holding",dates(),"calendar")}[k]()

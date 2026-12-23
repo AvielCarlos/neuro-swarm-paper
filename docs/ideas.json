@@ -1,5 +1,5 @@
 {
-"updated": 1798049962,
+"updated": 1798065815,
 "next": null,
 "past": {
 "years": [
@@ -346,6 +346,190 @@
 "why": "Too weak, and gone after a day's delay.",
 "tune": 0.21,
 "exam": 0.36
+},
+{
+"name": "Hold coins at month turn and before Fed meetings",
+"market": "rising",
+"result": "fail",
+"why": "Close, but short of the mark.",
+"tune": 0.86,
+"exam": null
+},
+{
+"name": "Hold coins when the dollar falls and credit is easy",
+"market": "rising",
+"result": "fail",
+"why": "Up in all four years, but too bumpy to trust.",
+"tune": 0.68,
+"exam": null
+},
+{
+"name": "Bet against coins just given an extra trading pair",
+"market": "any",
+"result": "fail",
+"why": "Closest of the new batch. It leaned on ten coins and just missed the mark.",
+"tune": 1.04,
+"exam": null
+},
+{
+"name": "Follow buyers in a hurry",
+"market": "rising",
+"result": "fail",
+"why": "Faded by 2023 and overlaps rules already running.",
+"tune": 1.12,
+"exam": null
+},
+{
+"name": "Bet against buyers in a hurry",
+"market": "any",
+"result": "fail",
+"why": "Lost every year. Those coins kept rising.",
+"tune": -1.74,
+"exam": null
+},
+{
+"name": "Weekday winners against weekend winners",
+"market": "any",
+"result": "fail",
+"why": "Worked until 2021, then lost.",
+"tune": 0.81,
+"exam": null
+},
+{
+"name": "Bet against coins traded mostly on weekends",
+"market": "any",
+"result": "fail",
+"why": "Only worked in 2020.",
+"tune": 0.43,
+"exam": null
+},
+{
+"name": "Asian gains sold back in US hours",
+"market": "any",
+"result": "fail",
+"why": "Lost three years in a row.",
+"tune": 0.1,
+"exam": null
+},
+{
+"name": "Trade on Wikipedia interest in crypto",
+"market": "rising",
+"result": "fail",
+"why": "Up one year, down the next.",
+"tune": 0.46,
+"exam": null
+},
+{
+"name": "Calmed-down coins against newly wild ones",
+"market": "sideways",
+"result": "fail",
+"why": "Reversed after 2021.",
+"tune": 0.12,
+"exam": null
+},
+{
+"name": "Bet against coins with a hidden price premium",
+"market": "falling",
+"result": "fail",
+"why": "Eaten by fees.",
+"tune": 0.23,
+"exam": null
+},
+{
+"name": "Buy when options are dear compared with real swings",
+"market": "sideways",
+"result": "fail",
+"why": "No steady gain.",
+"tune": 0.17,
+"exam": null
+},
+{
+"name": "Small coins against Bitcoin when borrowing is cheap",
+"market": "rising",
+"result": "fail",
+"why": "About nothing.",
+"tune": 0.1,
+"exam": null
+},
+{
+"name": "Buy forced selling, sell squeezes",
+"market": "crashing",
+"result": "fail",
+"why": "Lost, and fees made it worse.",
+"tune": -0.33,
+"exam": null
+},
+{
+"name": "Coin-backed against dollar-backed futures",
+"market": "any",
+"result": "fail",
+"why": "Lost.",
+"tune": -0.56,
+"exam": null
+},
+{
+"name": "Patient futures money against fast money",
+"market": "any",
+"result": "fail",
+"why": "Lost every year.",
+"tune": -0.69,
+"exam": null
+},
+{
+"name": "Bet against coins that lost a trading pair",
+"market": "falling",
+"result": "fail",
+"why": "Reversed after 2022.",
+"tune": 0.49,
+"exam": null
+},
+{
+"name": "Bet against the market when many coins get listed",
+"market": "falling",
+"result": "fail",
+"why": "No steady gain.",
+"tune": 0.24,
+"exam": null
+},
+{
+"name": "Bet against coins popular in weak-currency countries",
+"market": "any",
+"result": "fail",
+"why": "Nothing there.",
+"tune": 0.0,
+"exam": null
+},
+{
+"name": "Bet against coins with a tiny price",
+"market": "falling",
+"result": "fail",
+"why": "Lost badly in 2021.",
+"tune": -1.29,
+"exam": null
+},
+{
+"name": "Spot buying ahead of futures buying",
+"market": "any",
+"result": "fail",
+"why": "No useful signal.",
+"tune": -0.35,
+"exam": null
+},
+{
+"name": "Follow gains made on days of large trades",
+"market": "rising",
+"result": "fail",
+"why": "No useful signal.",
+"tune": -0.59,
+"exam": null
+},
+{
+"name": "Bet against sudden jumps",
+"market": "sideways",
+"result": "fail",
+"why": "Jumpy winners kept winning.",
+"tune": -1.58,
+"exam": null
 }
 ]
 }
