@@ -126,7 +126,7 @@ Two teams, 7 ideas, 2020-23 only. Pass mark for the whole period: t 3.0, because
 | Bet only where idea families agree | -0.02 | -0.03 | -0.31 | -0.33 / 0.51 | 0.64 |
 | Hold more when calm, less when wild | -0.89 | -1.67 | -0.94 | -1.09 / -0.65 | -0.83 |
 
-**Slowly learned votes** was the only one sent to 2024-26. There it made about 15% a year (Sharpe 1.02, t 1.75, worst drop 10%; 2024 +20%, 2025 +25%, 2026 -0.3%), 0.78 with double fees and a day late. It passed three marks and missed the fourth: t 2.74 over all years against the 3.0 needed. So it does not pass and is not on trial. Doubts: it was designed after seeing how its members did in 2020-23, most of its 2024-26 gain came from 10 coins (Sharpe 0.28 without them), and 2026 is flat. Closed as a test on past prices; only new, live days can add evidence.
+**Slowly learned votes** was the only one sent to 2024-26. There it made about 15% a year (Sharpe 1.02, t 1.75, worst drop 10%; 2024 +20%, 2025 +25%, 2026 -0.3%), 0.78 with double fees and a day late. It passed three marks and missed the fourth: t 2.74 over all years against the 3.0 needed. So it does not pass. It still gets its own paper trial from 24 December, marked "not proven" (`swarm/votes.py`, `state/votes.json`): only new, live days can settle it. Doubts: it was designed after seeing how its members did in 2020-23, most of its 2024-26 gain came from 10 coins (Sharpe 0.28 without them), and 2026 is flat. Closed as a test on past prices. The live version was checked against the test: the same bets on all 2,526 days. It would have lost 3.1% from 1 to 22 December 2026, before the trial began.
 
 ## Project earnings, 23 December: one idea reached the exam and failed it
 

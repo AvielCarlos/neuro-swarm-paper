@@ -1,5 +1,5 @@
 {
-"updated": 1798090401,
+"updated": 1798091534,
 "next": null,
 "past": {
 "years": [
@@ -574,8 +574,8 @@
 {
 "name": "Let 33 weak ideas vote, trust the ones that paid",
 "market": "any",
-"result": "fail",
-"why": "Good in hidden years, but not enough to rule out luck.",
+"result": "trial",
+"why": "Good in hidden years, but not enough to rule out luck. On a paper trial, not proven.",
 "tune": 1.14,
 "exam": 1.02
 },
