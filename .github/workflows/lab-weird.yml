@@ -1,0 +1,20 @@
+name: lab-weird
+# Free public daily series that look unrelated to markets (sun, quakes, air pressure, rivers, Wikipedia topics), saved
+# on the new branch lab-data-weird. Run by hand. PAPER RESEARCH ONLY: no keys, no orders.
+on:
+  workflow_dispatch: {}
+permissions:
+  contents: write
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: main }
+      - run: pip install -q requests && python -u tools/lab_weird.py && ls -la out
+      - run: |
+          git config user.name "swarm-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -q -b lab-data-weird
+          git add -f out && git commit -qm "lab data" && git push -q origin lab-data-weird
