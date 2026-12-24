@@ -1,10 +1,13 @@
 """Research only: long free daily history of stock, bond, commodity, currency and volatility markets.
 out/yahoo.npz   (days, symbols, 6): open, high, low, close, adjusted close, volume
-out/fred.json   {series: [[day, value], ...]}     out/cot.json.gz  weekly futures positions (CFTC)     out/vx.json  VIX futures (Cboe)"""
+out/fred.json   {series: [[day, value], ...]}     out/cot.json.gz  weekly futures positions (CFTC)     out/vx.json  VIX futures (Cboe)
+out/bis.json    central-bank policy rates by country, used where FRED does not answer. Each source runs on its own, so a slow one cannot hold up the rest."""
 import csv
 import gzip
 import io
 import json
+import os
+import threading
 import time
 
 import numpy as np
@@ -28,11 +31,11 @@ IR3TIB01USM156N IR3TIB01EZM156N IR3TIB01JPM156N IR3TIB01GBM156N IR3TIB01AUM156N 
 IRLTLT01DEM156N IRLTLT01JPM156N IRLTLT01GBM156N IRLTLT01AUM156N IRLTLT01CAM156N IRLTLT01CHM156N""".split()
 
 
-def get(u, n=4, **k):
+def get(u, n=4, timeout=60, **k):
     q = None
     for i in range(n):
         try:
-            q = S.get(u, timeout=60, **k)
+            q = S.get(u, timeout=timeout, **k)
             if q.status_code == 200:
                 return q
             if q.status_code == 404:
@@ -44,60 +47,96 @@ def get(u, n=4, **k):
     return None
 
 
-rows, D0 = {}, 8035                                   # 1 Jan 1992
-T = int(time.time() // 86400) - D0
-for s in FUNDS + INDEX:                                # full days only: today's unfinished bar is dropped
-    q = get(f"https://query1.finance.yahoo.com/v8/finance/chart/{requests.utils.quote(s)}?period1=694224000&period2={int(time.time())}&interval=1d&events=div%2Csplit")
-    time.sleep(.4)
-    try:
-        r = q.json()["chart"]["result"][0]
-        b, off = r["indicators"]["quote"][0], r["meta"].get("gmtoffset") or 0
-        a = np.full((T, 6), np.nan, np.float32)
-        adj = (r["indicators"].get("adjclose") or [{}])[0].get("adjclose") or b["close"]
-        for i, t in enumerate(r["timestamp"]):
-            d = (t + off) // 86400 - D0
-            if 0 <= d < T and b["close"][i] is not None:
-                a[d] = [np.nan if x is None else x for x in (b["open"][i], b["high"][i], b["low"][i], b["close"][i], adj[i], b["volume"][i])]
-        rows[s] = a
-    except Exception as ex:
-        print("no data", s, type(ex).__name__, flush=True)
-np.savez_compressed("out/yahoo.npz", syms=np.array(list(rows)), day0=D0, A=np.stack(list(rows.values()), 1))
-print("yahoo", len(rows), "of", len(FUNDS + INDEX), flush=True)
+def dn(s):
+    return int((np.datetime64(s[:10]) - np.datetime64("1970-01-01")).astype(int))
 
-fred = {}
-dn = lambda s: int((np.datetime64(s[:10]) - np.datetime64("1970-01-01")).astype(int))
-for s in FRED:
-    q = get(f"https://fred.stlouisfed.org/graph/fredgraph.csv?id={s}", 3)
-    if q and "," in q.text[:200]:
-        fred[s] = [[dn(a), float(b)] for a, b in (r[:2] for r in list(csv.reader(io.StringIO(q.text)))[1:] if len(r) > 1) if b not in ("", ".")]
-    time.sleep(.5)
-json.dump(fred, open("out/fred.json", "w"), separators=(",", ":"))
-print("fred", len(fred), "of", len(FRED), flush=True)
 
-cols = "report_date_as_yyyy_mm_dd,market_and_exchange_names,cftc_contract_market_code,open_interest_all,noncomm_positions_long_all,noncomm_positions_short_all,comm_positions_long_all,comm_positions_short_all,nonrept_positions_long_all,nonrept_positions_short_all"
-cot, k = [], 0
-while True:
-    q = get("https://publicreporting.cftc.gov/resource/6dca-aqww.json", params={
-        "$select": cols, "$where": "open_interest_all > 20000 AND report_date_as_yyyy_mm_dd > '1998-01-01'", "$order": ":id", "$limit": 50000, "$offset": k})
-    j = q.json() if q else []
-    cot += [[dn(x["report_date_as_yyyy_mm_dd"]), x.get("cftc_contract_market_code"), x.get("market_and_exchange_names")] + [int(float(x.get(c, 0) or 0)) for c in cols.split(",")[3:]] for x in j]
-    k += 50000
-    if len(j) < 50000:
-        break
-with gzip.open("out/cot.json.gz", "wt") as f:
-    f.write(json.dumps(cot, separators=(",", ":")))
-print("cot rows", len(cot), flush=True)
+def yahoo():
+    rows, D0 = {}, 8035                                   # 1 Jan 1992
+    T = int(time.time() // 86400) - D0
+    for s in FUNDS + INDEX:                                # full days only: today's unfinished bar is dropped
+        q = get(f"https://query1.finance.yahoo.com/v8/finance/chart/{requests.utils.quote(s)}?period1=694224000&period2={int(time.time())}&interval=1d&events=div%2Csplit")
+        time.sleep(.4)
+        try:
+            r = q.json()["chart"]["result"][0]
+            b, off = r["indicators"]["quote"][0], r["meta"].get("gmtoffset") or 0
+            a = np.full((T, 6), np.nan, np.float32)
+            adj = (r["indicators"].get("adjclose") or [{}])[0].get("adjclose") or b["close"]
+            for i, t in enumerate(r["timestamp"]):
+                d = (t + off) // 86400 - D0
+                if 0 <= d < T and b["close"][i] is not None:
+                    a[d] = [np.nan if x is None else x for x in (b["open"][i], b["high"][i], b["low"][i], b["close"][i], adj[i], b["volume"][i])]
+            rows[s] = a
+        except Exception as ex:
+            print("no data", s, type(ex).__name__, flush=True)
+    np.savez_compressed("out/yahoo.npz", syms=np.array(list(rows)), day0=D0, A=np.stack(list(rows.values()), 1))
+    print("yahoo", len(rows), "of", len(FUNDS + INDEX), flush=True)
 
-vx = {}
-for y in range(2013, 2028):                            # monthly VIX futures expire 30 days before the next month's third Friday
-    for m in range(1, 13):
-        n = np.datetime64(f"{y + (m == 12)}-{m % 12 + 1:02d}-01")
-        fri = n + (4 - (int(n.astype(int)) + 3) % 7) % 7 + 14
-        for e in (fri - 30, fri - 31):
-            q = get(f"https://cdn.cboe.com/data/us/futures/market_statistics/historical_data/VX/VX_{e}.csv", 1)
-            if q:
-                vx[str(e)] = [[dn(r[0]) if "-" in r[0] else dn(f"{r[0][6:]}-{r[0][:2]}-{r[0][3:5]}"), float(r[5]), float(r[6])]
-                              for r in csv.reader(io.StringIO(q.text)) if len(r) > 6 and r[0][:1].isdigit()]
-                break
-json.dump(vx, open("out/vx.json", "w"), separators=(",", ":"))
-print("vix futures", len(vx), flush=True)
+
+def fred():
+    fred = {}
+    miss = 0
+    for s in FRED:
+        if miss > 2 and not fred:
+            break
+        q = get(f"https://fred.stlouisfed.org/graph/fredgraph.csv?id={s}", 1, 15, headers={"User-Agent": "paper-swarm-research/1.0"})
+        miss += q is None
+        if q and "," in q.text[:200]:
+            fred[s] = [[dn(a), float(b)] for a, b in (r[:2] for r in list(csv.reader(io.StringIO(q.text)))[1:] if len(r) > 1) if b not in ("", ".")]
+        time.sleep(.5)
+    json.dump(fred, open("out/fred.json", "w"), separators=(",", ":"))
+    print("fred", len(fred), "of", len(FRED), flush=True)
+
+
+def bis():
+    areas = "US XM GB AU NZ JP CH CA NO SE MX ZA KR PL HU CZ IL".split()
+    out = {}
+    for a in areas:
+        q = get(f"https://stats.bis.org/api/v1/data/WS_CBPOL/D.{a}/all?format=csv&startPeriod=1992-01-01", 2, 40)
+        if q:
+            r = list(csv.DictReader(io.StringIO(q.text)))
+            out[a] = [[dn(x["TIME_PERIOD"]), float(x["OBS_VALUE"])] for x in r if x.get("OBS_VALUE") not in (None, "", "NaN")]
+    json.dump(out, open("out/bis.json", "w"), separators=(",", ":"))
+    print("bis", {k: len(v) for k, v in out.items()}, flush=True)
+
+
+def cot():
+    cols = "report_date_as_yyyy_mm_dd,market_and_exchange_names,cftc_contract_market_code,open_interest_all,noncomm_positions_long_all,noncomm_positions_short_all,comm_positions_long_all,comm_positions_short_all,nonrept_positions_long_all,nonrept_positions_short_all"
+    rows, k = [], 0
+    while True:
+        q = get("https://publicreporting.cftc.gov/resource/6dca-aqww.json", params={
+            "$select": cols, "$where": "open_interest_all > 20000 AND report_date_as_yyyy_mm_dd > '1998-01-01'", "$order": ":id", "$limit": 50000, "$offset": k})
+        j = q.json() if q else []
+        rows += [[dn(x["report_date_as_yyyy_mm_dd"]), x.get("cftc_contract_market_code"), x.get("market_and_exchange_names")] + [int(float(x.get(c, 0) or 0)) for c in cols.split(",")[3:]] for x in j]
+        k += 50000
+        if len(j) < 50000:
+            break
+    with gzip.open("out/cot.json.gz", "wt") as f:
+        f.write(json.dumps(rows, separators=(",", ":")))
+    print("cot rows", len(rows), flush=True)
+
+
+def vix():
+    vx = {}
+    for y in range(2013, 2028):                            # monthly VIX futures expire 30 days before the next month's third Friday
+        for m in range(1, 13):
+            n = np.datetime64(f"{y + (m == 12)}-{m % 12 + 1:02d}-01")
+            fri = n + (4 - (int(n.astype(int)) + 3) % 7) % 7 + 14
+            for e in (fri - 30, fri - 31):
+                q = get(f"https://cdn.cboe.com/data/us/futures/market_statistics/historical_data/VX/VX_{e}.csv", 1)
+                if q:
+                    vx[str(e)] = [[dn(r[0]) if "-" in r[0] else dn(f"{r[0][6:]}-{r[0][:2]}-{r[0][3:5]}"), float(r[5]), float(r[6])]
+                                  for r in csv.reader(io.StringIO(q.text)) if len(r) > 6 and r[0][:1].isdigit()]
+                    break
+    json.dump(vx, open("out/vx.json", "w"), separators=(",", ":"))
+    print("vix futures", len(vx), flush=True)
+
+
+jobs = [threading.Thread(target=f, daemon=True) for f in (yahoo, fred, bis, cot, vix)]
+for j in jobs:
+    j.start()
+end = time.time() + 25 * 60
+for j in jobs:
+    j.join(max(1, end - time.time()))
+print("not finished:", [n for n, j in zip("yahoo fred bis cot vix".split(), jobs) if j.is_alive()], flush=True)
+os._exit(0)

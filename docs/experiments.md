@@ -77,6 +77,22 @@ Bar fixed beforehand: average Sharpe over **all** settings above 0.3 in both per
 
 **Joint book**, a third each of the four rules, crowd and supply: 2022-23 Sharpe 0.67, 2024-26 Sharpe 1.97, worst drop 3%. The supply rule was let in after seeing 2024-26, so that number is flattering. It is a paper trial, not a result.
 
+## New kinds of technique on crypto, 24 December: one idea judged, a near miss
+
+Two teams, 7 ideas, 2020-23 only. Pass mark for the whole period: t 3.0, because 74 ideas had been scored by then.
+
+| Idea | Sharpe 2020-23 | t | Double fees and a day late | Halves | t beyond the running rules |
+|---|---:|---:|---:|---|---:|
+| Slowly learned votes of 33 weak ideas | 1.14 | 2.13 | 0.81 | 1.46 / 0.68 | 2.58 |
+| Lowest-risk basket, market hedged out | 0.99 | 1.84 | 0.94 | 1.46 / 0.21 | 0.24 |
+| Short wild coins against bitcoin when coins move together more than usual | 0.48 | 0.90 | 0.47 | 0.51 / 0.45 | 1.58 |
+| Equal vote of the same 33 ideas | 0.35 | 0.66 | 0.08 | -0.04 / 1.08 | 1.25 |
+| Drift of statistical factors | 0.08 | 0.15 | -0.14 | 0.51 / -0.60 | -0.81 |
+| Bet only where idea families agree | -0.02 | -0.03 | -0.31 | -0.33 / 0.51 | 0.64 |
+| Hold more when calm, less when wild | -0.89 | -1.67 | -0.94 | -1.09 / -0.65 | -0.83 |
+
+**Slowly learned votes** was the only one sent to 2024-26. There it made about 15% a year (Sharpe 1.02, t 1.75, worst drop 10%; 2024 +20%, 2025 +25%, 2026 -0.3%), 0.78 with double fees and a day late. It passed three marks and missed the fourth: t 2.74 over all years against the 3.0 needed. So it does not pass and is not on trial. Doubts: it was designed after seeing how its members did in 2020-23, most of its 2024-26 gain came from 10 coins (Sharpe 0.28 without them), and 2026 is flat. Closed as a test on past prices; only new, live days can add evidence.
+
 ## Project earnings, 23 December: one idea reached the exam and failed it
 
 Data: DefiLlama fees, revenue, trading volume and value locked (workflow `lab-fundamentals`), matched to coins. Thin: 15 usable coins only from February 2021, about 45 by the end of 2023. The source fills history in afterwards and only the 500 biggest projects were taken, so the past looks a little better than it was.

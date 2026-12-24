@@ -1,5 +1,5 @@
 {
-"updated": 1798068065,
+"updated": 1798088720,
 "next": null,
 "past": {
 "years": [
@@ -569,6 +569,62 @@
 "result": "fail",
 "why": "Lost.",
 "tune": -0.68,
+"exam": null
+},
+{
+"name": "Let 33 weak ideas vote, trust the ones that paid",
+"market": "any",
+"result": "fail",
+"why": "Good in hidden years, but not enough to rule out luck.",
+"tune": 1.14,
+"exam": 1.02
+},
+{
+"name": "The calmest basket of coins, hedged",
+"market": "sideways",
+"result": "fail",
+"why": "Mostly the calm-coins and trend rules again.",
+"tune": 0.99,
+"exam": null
+},
+{
+"name": "Short wild coins when everything moves together",
+"market": "crashing",
+"result": "fail",
+"why": "Pays in crashes, but too weak on its own.",
+"tune": 0.48,
+"exam": null
+},
+{
+"name": "33 weak ideas with one equal vote each",
+"market": "any",
+"result": "fail",
+"why": "The bad ideas cancel the good ones.",
+"tune": 0.35,
+"exam": null
+},
+{
+"name": "Follow hidden common swings",
+"market": "any",
+"result": "fail",
+"why": "Nothing there.",
+"tune": 0.08,
+"exam": null
+},
+{
+"name": "Bet only when different kinds of ideas agree",
+"market": "any",
+"result": "fail",
+"why": "Agreement did not help.",
+"tune": -0.02,
+"exam": null
+},
+{
+"name": "Hold more in calm markets, less in wild ones",
+"market": "any",
+"result": "fail",
+"why": "Lost. Crypto's best runs are wild.",
+"tune": -0.89,
 "exam": null
 }
 ]
