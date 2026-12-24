@@ -240,6 +240,10 @@ def hud(p, state, cfg, ts, close, halted):
         tr = json.load(open(fp))
         out["trials"] = {k: {q: v[q] for q in ("status", "eq", "peak", "start_day", "last_day", "hist")} for k, v in tr.items() if k != "info"}
         out["trials_info"] = tr.get("info")
+        fp = os.path.join(p["state"], "votes.json")            # the voting idea: not proven, its own book
+        if os.path.exists(fp):
+            v = json.load(open(fp))
+            out["trials"]["votes"] = {q: v[q] for q in ("status", "eq", "peak", "start_day", "last_day", "hist")}
     out["learner"] = forward.summary(forward.load(p)).get("learner")
     fp = os.path.join(p["docs"], "ideas.json")
     if os.path.exists(fp):

@@ -61,6 +61,11 @@ jobs:
             # all-coins team: one paper step a day, once yesterday's public files are out (about 10:00 UTC)
             if [ $((i % 3)) = 0 ] && [ "$(date -u +%-H)" -ge 11 ] && [ "$(active allcoins.yml)" = "0" ]; then
               LAST=$(python -c "import json;print(json.load(open('state/allcoins.json'))['last_day'])" 2>/dev/null || echo 0)
+              # until 16:00 UTC the voting trial gets another try if it is behind
+              if [ "$(date -u +%-H)" -lt 16 ] && [ -f state/votes.json ]; then
+                V=$(python -c "import json;print(json.load(open('state/votes.json'))['last_day'])" 2>/dev/null || echo "$LAST")
+                if [ "$V" -lt "$LAST" ]; then LAST=$V; fi
+              fi
               if [ "$LAST" -lt $(( $(date +%s) / 86400 - 1 )) ]; then
                 gh api -X POST repos/$REPO/actions/workflows/allcoins.yml/dispatches -f ref=main || true
               fi
