@@ -1,0 +1,71 @@
+{
+ "name": "Slowly learned votes: every idea starts equal, past losers fade out, signs never flip",
+ "looks": 74,
+ "mark": 3.0,
+ "t_all": 2.74,
+ "sharpe_tune": 1.13,
+ "sharpe_exam": 1.02,
+ "t_exam": 1.75,
+ "exam_late_double": 0.78,
+ "exam_years": {
+  "2024": 20.2,
+  "2025": 25.1,
+  "2026": -0.3
+ },
+ "leftover_t_all": 3.05,
+ "leftover_t_exam": 1.6,
+ "exam_drop": 10.3,
+ "exam_yearly": 14.9,
+ "without_best10_exam": 0.28,
+ "corr": {
+  "momentum": 0.21,
+  "low beta": 0.01,
+  "trend": -0.23,
+  "funding": 0.17,
+  "supply": 0.25,
+  "crowd": -0.02
+ },
+ "each": {
+  "prior 365d, all past, hold 14": [
+   1.39,
+   0.59
+  ],
+  "prior 365d, all past, hold 28": [
+   0.96,
+   0.94
+  ],
+  "prior 365d, fade 1y, hold 14": [
+   1.38,
+   1.11
+  ],
+  "prior 365d, fade 1y, hold 28": [
+   0.94,
+   1.31
+  ],
+  "prior 1095d, all past, hold 14": [
+   1.17,
+   0.59
+  ],
+  "prior 1095d, all past, hold 28": [
+   0.83,
+   0.93
+  ],
+  "prior 1095d, fade 1y, hold 14": [
+   1.1,
+   0.99
+  ],
+  "prior 1095d, fade 1y, hold 28": [
+   0.8,
+   1.15
+  ]
+ },
+ "pass": {
+  "a": false,
+  "b": true,
+  "c": true,
+  "d": true
+ }
+}
+cut 2022-09-15: biggest weight change 0.0
+cut 2024-06-10: biggest weight change 0.0
+cut 2026-02-20: biggest weight change 0.0

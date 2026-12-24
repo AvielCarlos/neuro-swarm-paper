@@ -1,0 +1,55 @@
+{
+ "name": "Cheap against own past price-to-fees, recent return taken out",
+ "looks": 67,
+ "mark": 2.97,
+ "t_all": 2.02,
+ "sharpe_tune": 1.43,
+ "sharpe_exam": 0.13,
+ "t_exam": 0.22,
+ "exam_late_double": -0.06,
+ "exam_years": {
+  "2024": -8.5,
+  "2025": -3.2,
+  "2026": 15.7
+ },
+ "leftover_t_all": 1.93,
+ "leftover_t_exam": 0.39,
+ "exam_drop": 25.7,
+ "exam_yearly": 0.9,
+ "without_best10_exam": -1.16,
+ "corr": {
+  "momentum": -0.04,
+  "low beta": -0.08,
+  "trend": 0.18,
+  "funding": -0.11,
+  "supply": -0.11,
+  "crowd": 0.0
+ },
+ "each": {
+  "past 180d, hold 7": [
+   1.05,
+   0.63
+  ],
+  "past 180d, hold 28": [
+   1.34,
+   -0.12
+  ],
+  "past 365d, hold 7": [
+   1.39,
+   0.14
+  ],
+  "past 365d, hold 28": [
+   1.36,
+   -0.3
+  ]
+ },
+ "pass": {
+  "a": false,
+  "b": false,
+  "c": false,
+  "d": false
+ }
+}
+cut 2022-09-15: biggest weight change 0.0
+cut 2024-06-10: biggest weight change 0.0
+cut 2026-02-20: biggest weight change 0.0

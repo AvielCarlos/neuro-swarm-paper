@@ -77,6 +77,41 @@ Bar fixed beforehand: average Sharpe over **all** settings above 0.3 in both per
 
 **Joint book**, a third each of the four rules, crowd and supply: 2022-23 Sharpe 0.67, 2024-26 Sharpe 1.97, worst drop 3%. The supply rule was let in after seeing 2024-26, so that number is flattering. It is a paper trial, not a result.
 
+## Idea hunt outside crypto, 24 December: five teams, 21 ideas, none sent on
+
+212 funds and currencies (free Yahoo, FRED, CFTC and Cboe history, branch `lab-data-markets`). Teams saw 2005-16 only; 2017-26 stayed hidden and was never used, because nothing qualified. Needed on 2005-16: t of 2, Sharpe above 0.3 at double fees and a day late, both halves positive, and t of 1.5 beyond stocks, bonds, gold and a plain trend.
+
+| Idea | Team | Sharpe | t | Double fees and a day late | Halves | t beyond the plain things |
+|---|---|---:|---:|---:|---|---:|
+| Month-end rebalancing: sell the month's winner of stocks and bonds into month end | volcal | 0.45 | 1.57 | -0.57 | 0.33 / 0.57 | 1.38 |
+| Treasury auction cycle: short before mid-month sales, long after | rates | 0.40 | 1.38 | -0.16 | 0.80 / -0.01 | 1.45 |
+| Short Treasuries sized up against long ones | rates | 0.37 | 1.27 | 0.34 | 0.51 / 0.20 | 0.59 |
+| Known-date buying: month turn, day before holidays, scheduled Fed days (stocks) | volcal | 0.30 | 1.05 | -0.04 | 0.48 / 0.12 | 0.42 |
+| Get paid for insuring hedgers (hedging pressure across futures) | commod | 0.24 | 0.84 | 0.15 | 0.63 / -0.09 | 0.28 |
+| Currency carry, sized to volatility, with and without crash guard | fx | 0.21 | 0.71 | 0.13 | 0.43 / -0.01 | 0.29 |
+| Variance premium (VIX over realised) as timer of stocks against bonds | volcal | 0.17 | 0.58 | 0.08 | 0.39 / -0.16 | 0.89 |
+| Spread-roll commodity funds against front-month funds | commod | 0.16 | 0.50 | -0.03 | 0.45 / -0.19 | 0.35 |
+| Calm sectors and countries over jumpy ones, equal market risk | stocks | 0.09 | 0.31 | -0.03 | -0.33 / 0.53 | 0.22 |
+| Credit spread change points the way for stocks | rates | 0.05 | 0.18 | 0.02 | 0.04 / 0.07 | 0.31 |
+| Momentum of what the group does not explain, sectors and countries | stocks | -0.01 | -0.04 | -0.23 | -0.38 / 0.33 | 0.01 |
+| Currency carry plus long-run value, equal ranks | fx | -0.14 | -0.43 | -0.31 | -0.28 / -0.00 | -0.77 |
+| Currencies whose rate gap is rising against those falling | fx | -0.13 | -0.44 | -0.32 | -0.20 / -0.06 | -0.49 |
+| Stock moves reach credit late (credit net of stocks and Treasuries) | rates | -0.25 | -0.87 | -0.67 | 0.31 / -0.89 | -0.81 |
+| Price levels where a lot of money traded (volume at price) | stocks | -0.25 | -0.87 | -1.20 | -0.16 / -0.34 | -0.62 |
+| Bet against small futures traders across stocks, bonds, currencies and commodities | commod | -0.29 | -1.01 | -0.68 | 0.04 / -0.64 | -1.17 |
+| Dollar carry: all currencies long or short by the average rate gap | fx | -0.48 | -1.65 | -0.51 | -0.44 / -0.51 | -1.89 |
+| Countries that lagged for years catch up | stocks | -0.53 | -1.83 | -0.60 | -0.94 / -0.11 | -1.73 |
+| Fade last weeks' speculator rush in futures | commod | -0.57 | -1.99 | -1.49 | -0.58 / -0.57 | -2.01 |
+| Same calendar month seasonality in countries, sectors, commodities | volcal | -0.88 | -3.05 | -1.39 | -0.89 / -0.89 | -2.94 |
+| Bounce at earlier highs and lows (support and resistance) | stocks | -2.25 | -7.79 | -3.54 | -2.15 / -2.35 | -8.42 |
+
+- **Support and resistance** (asked for by Avi): buying just above an earlier low and shorting just below an earlier high lost 5% a year even before fees. On funds the levels broke more often than they held. The reverse is a breakout rule, already closed.
+- **Volume at price** earned about 4% a year before fees (t 2.3) and fees took about 6%. A slower version is open only as a new idea, prompted by hindsight.
+- **Betting against small traders** does not carry over from crypto to futures markets: nothing there even before fees.
+- Closest: selling the month's winner of stocks and bonds into the month end (t 1.57, 10 of 12 years up), but it loses when traded one day late.
+- Funds list drawn up in 2026, so closed funds are missing. Studies behind the ideas were recalled, not looked up.
+- Yahoo stamps currency and futures days one day early in summer time. Uncorrected, that is a one-day look into the future; fixed in `tools/lab/hunt/prep/markets_build.py`.
+
 ## New kinds of technique on crypto, 24 December: one idea judged, a near miss
 
 Two teams, 7 ideas, 2020-23 only. Pass mark for the whole period: t 3.0, because 74 ideas had been scored by then.

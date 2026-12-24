@@ -1,5 +1,5 @@
 {
-"updated": 1798088720,
+"updated": 1798090401,
 "next": null,
 "past": {
 "years": [
@@ -625,6 +625,174 @@
 "result": "fail",
 "why": "Lost. Crypto's best runs are wild.",
 "tune": -0.89,
+"exam": null
+},
+{
+"name": "Buy at support, sell at resistance (funds)",
+"market": "sideways",
+"result": "fail",
+"why": "The old levels broke more often than they held.",
+"tune": -2.25,
+"exam": null
+},
+{
+"name": "Price levels where lots of money traded (funds)",
+"market": "sideways",
+"result": "fail",
+"why": "A hint of something, but fees ate it.",
+"tune": -0.25,
+"exam": null
+},
+{
+"name": "Sectors and countries beating their own group",
+"market": "any",
+"result": "fail",
+"why": "Nothing left after fees.",
+"tune": -0.01,
+"exam": null
+},
+{
+"name": "Countries that lagged for years catch up",
+"market": "rising",
+"result": "fail",
+"why": "They kept lagging.",
+"tune": -0.53,
+"exam": null
+},
+{
+"name": "Calm sectors and countries over jumpy ones",
+"market": "sideways",
+"result": "fail",
+"why": "Worked for sectors, not for countries.",
+"tune": 0.09,
+"exam": null
+},
+{
+"name": "Short government bonds over long ones",
+"market": "any",
+"result": "fail",
+"why": "Mostly just owning bonds.",
+"tune": 0.37,
+"exam": null
+},
+{
+"name": "Trade around government bond sales",
+"market": "any",
+"result": "fail",
+"why": "Good early on, gone later, and costly.",
+"tune": 0.4,
+"exam": null
+},
+{
+"name": "Company bonds react late to stocks",
+"market": "any",
+"result": "fail",
+"why": "They did not.",
+"tune": -0.25,
+"exam": null
+},
+{
+"name": "Company bond nerves warn about stocks",
+"market": "falling",
+"result": "fail",
+"why": "No better than a coin toss.",
+"tune": 0.05,
+"exam": null
+},
+{
+"name": "Bet against small traders in futures",
+"market": "any",
+"result": "fail",
+"why": "Works in crypto, not here.",
+"tune": -0.29,
+"exam": null
+},
+{
+"name": "Get paid for insuring farmers and miners",
+"market": "any",
+"result": "fail",
+"why": "Worked early, then stopped.",
+"tune": 0.24,
+"exam": null
+},
+{
+"name": "Bet against rushing big speculators",
+"market": "any",
+"result": "fail",
+"why": "Fees took more than it made.",
+"tune": -0.57,
+"exam": null
+},
+{
+"name": "Commodity funds that avoid rolling costs",
+"market": "sideways",
+"result": "fail",
+"why": "Lost every year from 2011 to 2015.",
+"tune": 0.16,
+"exam": null
+},
+{
+"name": "Hold currencies that pay high interest",
+"market": "rising",
+"result": "fail",
+"why": "Lost it all back in 2008 and 2015.",
+"tune": 0.21,
+"exam": null
+},
+{
+"name": "Bet on the dollar by interest rates",
+"market": "any",
+"result": "fail",
+"why": "Wrong for years at a time.",
+"tune": -0.48,
+"exam": null
+},
+{
+"name": "Currencies whose interest is rising",
+"market": "any",
+"result": "fail",
+"why": "Lost.",
+"tune": -0.13,
+"exam": null
+},
+{
+"name": "High-interest and cheap currencies together",
+"market": "any",
+"result": "fail",
+"why": "Cheap currencies stayed cheap.",
+"tune": -0.14,
+"exam": null
+},
+{
+"name": "Buy stocks on month-ends, holidays and Fed days",
+"market": "rising",
+"result": "fail",
+"why": "Too small to cover fees.",
+"tune": 0.3,
+"exam": null
+},
+{
+"name": "Month-end shuffle between stocks and bonds",
+"market": "any",
+"result": "fail",
+"why": "The closest one, but only if traded on the exact day.",
+"tune": 0.45,
+"exam": null
+},
+{
+"name": "Hold stocks when fear costs too much",
+"market": "crashing",
+"result": "fail",
+"why": "One good year, 2008, carried it.",
+"tune": 0.17,
+"exam": null
+},
+{
+"name": "Repeat last year's best months",
+"market": "any",
+"result": "fail",
+"why": "Last year's calendar did not repeat.",
+"tune": -0.88,
 "exam": null
 }
 ]

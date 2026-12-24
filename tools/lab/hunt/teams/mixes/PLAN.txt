@@ -1,0 +1,3 @@
+Fixed before scoring. Call 1 vote. Call 2 learned. Call 3 agree ONLY if call 1's Sharpe is above 0 (same members, so it cannot rescue a losing vote).
+Guess from the ledger: vote about 0 (members' own Sharpes average below 0, netting saves fees); learned 0 to 0.7.
+Not scored: committee of the 8 market timers. Their ledger Sharpes sum to 1.45, so even if unrelated the mix is about 1.45/sqrt(8)=0.5, t about 1. No call spent.
