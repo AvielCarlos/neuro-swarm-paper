@@ -2,7 +2,7 @@
 
 **Paper trading only.** No exchange account, no API keys, no orders. Simulated $10,000 per agent on free Coinbase public hourly candles (BTC, ETH, SOL, XRP, DOGE, ADA, AVAX, LINK, LTC, DOT, BCH, XLM, ATOM, UNI, AAVE, NEAR, FIL, ETC, HBAR, ICP), with 0.2% cost per trade side and financing on leverage and shorts.
 
-Updated 2026-12-24 19:18 UTC. Kill switch off.
+Updated 2026-12-24 20:01 UTC. Kill switch off.
 
 ## Live paper results (6.0 days since first deploy, Dec 18 17:00 UTC)
 
@@ -13,8 +13,8 @@ Blue = swarm consensus (average of live agents), grey = individual agents.
 | Strategy | Equity | Return | Sharpe (ann.) | Max drawdown |
 |---|---:|---:|---:|---:|
 | **Swarm consensus** | $9,752 | -2.5% | -4.53 | 4.0% |
-| Buy & hold, all 20 coins | $10,169 | +1.7% | 2.02 | 8.2% |
-| Buy & hold BTC | $10,667 | +6.7% | 6.49 | 5.6% |
+| Buy & hold, all 20 coins | $10,360 | +3.6% | 4.05 | 8.2% |
+| Buy & hold BTC | $10,909 | +9.1% | 8.94 | 5.6% |
 
 **Learner** (trades every bench candidate, weighted only by live results; live): -0.9% vs market +3.7% over 2.8 days. Current weight: neural 33%, formula 36%, style 32%.
 
@@ -53,6 +53,7 @@ Sharpe on under ~2 weeks of hourly data is mostly noise; read it at the 30-day m
 
 ## Recent events
 
+- Dec 24 16:00 UTC: research run finished: no new genome passed validation + test
 - Dec 24 13:00 UTC: research run finished: no new genome passed validation + test
 - Dec 24 10:00 UTC: research run finished: no new genome passed validation + test
 - Dec 24 07:00 UTC: research run finished: no new genome passed validation + test
@@ -64,7 +65,6 @@ Sharpe on under ~2 weeks of hourly data is mostly noise; read it at the 30-day m
 - Dec 22 09:00 UTC: research run finished: no new genome passed validation + test
 - Dec 22 07:00 UTC: research run finished: no new genome passed validation + test
 - Dec 22 03:00 UTC: research run finished: no new genome passed validation + test
-- Dec 22 00:00 UTC: research run finished: no new genome passed validation + test
 
 Past-year walk-forward replay (12 months, no look-ahead): [docs/replay.md](docs/replay.md)
 
