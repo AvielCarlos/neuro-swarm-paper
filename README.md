@@ -1,0 +1,1 @@
+Daily tables behind the voting-idea paper trial (swarm/votes.py on main). base_* runs to 30 Nov 2026, days/ holds one file per later day. Source: Binance's public archive and DefiLlama. Paper research only.

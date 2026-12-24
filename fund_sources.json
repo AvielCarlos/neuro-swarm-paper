@@ -1,0 +1,2434 @@
+{
+"ETHUSDT": {
+"fees": [
+"ethereum"
+],
+"revenue": [
+"ethereum"
+],
+"holders": [
+"ethereum"
+],
+"chaintvl": [
+"Ethereum"
+]
+},
+"BTCUSDT": {
+"fees": [
+"bitcoin"
+],
+"chaintvl": [
+"Bitcoin"
+]
+},
+"UNIUSDT": {
+"fees": [
+"uniswap-v3",
+"uniswap-v2",
+"uniswap-v4"
+],
+"revenue": [
+"uniswap-v3",
+"uniswap-v4",
+"uniswap-v2"
+],
+"holders": [
+"uniswap-v3",
+"uniswap-v4",
+"uniswap-v2"
+],
+"dexvolume": [
+"uniswap-v3",
+"uniswap-v2",
+"uniswap-v4",
+"uniswap-v1"
+]
+},
+"LDOUSDT": {
+"fees": [
+"lido-liquid-staking"
+],
+"revenue": [
+"lido-liquid-staking"
+],
+"holders": [
+"lido-liquid-staking"
+]
+},
+"TRXUSDT": {
+"fees": [
+"tron"
+],
+"revenue": [
+"tron"
+],
+"holders": [
+"tron"
+],
+"chaintvl": [
+"Tron"
+]
+},
+"BNBUSDT": {
+"fees": [
+"bsc"
+],
+"revenue": [
+"bsc"
+],
+"holders": [
+"bsc"
+],
+"chaintvl": [
+"BSC",
+"Binance"
+]
+},
+"AAVEUSDT": {
+"fees": [
+"aave-v3",
+"aave-v2",
+"aave-v4"
+],
+"revenue": [
+"aave-v3",
+"aave-v2"
+],
+"holders": [
+"aave-v3"
+]
+},
+"METUSDT": {
+"fees": [
+"meteora-dlmm",
+"meteora-damm-v2",
+"meteora-damm-v1",
+"meteora-dynamic-bonding-curve"
+],
+"revenue": [
+"meteora-dlmm",
+"meteora-damm-v2",
+"meteora-dynamic-bonding-curve"
+],
+"holders": [
+"meteora-dynamic-bonding-curve",
+"meteora-dlmm"
+],
+"dexvolume": [
+"meteora-dlmm",
+"meteora-damm-v2",
+"meteora-dynamic-bonding-curve",
+"meteora-damm-v1"
+]
+},
+"HYPEUSDT": {
+"fees": [
+"hyperliquid-perps",
+"hyperliquid-spot-orderbook",
+"hyperliquid-hlp",
+"hyperliquid-l1"
+],
+"revenue": [
+"hyperliquid-perps",
+"hyperliquid-spot-orderbook",
+"hyperliquid-l1"
+],
+"holders": [
+"hyperliquid-perps",
+"hyperliquid-spot-orderbook",
+"hyperliquid-l1",
+"hyperliquid-outcomes"
+],
+"dexvolume": [
+"hyperliquid-spot-orderbook",
+"hyperliquid-outcomes"
+],
+"chaintvl": [
+"Hyperliquid L1"
+]
+},
+"SOLUSDT": {
+"fees": [
+"solana"
+],
+"revenue": [
+"solana"
+],
+"holders": [
+"solana"
+],
+"chaintvl": [
+"Solana"
+]
+},
+"RAYUSDT": {
+"fees": [
+"raydium-amm",
+"launchlab"
+],
+"revenue": [
+"raydium-amm",
+"launchlab",
+"raydium-pool-creation"
+],
+"holders": [
+"raydium-amm",
+"launchlab"
+],
+"dexvolume": [
+"raydium-amm",
+"launchlab"
+]
+},
+"RAYSOLUSDT": {
+"fees": [
+"raydium-amm",
+"launchlab"
+],
+"revenue": [
+"raydium-amm",
+"launchlab",
+"raydium-pool-creation"
+],
+"holders": [
+"raydium-amm",
+"launchlab"
+],
+"dexvolume": [
+"raydium-amm",
+"launchlab"
+]
+},
+"CAKEUSDT": {
+"fees": [
+"pancakeswap-amm",
+"pancakeswap-amm-v3",
+"pancakeswap-prediction",
+"pancakeswap-infinity"
+],
+"revenue": [
+"pancakeswap-amm",
+"pancakeswap-amm-v3",
+"pancakeswap-prediction",
+"pancakeswap-infinity"
+],
+"holders": [
+"pancakeswap-amm",
+"pancakeswap-amm-v3",
+"pancakeswap-prediction",
+"pancakeswap-infinity",
+"pancakeswap-lottery",
+"pancakeswap-stableswap"
+],
+"dexvolume": [
+"pancakeswap-amm-v3",
+"pancakeswap-amm",
+"pancakeswap-stableswap",
+"pancakeswap-infinity",
+"pancakeswap-amm-v1",
+"pancakeswap-x",
+"pancakeswap-prediction"
+]
+},
+"JTOUSDT": {
+"fees": [
+"jito-mev-tips",
+"jito-liquid-staking",
+"jito-dao"
+],
+"revenue": [
+"jito-mev-tips",
+"jito-dao"
+],
+"holders": [
+"jito-dao"
+]
+},
+"AXSUSDT": {
+"fees": [
+"axie-infinity"
+],
+"revenue": [
+"axie-infinity"
+]
+},
+"PUMPUSDT": {
+"fees": [
+"pump.fun",
+"pumpswap",
+"terminal"
+],
+"revenue": [
+"pump.fun",
+"pumpswap",
+"terminal",
+"pump.fun-mobile-app"
+],
+"holders": [
+"pump.fun"
+],
+"dexvolume": [
+"pumpswap",
+"pump.fun",
+"pump.fun-mobile-app",
+"terminal"
+]
+},
+"SKYUSDT": {
+"fees": [
+"sky-lending"
+],
+"revenue": [
+"sky-lending"
+],
+"holders": [
+"sky-lending"
+]
+},
+"MKRUSDT": {
+"fees": [
+"sky-lending"
+],
+"revenue": [
+"sky-lending"
+],
+"holders": [
+"sky-lending"
+]
+},
+"CVXUSDT": {
+"fees": [
+"convex-finance"
+],
+"revenue": [
+"convex-finance"
+],
+"holders": [
+"convex-finance"
+]
+},
+"PAXGUSDT": {
+"fees": [
+"paxos-stablecoin-issuer"
+],
+"revenue": [
+"paxos-stablecoin-issuer"
+]
+},
+"JUPUSDT": {
+"fees": [
+"jupiter-perpetual-exchange",
+"jupiter-staked-sol",
+"jupiter-aggregator",
+"jupiter-lend",
+"jupiter-dca"
+],
+"revenue": [
+"jupiter-perpetual-exchange",
+"jupiter-aggregator",
+"jupiter-dca",
+"ape-jupiter",
+"jupiterz",
+"jupiter-studio",
+"jupiter-gacha",
+"jupiter-limit",
+"jupiter-native-staking",
+"jupiter-staked-sol",
+"jupiter-lend"
+],
+"holders": [
+"jupiter-aggregator",
+"jupiter-vrfd",
+"ape-jupiter"
+],
+"dexvolume": [
+"jupiterz",
+"jupiter-lend-dex"
+]
+},
+"ENAUSDT": {
+"fees": [
+"ethena-usde"
+],
+"revenue": [
+"ethena-usde"
+]
+},
+"CRVUSDT": {
+"fees": [
+"curve-dex",
+"crvusd"
+],
+"revenue": [
+"curve-dex",
+"crvusd"
+],
+"holders": [
+"curve-dex",
+"crvusd"
+],
+"dexvolume": [
+"curve-dex"
+]
+},
+"SUSHIUSDT": {
+"fees": [
+"sushiswap",
+"sushiswap-v3",
+"sushiswap-agg"
+],
+"revenue": [
+"sushiswap",
+"sushiswap-agg",
+"sushiswap-v3"
+],
+"holders": [
+"sushiswap",
+"sushiswap-v3"
+],
+"dexvolume": [
+"sushiswap",
+"sushiswap-v3",
+"sushi-aptos"
+]
+},
+"COMPUSDT": {
+"fees": [
+"compound-v2",
+"compound-v3"
+],
+"revenue": [
+"compound-v2"
+]
+},
+"ETHFIUSDT": {
+"fees": [
+"ether.fi-stake",
+"etherfi-cash-liquid",
+"ether.fi-liquid"
+],
+"revenue": [
+"ether.fi-stake",
+"etherfi-cash-liquid",
+"ether.fi-liquid"
+],
+"holders": [
+"ether.fi-stake"
+],
+"dexvolume": [
+"etherfi-cash-liquid"
+]
+},
+"ASTERUSDT": {
+"fees": [
+"aster-perps"
+],
+"holders": [
+"aster-spot"
+],
+"dexvolume": [
+"aster-spot"
+]
+},
+"MORPHOUSDT": {
+"fees": [
+"morpho-blue"
+]
+},
+"AEROUSDT": {
+"fees": [
+"aerodrome-slipstream",
+"aerodrome-v1",
+"velodrome-v2",
+"aero-slipstream",
+"velodrome-v3"
+],
+"revenue": [
+"aerodrome-slipstream",
+"aerodrome-v1",
+"velodrome-v2",
+"aero-slipstream",
+"velodrome-v3"
+],
+"holders": [
+"aerodrome-slipstream",
+"aerodrome-v1",
+"velodrome-v2",
+"aero-slipstream",
+"velodrome-v3",
+"velodrome-v1",
+"aero-basic"
+],
+"dexvolume": [
+"aerodrome-slipstream",
+"aero-slipstream",
+"velodrome-v3",
+"aerodrome-v1",
+"velodrome-v1",
+"velodrome-v2"
+]
+},
+"EDGEUSDT": {
+"fees": [
+"edgex-perps",
+"edgex-v2"
+],
+"revenue": [
+"edgex-perps",
+"edgex-v2",
+"definitive"
+],
+"holders": [
+"edgex-perps",
+"definitive"
+],
+"dexvolume": [
+"edgex-spot"
+]
+},
+"GMXUSDT": {
+"fees": [
+"gmx-v1-evm",
+"gmx-evm",
+"gmx-solana"
+],
+"revenue": [
+"gmx-v1-evm",
+"gmx-evm",
+"gmx-solana"
+],
+"holders": [
+"gmx-v1-evm",
+"gmx-evm",
+"gmx-solana"
+],
+"dexvolume": [
+"gmx-v1-amm",
+"gmx-amm"
+]
+},
+"JOEUSDT": {
+"fees": [
+"joe-v2",
+"joe-dex",
+"joe-v2.1",
+"joe-v2.2"
+],
+"revenue": [
+"joe-dex",
+"joe-v2",
+"joe-v2.1",
+"joe-v2.2"
+],
+"holders": [
+"joe-v2",
+"joe-v2.1",
+"joe-dex",
+"joe-v2.2"
+],
+"dexvolume": [
+"joe-dex",
+"joe-v2.1",
+"joe-v2.2",
+"joe-v2"
+]
+},
+"ORCAUSDT": {
+"fees": [
+"orca-dex"
+],
+"revenue": [
+"orca-dex"
+],
+"holders": [
+"orca-dex"
+],
+"dexvolume": [
+"orca-dex"
+]
+},
+"SYRUPUSDT": {
+"fees": [
+"maple"
+],
+"revenue": [
+"maple"
+],
+"holders": [
+"maple"
+]
+},
+"KMNOUSDT": {
+"fees": [
+"kamino-lend",
+"kamino-liquidity"
+],
+"revenue": [
+"kamino-lend",
+"kamino-liquidity"
+]
+},
+"RPLUSDT": {
+"fees": [
+"rocket-pool"
+],
+"holders": [
+"rocket-pool"
+]
+},
+"SPKUSDT": {
+"fees": [
+"sparklend",
+"spark-liquidity-layer"
+],
+"revenue": [
+"spark-liquidity-layer",
+"sparklend"
+],
+"holders": [
+"sparklend"
+]
+},
+"JSTUSDT": {
+"fees": [
+"justlend-strx",
+"justlend-v1"
+],
+"revenue": [
+"justlend-strx"
+],
+"holders": [
+"justlend-v1"
+]
+},
+"QUICKUSDT": {
+"fees": [
+"quickswap-dex",
+"quickswap-v3"
+],
+"revenue": [
+"quickswap-dex",
+"quickswap-v3"
+],
+"holders": [
+"quickswap-dex",
+"quickswap-v3",
+"quickswap-v4"
+],
+"dexvolume": [
+"quickswap-dex",
+"quickswap-v3",
+"quickswap-v4"
+]
+},
+"ATHUSDT": {
+"fees": [
+"aethir"
+],
+"revenue": [
+"aethir"
+],
+"holders": [
+"aethir"
+]
+},
+"RUNEUSDT": {
+"fees": [
+"thorchain-dex"
+],
+"revenue": [
+"thorchain-dex",
+"thorchain"
+],
+"holders": [
+"thorchain-dex"
+],
+"dexvolume": [
+"thorchain-dex"
+],
+"chaintvl": [
+"THORChain"
+]
+},
+"XVSUSDT": {
+"fees": [
+"venus-core-pool"
+],
+"revenue": [
+"venus-core-pool"
+],
+"holders": [
+"venus-core-pool"
+]
+},
+"WLFIUSDT": {
+"fees": [
+"world-liberty-financial"
+],
+"revenue": [
+"world-liberty-financial"
+],
+"holders": [
+"world-liberty-financial"
+]
+},
+"ARBUSDT": {
+"fees": [
+"arbitrum",
+"arbitrum-timeboost"
+],
+"revenue": [
+"arbitrum",
+"arbitrum-timeboost",
+"arbitrum-nitro"
+],
+"chaintvl": [
+"Arbitrum"
+]
+},
+"BALUSDT": {
+"fees": [
+"balancer-v1",
+"balancer-v2",
+"balancer-v3"
+],
+"revenue": [
+"balancer-v2",
+"balancer-v3"
+],
+"holders": [
+"balancer-v2",
+"balancer-v3"
+],
+"dexvolume": [
+"balancer-v2",
+"balancer-v3",
+"balancer-v1"
+]
+},
+"EIGENUSDT": {
+"fees": [
+"eigencloud"
+]
+},
+"YFIUSDT": {
+"fees": [
+"yearn-finance"
+],
+"revenue": [
+"yearn-finance"
+],
+"holders": [
+"yearn-finance"
+]
+},
+"POLUSDT": {
+"fees": [
+"polygon"
+],
+"revenue": [
+"polygon"
+],
+"holders": [
+"polygon"
+],
+"chaintvl": [
+"Polygon"
+]
+},
+"MATICUSDT": {
+"fees": [
+"polygon"
+],
+"revenue": [
+"polygon"
+],
+"holders": [
+"polygon"
+],
+"chaintvl": [
+"Polygon"
+]
+},
+"FLUIDUSDT": {
+"fees": [
+"fluid-lending",
+"fluid-dex",
+"fluid-lite"
+],
+"revenue": [
+"fluid-lending",
+"fluid-lite"
+],
+"holders": [
+"fluid-lending"
+],
+"dexvolume": [
+"fluid-dex",
+"fluid-dex-lite"
+]
+},
+"ENSUSDT": {
+"fees": [
+"ens"
+],
+"revenue": [
+"ens"
+]
+},
+"ONDOUSDT": {
+"fees": [
+"ondo-yield-assets"
+],
+"dexvolume": [
+"ondo-global-markets"
+]
+},
+"OPUSDT": {
+"fees": [
+"superchain",
+"op-mainnet"
+],
+"revenue": [
+"superchain",
+"op-mainnet"
+],
+"chaintvl": [
+"OP Mainnet",
+"Optimism"
+]
+},
+"CETUSUSDT": {
+"fees": [
+"cetus-clmm"
+],
+"revenue": [
+"cetus-clmm"
+],
+"dexvolume": [
+"cetus-clmm"
+]
+},
+"1000BONKUSDT": {
+"fees": [
+"bonkbot",
+"bonk.fun-launchpad"
+],
+"revenue": [
+"bonkbot",
+"bonk.fun-launchpad"
+],
+"holders": [
+"bonk.fun-launchpad",
+"bonkswap"
+]
+},
+"AVAXUSDT": {
+"fees": [
+"avalanche"
+],
+"revenue": [
+"avalanche"
+],
+"holders": [
+"avalanche"
+],
+"chaintvl": [
+"Avalanche"
+]
+},
+"KERNELUSDT": {
+"fees": [
+"kelp"
+],
+"revenue": [
+"kelp"
+]
+},
+"LITUSDT": {
+"fees": [
+"lighter-perps",
+"lighter-llp",
+"lighter-robinhood-perps"
+],
+"revenue": [
+"lighter-perps",
+"lighter-robinhood-perps"
+],
+"holders": [
+"lighter-perps"
+],
+"dexvolume": [
+"lighter-spot",
+"lighter-v1"
+]
+},
+"EULUSDT": {
+"fees": [
+"euler-v2",
+"euler-dao"
+],
+"revenue": [
+"euler-v2"
+],
+"holders": [
+"euler-v2"
+],
+"dexvolume": [
+"eulerswap"
+]
+},
+"BSWUSDT": {
+"fees": [
+"biswap-v2"
+],
+"revenue": [
+"biswap-v2"
+],
+"dexvolume": [
+"biswap-v2"
+]
+},
+"BANANAUSDT": {
+"fees": [
+"banana-gun"
+],
+"revenue": [
+"banana-gun"
+]
+},
+"ZKUSDT": {
+"fees": [
+"zksync-era"
+],
+"revenue": [
+"zksync-era"
+],
+"chaintvl": [
+"ZKsync Era"
+]
+},
+"LQTYUSDT": {
+"fees": [
+"liquity-v1"
+],
+"revenue": [
+"liquity-v1"
+],
+"holders": [
+"liquity-v1"
+]
+},
+"SNXUSDT": {
+"fees": [
+"synthetix-v1+v2"
+],
+"revenue": [
+"synthetix-v1+v2"
+],
+"holders": [
+"synthetix-v1+v2",
+"synthetix-v3"
+]
+},
+"LINKUSDT": {
+"fees": [
+"chainlink-staking",
+"chainlink-requests"
+],
+"revenue": [
+"chainlink-staking"
+],
+"holders": [
+"chainlink-staking"
+]
+},
+"COWUSDT": {
+"fees": [
+"cowswap"
+],
+"revenue": [
+"cowswap"
+]
+},
+"SPELLUSDT": {
+"fees": [
+"abracadabra-spell"
+],
+"revenue": [
+"abracadabra-spell"
+],
+"holders": [
+"abracadabra-spell"
+]
+},
+"USUALUSDT": {
+"fees": [
+"usual-usd0"
+],
+"revenue": [
+"usual-usd0"
+],
+"holders": [
+"usual-usd0"
+]
+},
+"CFGUSDT": {
+"fees": [
+"centrifuge-protocol"
+],
+"revenue": [
+"centrifuge-protocol"
+]
+},
+"VIRTUALUSDT": {
+"fees": [
+"virtuals-protocol"
+],
+"revenue": [
+"virtuals-protocol"
+],
+"dexvolume": [
+"virtuals-protocol"
+]
+},
+"NEARUSDT": {
+"fees": [
+"near-intents",
+"near"
+],
+"revenue": [
+"near",
+"near-intents"
+],
+"holders": [
+"near",
+"near-intents"
+],
+"dexvolume": [
+"near-intents"
+],
+"chaintvl": [
+"Near"
+]
+},
+"BLURUSDT": {
+"fees": [
+"blur-bids"
+],
+"dexvolume": [
+"blur-bids"
+]
+},
+"PENDLEUSDT": {
+"fees": [
+"pendle-v2"
+],
+"revenue": [
+"pendle-v2"
+],
+"holders": [
+"pendle-v2"
+],
+"dexvolume": [
+"pendle-v2"
+]
+},
+"DYDXUSDT": {
+"fees": [
+"dydx-v4",
+"dydx-v3"
+],
+"revenue": [
+"dydx-v4",
+"dydx-v3"
+],
+"holders": [
+"dydx-v4"
+]
+},
+"ZROUSDT": {
+"fees": [
+"layerzero-v1",
+"layerzero-v2"
+],
+"revenue": [
+"layerzero-v2"
+],
+"holders": [
+"layerzero-v2"
+]
+},
+"DODOUSDT": {
+"fees": [
+"dodo-amm"
+],
+"revenue": [
+"dodo-amm"
+],
+"dexvolume": [
+"dodo-amm"
+]
+},
+"FUSDT": {
+"fees": [
+"synfutures-v3"
+],
+"revenue": [
+"synfutures-v3"
+]
+},
+"2ZUSDT": {
+"fees": [
+"doublezero-staked-sol"
+],
+"revenue": [
+"doublezero-staked-sol"
+],
+"holders": [
+"doublezero-network",
+"doublezero-edge"
+]
+},
+"SOLVUSDT": {
+"fees": [
+"solvbtc",
+"solv-basis-trading"
+],
+"revenue": [
+"solvbtc",
+"solv-basis-trading"
+]
+},
+"BNTUSDT": {
+"fees": [
+"bancor-v2.1"
+],
+"holders": [
+"bancor-v3"
+],
+"dexvolume": [
+"bancor-v3"
+]
+},
+"YBUSDT": {
+"fees": [
+"yield-basis"
+],
+"revenue": [
+"yield-basis"
+],
+"holders": [
+"yield-basis"
+],
+"dexvolume": [
+"yield-basis"
+]
+},
+"TWTUSDT": {
+"fees": [
+"trust-wallet-wallet",
+"trust-wallet-perps"
+],
+"revenue": [
+"trust-wallet-wallet",
+"trust-wallet-perps"
+]
+},
+"REZUSDT": {
+"fees": [
+"renzo"
+],
+"revenue": [
+"renzo"
+],
+"holders": [
+"renzo"
+]
+},
+"FRAXUSDT": {
+"fees": [
+"frax-ether",
+"fraxlend",
+"frax-swap"
+],
+"revenue": [
+"frax-ether"
+],
+"dexvolume": [
+"frax-swap"
+],
+"chaintvl": [
+"Fraxtal"
+]
+},
+"STRKUSDT": {
+"fees": [
+"starknet"
+],
+"revenue": [
+"starknet"
+],
+"chaintvl": [
+"Starknet"
+]
+},
+"SCRUSDT": {
+"fees": [
+"scroll"
+],
+"revenue": [
+"scroll"
+],
+"chaintvl": [
+"Scroll"
+]
+},
+"DRIFTUSDT": {
+"fees": [
+"drift-trade",
+"drift-staked-sol"
+],
+"revenue": [
+"drift-trade"
+],
+"dexvolume": [
+"drift-amm"
+]
+},
+"INJUSDT": {
+"fees": [
+"injective"
+],
+"revenue": [
+"injective"
+],
+"holders": [
+"injective"
+],
+"dexvolume": [
+"injective-spot"
+],
+"chaintvl": [
+"Injective"
+]
+},
+"BERAUSDT": {
+"fees": [
+"berachain-incentive-buys"
+],
+"revenue": [
+"berachain-incentive-buys"
+],
+"holders": [
+"berachain-incentive-buys"
+],
+"chaintvl": [
+"Berachain"
+]
+},
+"CHIPUSDT": {
+"fees": [
+"usd-ai"
+],
+"revenue": [
+"usd-ai"
+]
+},
+"PUFFERUSDT": {
+"fees": [
+"puffer-stake"
+]
+},
+"FTMUSDT": {
+"fees": [
+"fantom"
+],
+"revenue": [
+"fantom"
+],
+"chaintvl": [
+"Fantom",
+"Sonic"
+]
+},
+"SUSDT": {
+"fees": [
+"fantom"
+],
+"revenue": [
+"fantom"
+],
+"chaintvl": [
+"Fantom",
+"Sonic"
+]
+},
+"RESOLVUSDT": {
+"fees": [
+"resolv-usr"
+]
+},
+"RDNTUSDT": {
+"fees": [
+"radiant-v2"
+],
+"revenue": [
+"radiant-v2"
+],
+"holders": [
+"radiant-v2"
+]
+},
+"KNCUSDT": {
+"fees": [
+"kyberswap-aggregator",
+"kyberswap-elastic"
+],
+"revenue": [
+"kyberswap-aggregator"
+],
+"holders": [
+"kyberswap-elastic",
+"kyberswap-classic"
+],
+"dexvolume": [
+"kyberswap-elastic",
+"kyberswap-classic"
+]
+},
+"SUNUSDT": {
+"fees": [
+"sunswap-v3",
+"sunswap-v2"
+],
+"revenue": [
+"sunpump"
+],
+"holders": [
+"sunswap-v2"
+],
+"dexvolume": [
+"sunswap-v1",
+"sunswap-v3",
+"sunswap-v2",
+"sunswap-v4"
+]
+},
+"STGUSDT": {
+"fees": [
+"stargate-v1"
+],
+"revenue": [
+"stargate-v1"
+]
+},
+"SYNUSDT": {
+"fees": [
+"synapse-cross-chain-bridge"
+],
+"revenue": [
+"synapse-cross-chain-bridge"
+]
+},
+"ADAUSDT": {
+"fees": [
+"cardano"
+],
+"chaintvl": [
+"Cardano"
+]
+},
+"AVNTUSDT": {
+"fees": [
+"veranta"
+],
+"revenue": [
+"veranta"
+],
+"holders": [
+"veranta"
+]
+},
+"SUIUSDT": {
+"fees": [
+"sui"
+],
+"revenue": [
+"sui"
+],
+"holders": [
+"sui"
+],
+"chaintvl": [
+"Sui"
+]
+},
+"HUMAUSDT": {
+"fees": [
+"huma"
+]
+},
+"THEUSDT": {
+"fees": [
+"thena-fusion"
+],
+"revenue": [
+"thena-fusion",
+"thena-integral"
+],
+"holders": [
+"thena-fusion",
+"thena-integral",
+"thena-v1",
+"thena-perps"
+],
+"dexvolume": [
+"thena-fusion",
+"thena-integral",
+"thena-v1"
+]
+},
+"DOLOUSDT": {
+"fees": [
+"dolomite"
+],
+"revenue": [
+"dolomite"
+]
+},
+"SWELLUSDT": {
+"fees": [
+"swell-liquid-staking",
+"swell-liquid-restaking"
+],
+"holders": [
+"swell-liquid-staking"
+]
+},
+"ICPUSDT": {
+"fees": [
+"icp"
+],
+"revenue": [
+"icp"
+],
+"holders": [
+"icp"
+],
+"chaintvl": [
+"ICP"
+]
+},
+"OGNUSDT": {
+"fees": [
+"origin-ether"
+],
+"revenue": [
+"origin-ether"
+],
+"holders": [
+"origin-ether",
+"origin-dollar",
+"origin-arm",
+"origin-sonic"
+]
+},
+"ACXUSDT": {
+"fees": [
+"across"
+]
+},
+"MMTUSDT": {
+"fees": [
+"momentum"
+],
+"revenue": [
+"momentum"
+],
+"dexvolume": [
+"momentum"
+]
+},
+"GRAMUSDT": {
+"fees": [
+"ton"
+],
+"revenue": [
+"ton"
+],
+"holders": [
+"ton"
+],
+"chaintvl": [
+"TON"
+]
+},
+"TONUSDT": {
+"fees": [
+"ton"
+],
+"revenue": [
+"ton"
+],
+"holders": [
+"ton"
+],
+"chaintvl": [
+"TON"
+]
+},
+"OPNUSDT": {
+"fees": [
+"opinion"
+],
+"revenue": [
+"opinion"
+],
+"dexvolume": [
+"opinion"
+]
+},
+"BNCUSDT": {
+"fees": [
+"bifrost-liquid-staking"
+],
+"revenue": [
+"bifrost-liquid-staking"
+],
+"chaintvl": [
+"Bifrost"
+]
+},
+"XTZUSDT": {
+"fees": [
+"tezos"
+],
+"holders": [
+"tezos"
+],
+"chaintvl": [
+"Tezos"
+]
+},
+"BASEDUSDT": {
+"fees": [
+"basedapp-perps"
+],
+"revenue": [
+"basedapp-perps",
+"basedapp-spot"
+],
+"holders": [
+"basedmarkets"
+],
+"dexvolume": [
+"basedapp-spot"
+]
+},
+"RSRUSDT": {
+"fees": [
+"reserve-protocol"
+],
+"revenue": [
+"reserve-protocol"
+],
+"holders": [
+"reserve-protocol"
+]
+},
+"LISTAUSDT": {
+"fees": [
+"lista-lending",
+"lista-liquid-staking",
+"lista-cdp"
+],
+"revenue": [
+"lista-cdp"
+],
+"holders": [
+"lista-liquid-staking"
+],
+"dexvolume": [
+"lista-dex"
+]
+},
+"DAMUSDT": {
+"fees": [
+"reservoir-protocol"
+]
+},
+"ORDERUSDT": {
+"fees": [
+"orderly-perps"
+],
+"dexvolume": [
+"orderly-amm"
+]
+},
+"DOGEUSDT": {
+"fees": [
+"doge"
+],
+"chaintvl": [
+"Doge"
+]
+},
+"CLOUSDT": {
+"fees": [
+"yeilend"
+],
+"revenue": [
+"yeilend"
+],
+"dexvolume": [
+"yeiswap"
+],
+"chaintvl": [
+"Callisto"
+]
+},
+"ANKRUSDT": {
+"fees": [
+"ankr"
+]
+},
+"LAYERUSDT": {
+"fees": [
+"solayer-restaking"
+]
+},
+"ZORAUSDT": {
+"fees": [
+"zora-coins"
+],
+"revenue": [
+"zora-coins",
+"zora-marketplace"
+],
+"holders": [
+"zora-coins"
+],
+"chaintvl": [
+"Zora"
+]
+},
+"PERPUSDT": {
+"fees": [
+"perpetual-protocol"
+]
+},
+"LTCUSDT": {
+"fees": [
+"litecoin"
+],
+"chaintvl": [
+"Litecoin"
+]
+},
+"IRUSDT": {
+"fees": [
+"infrared-finance"
+],
+"revenue": [
+"infrared-finance"
+]
+},
+"RAMUSDT": {
+"fees": [
+"ramses-cl-v2"
+],
+"revenue": [
+"ramses-cl",
+"ramses-cl-v2"
+],
+"holders": [
+"ramses-cl",
+"ramses-cl-v2",
+"ramses-legacy-v2",
+"ramses-dlmm",
+"ramses-legacy"
+],
+"dexvolume": [
+"ramses-cl",
+"ramses-cl-v2",
+"ramses-legacy"
+]
+},
+"FFUSDT": {
+"fees": [
+"falcon-finance"
+]
+},
+"WOOUSDT": {
+"fees": [
+"woofi-swap"
+],
+"revenue": [
+"woofi-swap",
+"woofi-pro-perps"
+],
+"holders": [
+"woofi-swap"
+],
+"dexvolume": [
+"woofi-swap"
+]
+},
+"STOUSDT": {
+"fees": [
+"stakestone-stone"
+]
+},
+"FUNUSDT": {
+"revenue": [
+"sport.fun"
+]
+},
+"VVVUSDT": {
+"revenue": [
+"venice"
+],
+"holders": [
+"venice"
+]
+},
+"XAUTUSDT": {
+"revenue": [
+"tether-gold"
+]
+},
+"FILUSDT": {
+"revenue": [
+"filecoin"
+],
+"holders": [
+"filecoin"
+],
+"chaintvl": [
+"Filecoin"
+]
+},
+"SAFEUSDT": {
+"revenue": [
+"safe"
+]
+},
+"SSVUSDT": {
+"revenue": [
+"ssv-network"
+],
+"holders": [
+"ssv-network"
+]
+},
+"RENDERUSDT": {
+"revenue": [
+"render-network-bme"
+],
+"holders": [
+"render-network-bme"
+]
+},
+"MANTAUSDT": {
+"revenue": [
+"manta"
+],
+"chaintvl": [
+"Manta"
+]
+},
+"LIGHTUSDT": {
+"revenue": [
+"heaven"
+],
+"holders": [
+"heaven"
+],
+"dexvolume": [
+"heaven"
+]
+},
+"XRPUSDT": {
+"revenue": [
+"xrpl"
+],
+"holders": [
+"xrpl"
+],
+"chaintvl": [
+"XRPL"
+]
+},
+"PYTHUSDT": {
+"revenue": [
+"pyth-pro"
+],
+"holders": [
+"pyth-pro"
+]
+},
+"TREEUSDT": {
+"revenue": [
+"tree-news"
+],
+"holders": [
+"tree-news",
+"treehouse-protocol"
+]
+},
+"BIDUSDT": {
+"revenue": [
+"creator-bid"
+]
+},
+"METAUSDT": {
+"revenue": [
+"futarchy-amm"
+],
+"dexvolume": [
+"futarchy-amm"
+]
+},
+"TUSDT": {
+"revenue": [
+"tbtc"
+]
+},
+"GPSUSDT": {
+"revenue": [
+"goplus-security-app"
+]
+},
+"TRIAUSDT": {
+"revenue": [
+"tria-card"
+]
+},
+"INXUSDT": {
+"revenue": [
+"infinex-perp"
+]
+},
+"LINEAUSDT": {
+"revenue": [
+"linea"
+],
+"chaintvl": [
+"Linea"
+]
+},
+"OUSDT": {
+"revenue": [
+"o1.exchange-trading-terminal"
+],
+"holders": [
+"wsto-vault"
+]
+},
+"KAITOUSDT": {
+"revenue": [
+"kaito-capital-launchpad"
+],
+"holders": [
+"kaito-capital-launchpad"
+]
+},
+"MASKUSDT": {
+"revenue": [
+"nullmask"
+]
+},
+"HNTUSDT": {
+"revenue": [
+"helium-network"
+],
+"holders": [
+"helium-network"
+]
+},
+"XLMUSDT": {
+"revenue": [
+"stellar"
+],
+"chaintvl": [
+"Stellar"
+]
+},
+"MONUSDT": {
+"holders": [
+"monad"
+],
+"chaintvl": [
+"Monad"
+]
+},
+"LPTUSDT": {
+"holders": [
+"livepeer"
+]
+},
+"APTUSDT": {
+"holders": [
+"aptos"
+],
+"chaintvl": [
+"Aptos"
+]
+},
+"RIVERUSDT": {
+"holders": [
+"river-omni-cdp"
+]
+},
+"CHRUSDT": {
+"holders": [
+"chronos-v1"
+]
+},
+"CTRUSDT": {
+"holders": [
+"concentrator"
+]
+},
+"KAIAUSDT": {
+"holders": [
+"kaia"
+],
+"chaintvl": [
+"Kaia"
+]
+},
+"XPLUSDT": {
+"holders": [
+"plasma"
+],
+"chaintvl": [
+"Plasma"
+]
+},
+"ARXUSDT": {
+"holders": [
+"arbitrum-exchange-v2",
+"arbitrum-exchange-v3"
+],
+"dexvolume": [
+"arbitrum-exchange-v3"
+]
+},
+"SOMIUSDT": {
+"holders": [
+"somnia"
+],
+"chaintvl": [
+"Somnia"
+]
+},
+"DEEPUSDT": {
+"holders": [
+"deepstate",
+"deepbook-v3"
+],
+"dexvolume": [
+"deepbook-v3",
+"deepbook-v2"
+]
+},
+"1MBABYDOGEUSDT": {
+"holders": [
+"babydogeswap"
+],
+"dexvolume": [
+"babydogeswap"
+]
+},
+"LUNAUSDT": {
+"holders": [
+"luna"
+],
+"chaintvl": [
+"Terra2"
+]
+},
+"GRVTUSDT": {
+"holders": [
+"grvt-perps"
+]
+},
+"PRLUSDT": {
+"holders": [
+"parallel-protocol-v2"
+]
+},
+"ALTUSDT": {
+"holders": [
+"zeno-exchange"
+]
+},
+"BANKUSDT": {
+"holders": [
+"flarebank-bank"
+]
+},
+"FLEXUSDT": {
+"holders": [
+"powercity-flex-protocol"
+]
+},
+"ALGOUSDT": {
+"holders": [
+"algorand"
+],
+"chaintvl": [
+"Algorand"
+]
+},
+"GASUSDT": {
+"holders": [
+"gas"
+]
+},
+"PROVEUSDT": {
+"holders": [
+"succinct"
+]
+},
+"GRTUSDT": {
+"holders": [
+"the-graph"
+]
+},
+"WETUSDT": {
+"dexvolume": [
+"humidifi"
+]
+},
+"MAVUSDT": {
+"dexvolume": [
+"maverick-v2",
+"maverick-v1"
+]
+},
+"ZRXUSDT": {
+"dexvolume": [
+"0x"
+]
+},
+"BABYUSDT": {
+"dexvolume": [
+"babyswap"
+],
+"chaintvl": [
+"Babylon Genesis"
+]
+},
+"HFTUSDT": {
+"dexvolume": [
+"hashflow"
+]
+},
+"SRMUSDT": {
+"dexvolume": [
+"serum"
+]
+},
+"HAEDALUSDT": {
+"dexvolume": [
+"haedal-amm-protocol"
+]
+},
+"FLMUSDT": {
+"dexvolume": [
+"flamingo-finance"
+]
+},
+"MPUSDT": {
+"dexvolume": [
+"merlinswap"
+]
+},
+"BULLAUSDT": {
+"dexvolume": [
+"bulla-exchange"
+]
+},
+"USUSDT": {
+"dexvolume": [
+"ultrasolid-v3"
+]
+},
+"IDEXUSDT": {
+"dexvolume": [
+"idex-classic"
+]
+},
+"DOSUSDT": {
+"dexvolume": [
+"dappos-intentex"
+]
+},
+"MILKUSDT": {
+"dexvolume": [
+"muesliswap"
+]
+},
+"OMNIUSDT": {
+"dexvolume": [
+"omni-exchange-v3"
+]
+},
+"1INCHUSDT": {
+"dexvolume": [
+"1inch-aqua"
+]
+},
+"TSTUSDT": {
+"dexvolume": [
+"teleswap"
+]
+},
+"GLMRUSDT": {
+"chaintvl": [
+"Moonbeam"
+]
+},
+"ONEUSDT": {
+"chaintvl": [
+"Harmony"
+]
+},
+"KAVAUSDT": {
+"chaintvl": [
+"Kava"
+]
+},
+"CELOUSDT": {
+"chaintvl": [
+"Celo"
+]
+},
+"STABLEUSDT": {
+"chaintvl": [
+"Stable"
+]
+},
+"TAIKOUSDT": {
+"chaintvl": [
+"Taiko"
+]
+},
+"PLUMEUSDT": {
+"chaintvl": [
+"Plume Mainnet",
+"Plume"
+]
+},
+"TACUSDT": {
+"chaintvl": [
+"TAC"
+]
+},
+"MOVRUSDT": {
+"chaintvl": [
+"Moonriver"
+]
+},
+"ZETAUSDT": {
+"chaintvl": [
+"ZetaChain"
+]
+},
+"KATUSDT": {
+"chaintvl": [
+"Katana"
+]
+},
+"HEMIUSDT": {
+"chaintvl": [
+"Hemi"
+]
+},
+"METISUSDT": {
+"chaintvl": [
+"Metis"
+]
+},
+"BTTUSDT": {
+"chaintvl": [
+"Bittorrent"
+]
+},
+"RIFUSDT": {
+"chaintvl": [
+"Rootstock"
+]
+},
+"CFXUSDT": {
+"chaintvl": [
+"Conflux"
+]
+},
+"ROSEUSDT": {
+"chaintvl": [
+"Oasis Emerald"
+]
+},
+"ZRCUSDT": {
+"chaintvl": [
+"Zircuit"
+]
+},
+"ETCUSDT": {
+"chaintvl": [
+"EthereumClassic"
+]
+},
+"IOTXUSDT": {
+"chaintvl": [
+"IoTeX"
+]
+},
+"ONTUSDT": {
+"chaintvl": [
+"Ontology",
+"OntologyEVM"
+]
+},
+"HBARUSDT": {
+"chaintvl": [
+"Hedera"
+]
+},
+"ZENUSDT": {
+"chaintvl": [
+"Horizen EON"
+]
+},
+"ZILUSDT": {
+"chaintvl": [
+"Zilliqa"
+]
+},
+"NEOUSDT": {
+"chaintvl": [
+"NEO"
+]
+},
+"1000000BOBUSDT": {
+"chaintvl": [
+"BOB"
+]
+},
+"REIUSDT": {
+"chaintvl": [
+"REI",
+"REIchain"
+]
+},
+"BCHUSDT": {
+"chaintvl": [
+"Bitcoincash",
+"smartBCH"
+]
+},
+"ATOMUSDT": {
+"chaintvl": [
+"CosmosHub"
+]
+},
+"ASTRUSDT": {
+"chaintvl": [
+"Astar"
+]
+},
+"1000LUNCUSDT": {
+"chaintvl": [
+"Terra Classic"
+]
+},
+"AUSDT": {
+"chaintvl": [
+"Vaulta"
+]
+},
+"WAXPUSDT": {
+"chaintvl": [
+"Wax"
+]
+},
+"WAVESUSDT": {
+"chaintvl": [
+"Waves"
+]
+},
+"EWTUSDT": {
+"chaintvl": [
+"EnergyWeb"
+]
+},
+"VICUSDT": {
+"chaintvl": [
+"Viction"
+]
+},
+"EGLDUSDT": {
+"chaintvl": [
+"MultiversX"
+]
+},
+"VETUSDT": {
+"chaintvl": [
+"VeChain"
+]
+},
+"APEUSDT": {
+"chaintvl": [
+"ApeChain"
+]
+},
+"MEGAUSDT": {
+"chaintvl": [
+"MegaETH"
+]
+},
+"STXUSDT": {
+"chaintvl": [
+"Stacks"
+]
+},
+"LSKUSDT": {
+"chaintvl": [
+"Lisk"
+]
+},
+"THETAUSDT": {
+"chaintvl": [
+"Theta"
+]
+},
+"SYSUSDT": {
+"chaintvl": [
+"Syscoin"
+]
+},
+"NTRNUSDT": {
+"chaintvl": [
+"Neutron"
+]
+},
+"KDAUSDT": {
+"chaintvl": [
+"Kadena"
+]
+},
+"GUSDT": {
+"chaintvl": [
+"Gravity by Galxe"
+]
+},
+"MERLUSDT": {
+"chaintvl": [
+"Merlin"
+]
+},
+"SEIUSDT": {
+"chaintvl": [
+"Sei"
+]
+},
+"B2USDT": {
+"chaintvl": [
+"BSquared"
+]
+},
+"SNTUSDT": {
+"chaintvl": [
+"Nova Network"
+]
+},
+"CHZUSDT": {
+"chaintvl": [
+"Chiliz"
+]
+},
+"FLOWUSDT": {
+"chaintvl": [
+"Flow"
+]
+},
+"SMRUSDT": {
+"chaintvl": [
+"ShimmerEVM"
+]
+},
+"ETHWUSDT": {
+"chaintvl": [
+"EthereumPoW"
+]
+},
+"WLDUSDT": {
+"chaintvl": [
+"World Chain"
+]
+},
+"SAGAUSDT": {
+"chaintvl": [
+"Saga"
+]
+},
+"0GUSDT": {
+"chaintvl": [
+"0G"
+]
+},
+"MOVEUSDT": {
+"chaintvl": [
+"Movement"
+]
+},
+"IMXUSDT": {
+"chaintvl": [
+"Immutable zkEVM"
+]
+},
+"XAIUSDT": {
+"chaintvl": [
+"Xai"
+]
+},
+"EDUUSDT": {
+"chaintvl": [
+"EDU Chain"
+]
+},
+"SOPHUSDT": {
+"chaintvl": [
+"Sophon"
+]
+},
+"IOTAUSDT": {
+"chaintvl": [
+"IOTA EVM"
+]
+},
+"COTIUSDT": {
+"chaintvl": [
+"Coti"
+]
+},
+"BTRUSDT": {
+"chaintvl": [
+"Bitlayer"
+]
+},
+"DASHUSDT": {
+"chaintvl": [
+"Dash"
+]
+},
+"ZECUSDT": {
+"chaintvl": [
+"Zcash"
+]
+}
+}
