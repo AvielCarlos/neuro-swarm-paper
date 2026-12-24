@@ -1,0 +1,17 @@
+== stocks, bonds, commodities, currencies 1999-06-01 to 2007-12-31 days 2159 weird 53 markets 5
+level leads      pairs 70  under 5%: 4 (chance 4)  under 1%: 2 (chance 1)
+change leads     pairs 70  under 5%: 1 (chance 4)  under 1%: 0 (chance 1)
+cycles 10-40d    pairs 70  under 5%: 8 (chance 4)  under 1%: 1 (chance 1)
+cycles 40-130d   pairs 70  under 5%: 6 (chance 4)  under 1%: 1 (chance 1)
+cross mapping    pairs 70  under 5%: 5 (chance 4)  under 1%: 2 (chance 1)
+  level leads      hits 4 , scrambled worlds usually 0 to 8, share with as many: 0.43
+  change leads     hits 1 , scrambled worlds usually 0 to 7, share with as many: 0.95
+  cycles 10-40d    hits 8 , scrambled worlds usually 0 to 7, share with as many: 0.04
+  cycles 40-130d   hits 6 , scrambled worlds usually 0 to 7, share with as many: 0.17
+  cross mapping    hits 5 , scrambled worlds usually 1 to 7, share with as many: 0.27
+  p 0.003  cross mapping    solar_radio          QQQ      0.643
+  p 0.003  cycles 40-130d   river_delaware       EWJ      0.364
+  p 0.003  level leads      river_potomac        XLU      0.139
+  p 0.007  cycles 10-40d    length_of_day        XLE      0.176
+  p 0.010  cross mapping    co2                  QQQ      0.597
+  p 0.010  level leads      river_potomac        XLE      0.103

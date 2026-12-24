@@ -1,5 +1,5 @@
 {
-"updated": 1798140774,
+"updated": 1798143670,
 "next": null,
 "past": {
 "years": [
@@ -864,6 +864,14 @@
 "market": "any",
 "result": "fail",
 "why": "Matches in one period vanished in the next.",
+"tune": null,
+"exam": null
+},
+{
+"name": "Sunspots, quakes, rivers and Wikipedia topics",
+"market": "any",
+"result": "fail",
+"why": "No more matches than scrambled data gives.",
 "tune": null,
 "exam": null
 }

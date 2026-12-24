@@ -215,7 +215,8 @@ Asked for by Avi: track things that seem unrelated, and look for synchronisation
 **Weird series.** 21 series: moon phase and distance, tides, day length, four planet cycles, and warmth and rain in New York, Chicago, San Francisco, Anchorage, Germany and Sydney (NOAA). Each was compared with up to 20 markets in five ways (level or change leading the next week, locked 10-40 and 40-130 day cycles, cross mapping), against 300 copies with the same rhythm and scrambled timing.
 - In 2 of 15 checks there were more matches than in nearly all scrambled worlds, both in 2008-16: 10-40 day cycles (44 matches of 420, chance 21, New York rain at the top) and 5-day changes (41).
 - Neither came back in 1999-2007 or in crypto 2020-23, where all counts were ordinary. So no trading rule was built on them.
-- Not tested yet: sunspots, magnetic storms, earthquakes, rivers, air-pressure patterns, odd Wikipedia topics (needs a download job).
+- **Second round, 32 more series** (branch `lab-data-weird`): sunspots, magnetic storms, solar radio, earthquakes, length of the day, carbon dioxide, four air-pressure patterns, four rivers and 18 Wikipedia topics from Moon to Pizza (crypto years only, as the page counts start in 2015; two topics failed to download). Match counts were ordinary in 13 of 15 checks. The 10-40 day cycles were slightly high in both fund periods (8 of 70 and 24 of 280, chance 4 and 14).
+- Follow-up on that: if such a link were real, the timing between the two cycles would be the same in 1999-2007 and 2008-16. Of 35 series, 2 passed the 5% line where chance gives 2, and none came near the level needed for one real find. Closed, no rule built.
 
 **Attractor methods** (average of 4 settings each, fixed beforehand, code in `tools/lab/hunt/teams/weird`):
 
