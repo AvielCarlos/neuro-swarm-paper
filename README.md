@@ -2,9 +2,9 @@
 
 **Paper trading only.** No exchange account, no API keys, no orders. Simulated $10,000 per agent on free Coinbase public hourly candles (BTC, ETH, SOL, XRP, DOGE, ADA, AVAX, LINK, LTC, DOT, BCH, XLM, ATOM, UNI, AAVE, NEAR, FIL, ETC, HBAR, ICP), with 0.2% cost per trade side and financing on leverage and shorts.
 
-Updated 2026-12-24 20:01 UTC. Kill switch off.
+Updated 2026-12-24 20:15 UTC. Kill switch off.
 
-## Live paper results (6.0 days since first deploy, Dec 18 17:00 UTC)
+## Live paper results (6.1 days since first deploy, Dec 18 17:00 UTC)
 
 ![equity](docs/equity.svg)
 
@@ -12,11 +12,11 @@ Blue = swarm consensus (average of live agents), grey = individual agents.
 
 | Strategy | Equity | Return | Sharpe (ann.) | Max drawdown |
 |---|---:|---:|---:|---:|
-| **Swarm consensus** | $9,752 | -2.5% | -4.53 | 4.0% |
-| Buy & hold, all 20 coins | $10,360 | +3.6% | 4.05 | 8.2% |
-| Buy & hold BTC | $10,909 | +9.1% | 8.94 | 5.6% |
+| **Swarm consensus** | $9,769 | -2.3% | -4.17 | 4.0% |
+| Buy & hold, all 20 coins | $10,079 | +0.8% | 1.09 | 8.2% |
+| Buy & hold BTC | $10,596 | +6.0% | 5.81 | 5.6% |
 
-**Learner** (trades every bench candidate, weighted only by live results; live): -0.9% vs market +3.7% over 2.8 days. Current weight: neural 33%, formula 36%, style 32%.
+**Learner** (trades every bench candidate, weighted only by live results; live): -0.8% vs market +2.8% over 2.8 days. Current weight: neural 32%, formula 37%, style 31%.
 
 **All-coins team** (4 fixed rules, every Binance coin; live): +0.0% after 0 live days. [Details](docs/allcoins.md), [everything tried so far](docs/experiments.md).
 
@@ -26,14 +26,14 @@ Sharpe on under ~2 weeks of hourly data is mostly noise; read it at the 30-day m
 
 | Agent | Status | Born (UTC) | Equity | Return | Sharpe | Max DD | Val Sharpe at deploy |
 |---|---|---|---:|---:|---:|---:|---:|
-| A001 | live | Dec 18 17:00 | $9,756 | -2.4% | -3.84 | 5.7% | 1.25 |
-| A002 | live | Dec 18 17:00 | $9,784 | -2.2% | -3.86 | 5.1% | 1.44 |
-| A003 | live | Dec 18 22:00 | $9,885 | -1.2% | -1.90 | 5.4% | 1.93 |
-| A004 | live | Dec 18 22:00 | $9,896 | -1.0% | -1.91 | 5.0% | 1.55 |
-| A005 | live | Dec 19 00:00 | $9,654 | -3.5% | -4.77 | 5.8% | 2.23 |
-| A006 | live | Dec 19 00:00 | $9,714 | -2.9% | -4.77 | 4.8% | 2.77 |
-| A007 | live | Dec 22 11:00 | $10,025 | +0.2% | 2.76 | 1.3% | 2.38 |
-| A008 | live | Dec 22 14:00 | $10,130 | +1.3% | 16.69 | 0.6% | 2.60 |
+| A001 | live | Dec 18 17:00 | $9,885 | -1.1% | -1.67 | 5.7% | 1.25 |
+| A002 | live | Dec 18 17:00 | $9,898 | -1.0% | -1.69 | 5.1% | 1.44 |
+| A003 | live | Dec 18 22:00 | $10,009 | +0.1% | 0.28 | 5.4% | 1.93 |
+| A004 | live | Dec 18 22:00 | $10,008 | +0.1% | 0.27 | 5.0% | 1.55 |
+| A005 | live | Dec 19 00:00 | $9,783 | -2.2% | -2.84 | 5.8% | 2.23 |
+| A006 | live | Dec 19 00:00 | $9,821 | -1.8% | -2.85 | 4.8% | 2.77 |
+| A007 | live | Dec 22 11:00 | $9,960 | -0.4% | -3.88 | 1.3% | 2.38 |
+| A008 | live | Dec 22 14:00 | $10,122 | +1.2% | 15.20 | 0.6% | 2.60 |
 
 ## Evolution
 
