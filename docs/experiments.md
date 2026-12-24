@@ -207,3 +207,29 @@ Five out of five lost. The harder it searches, the better the past looks and the
 | Order flow data | No gain once the test halves were swapped |
 | Screening signals before evolution | Invalid, run during a bug. Not repeated |
 | 5- and 15-minute trading | Loses to fees |
+
+## Weird data and strange attractors, 24 December: 8 tests, none sent on
+
+Asked for by Avi: track things that seem unrelated, and look for synchronisation between strange attractors. Hidden years (crypto 2024-26, other markets 2017-26) stayed closed.
+
+**Weird series.** 21 series: moon phase and distance, tides, day length, four planet cycles, and warmth and rain in New York, Chicago, San Francisco, Anchorage, Germany and Sydney (NOAA). Each was compared with up to 20 markets in five ways (level or change leading the next week, locked 10-40 and 40-130 day cycles, cross mapping), against 300 copies with the same rhythm and scrambled timing.
+- In 2 of 15 checks there were more matches than in nearly all scrambled worlds, both in 2008-16: 10-40 day cycles (44 matches of 420, chance 21, New York rain at the top) and 5-day changes (41).
+- Neither came back in 1999-2007 or in crypto 2020-23, where all counts were ordinary. So no trading rule was built on them.
+- Not tested yet: sunspots, magnetic storms, earthquakes, rivers, air-pressure patterns, odd Wikipedia topics (needs a download job).
+
+**Attractor methods** (average of 4 settings each, fixed beforehand, code in `tools/lab/hunt/teams/weird`):
+
+| Idea | Bench | Sharpe | t | Double fees and a day late | Halves | t beyond known rules |
+|---|---|---:|---:|---:|---|---:|
+| Hidden drivers (cross mapping): follow the markets that push this one | crypto | 0.09 | 0.17 | -0.57 | -0.11 / 0.36 | 0.16 |
+| History's nearest days: own what did well after days that looked like today | crypto | -0.19 | -0.30 | -0.56 | -0.48 / 0.12 | -0.05 |
+| Closest past patterns: bet on what followed the most similar charts | crypto | -0.57 | -0.89 | -1.75 | -0.94 / 0.04 | -0.73 |
+| History's nearest days: own what did well after days that looked like today | funds | -0.37 | -1.29 | -0.91 | -0.03 / -0.76 | -2.13 |
+| Locked cycles: laggards follow the markets they are in sync with | crypto | -0.88 | -1.65 | -1.01 | -1.10 / -0.61 | -1.26 |
+| Locked cycles: laggards follow the markets they are in sync with | funds | -0.73 | -2.54 | -1.15 | -0.79 / -0.69 | -2.74 |
+| Closest past patterns: bet on what followed the most similar charts | funds | -1.25 | -4.34 | -2.94 | -1.06 / -1.50 | -4.62 |
+| Hidden drivers (cross mapping): follow the markets that push this one | funds | -1.81 | -6.26 | -3.69 | -1.51 / -2.23 | -6.52 |
+
+- **The synchronisation is real:** 51% of fund pairs and 28% of coin pairs have locked 10-80 day cycles, where scrambled copies give 1%. A likely reason is that similar markets share the same news (not checked).
+- **It did not pay:** betting that the laggard catches up lost money even before fees. Markets running ahead kept their lead more often than the others caught up.
+- Before fees the other methods measured earned a little, never clearly (best t 1.3); the fund version of cross mapping was not measured without fees.

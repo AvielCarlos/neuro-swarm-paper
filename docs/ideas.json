@@ -1,5 +1,5 @@
 {
-"updated": 1798091534,
+"updated": 1798140774,
 "next": null,
 "past": {
 "years": [
@@ -793,6 +793,78 @@
 "result": "fail",
 "why": "Last year's calendar did not repeat.",
 "tune": -0.88,
+"exam": null
+},
+{
+"name": "Closest past patterns, coins",
+"market": "any",
+"result": "fail",
+"why": "Charts that looked alike did not end alike.",
+"tune": -0.57,
+"exam": null
+},
+{
+"name": "History's nearest days, coins",
+"market": "any",
+"result": "fail",
+"why": "Days that looked the same led to different tomorrows.",
+"tune": -0.19,
+"exam": null
+},
+{
+"name": "Markets moving in sync, coins",
+"market": "any",
+"result": "fail",
+"why": "The sync is real, but the slow one did not catch up.",
+"tune": -0.88,
+"exam": null
+},
+{
+"name": "Hidden drivers, coins",
+"market": "any",
+"result": "fail",
+"why": "Barely broke even, and lost when fees doubled.",
+"tune": 0.09,
+"exam": null
+},
+{
+"name": "Closest past patterns, stocks and bonds",
+"market": "any",
+"result": "fail",
+"why": "A tiny edge, eaten by fees.",
+"tune": -1.25,
+"exam": null
+},
+{
+"name": "History's nearest days, stocks and bonds",
+"market": "any",
+"result": "fail",
+"why": "Days that looked the same led to different tomorrows.",
+"tune": -0.37,
+"exam": null
+},
+{
+"name": "Markets moving in sync, stocks and bonds",
+"market": "any",
+"result": "fail",
+"why": "The sync is real, but the slow one did not catch up.",
+"tune": -0.73,
+"exam": null
+},
+{
+"name": "Hidden drivers, stocks and bonds",
+"market": "any",
+"result": "fail",
+"why": "Lost heavily after fees.",
+"tune": -1.81,
+"exam": null
+},
+{
+"name": "Moon, planets, tides and weather",
+"market": "any",
+"result": "fail",
+"why": "Matches in one period vanished in the next.",
+"tune": null,
 "exam": null
 }
 ]

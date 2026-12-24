@@ -1,0 +1,17 @@
+== stocks, bonds, commodities, currencies 2008-01-02 to 2017-01-01 days 2267 weird 21 markets 20
+level leads      pairs 420  under 5%: 22 (chance 21)  under 1%: 8 (chance 4)
+change leads     pairs 420  under 5%: 41 (chance 21)  under 1%: 12 (chance 4)
+cycles 10-40d    pairs 420  under 5%: 44 (chance 21)  under 1%: 14 (chance 4)
+cycles 40-130d   pairs 420  under 5%: 19 (chance 21)  under 1%: 5 (chance 4)
+cross mapping    pairs 420  under 5%: 21 (chance 21)  under 1%: 7 (chance 4)
+  level leads      hits 22 , scrambled worlds usually 10 to 34, share with as many: 0.43
+  change leads     hits 41 , scrambled worlds usually 9 to 37, share with as many: 0.03
+  cycles 10-40d    hits 44 , scrambled worlds usually 11 to 33, share with as many: 0.00
+  cycles 40-130d   hits 19 , scrambled worlds usually 12 to 34, share with as many: 0.60
+  cross mapping    hits 21 , scrambled worlds usually 13 to 30, share with as many: 0.50
+  p 0.003  change leads     moon_growing         XLU      0.139
+  p 0.003  change leads     moon_near            TLT      0.101
+  p 0.003  change leads     rain_chicago         USO      0.068
+  p 0.003  change leads     rain_newyork         GLD      0.075
+  p 0.003  change leads     rain_newyork         IEF      0.064
+  p 0.003  change leads     rain_newyork         TLT      0.055
