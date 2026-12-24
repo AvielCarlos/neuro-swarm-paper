@@ -1,0 +1,21 @@
+name: lab-markets
+# Free public history of stocks, bonds, commodities, currencies and volatility for the idea hunt, saved on the
+# branch lab-data-markets. Run by hand. PAPER RESEARCH ONLY: no keys, no orders.
+on:
+  workflow_dispatch: {}
+permissions:
+  contents: write
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: main }
+      - run: pip install -q numpy requests && mkdir -p out && python -u tools/lab_markets.py && ls -la out
+      - run: |
+          cp -r out /tmp/keep
+          git config user.name "swarm-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -q --orphan lab-data-markets && git rm -rfq --cached . && rm -rf out && cp -r /tmp/keep out
+          git add -f out && git commit -qm "lab data" && git push -qf origin lab-data-markets
