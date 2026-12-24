@@ -143,7 +143,7 @@ Formulas over 23 slow signals (trend, funding, volume, risk, age, market state),
 | 2025 | 1,507 | 2.49 | -0.74 |
 | 2026 (short run) | 337 | 2.14 | -0.45 |
 
-Five out of five lost. The harder it searches, the better the past looks and the future does not improve. **Lesson: a big search over price history mostly memorises noise; a few simple rules with a reason behind them did better.** The back-to-back breeding batches were switched off for the same reason.
+Five out of five lost. The harder it searches, the better the past looks and the future does not improve. **Lesson: a big search over price history mostly memorises noise; a few simple rules with a reason behind them did better.** The back-to-back breeding batches were switched off for the same reason on 23 December, and back on the next day at Avi's request. They use free runners and stay apart from the paper teams.
 
 ## Closed earlier
 
