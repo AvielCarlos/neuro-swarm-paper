@@ -2,7 +2,7 @@
 
 **Paper trading only.** No exchange account, no API keys, no orders. Simulated $10,000 per agent on free Coinbase public hourly candles (BTC, ETH, SOL, XRP, DOGE, ADA, AVAX, LINK, LTC, DOT, BCH, XLM, ATOM, UNI, AAVE, NEAR, FIL, ETC, HBAR, ICP), with 0.2% cost per trade side and financing on leverage and shorts.
 
-Updated 2026-12-25 11:18 UTC. Kill switch off.
+Updated 2026-12-25 11:47 UTC. Kill switch off.
 
 ## Live paper results (6.7 days since first deploy, Dec 18 17:00 UTC)
 
@@ -18,7 +18,7 @@ Blue = swarm consensus (average of live agents), grey = individual agents.
 
 **Learner** (trades every bench candidate, weighted only by live results; live): -0.9% vs market +6.7% over 3.4 days. Current weight: neural 36%, formula 32%, style 32%.
 
-**All-coins team** (4 fixed rules, every Binance coin; live): +0.0% after 0 live days. [Details](docs/allcoins.md), [everything tried so far](docs/experiments.md).
+**All-coins team** (4 fixed rules, every Binance coin; live): -0.0% after 1 live days. [Details](docs/allcoins.md), [everything tried so far](docs/experiments.md).
 
 Sharpe on under ~2 weeks of hourly data is mostly noise; read it at the 30-day mark.
 
