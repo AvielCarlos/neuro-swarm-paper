@@ -1,14 +1,14 @@
 # High-frequency lab leaderboard (5-minute bars, backtest only)
 
-History 2025-12-04 to 2026-12-14 cut into 2-day blocks: every 3rd block is validation (62 blocks spread across bull, bear and sideways markets), the other 125 are training. **Test 2026-12-14 to 2026-12-28** (14 days) was never seen by any island. 6 markets: BTC, ETH, SOL, XRP, DOGE, LINK. Costs 0.07% per side plus financing. Genomes are ranked by validation score; the test columns are the honest exam. Buy-and-hold over the validation blocks: Sharpe 0.35.
+History 2025-12-04 to 2026-12-14 cut into 2-day blocks: every 3rd block is validation (62 blocks spread across bull, bear and sideways markets), the other 125 are training. **Test 2026-12-14 to 2026-12-28** (14 days) was never seen by any island. 6 markets: BTC, ETH, SOL, XRP, DOGE, LINK. Costs 0.07% per side plus financing. Genomes are ranked by validation score; the test columns are the honest exam. Buy-and-hold over the validation blocks: Sharpe -0.03.
 
 ## Test window: swarm vs buy-and-hold
 
 | Strategy | Return | Sharpe | Max drawdown |
 |---|---:|---:|---:|
-| **Swarm consensus (top 5 by validation)** | -0.2% | -3.07 | 0.4% |
-| Buy & hold, all 6 equal weight | +0.4% | 0.48 | 9.7% |
-| Buy & hold, BTC | +0.9% | 0.68 | 10.4% |
+| **Swarm consensus (top 5 by validation)** | +0.1% | 7.48 | 0.0% |
+| Buy & hold, all 6 equal weight | +2.2% | 1.25 | 9.0% |
+| Buy & hold, BTC | +2.9% | 1.50 | 9.8% |
 
 ## Top genomes, all species (ranked by validation, then scored on test)
 
@@ -16,23 +16,23 @@ Val up / down = validation Sharpe on the real months and on the same months upsi
 
 | Rank | Swarm / island | Species | Val Sharpe | Val up | Val down | Deflated Sharpe | Val DD | Test return | Test Sharpe | Test DD | Val months won | Market beta | Avg exposure |
 |---:|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| 1 | HF 5m 3 (formula) | formula | 4.67 | 4.61 | 4.72 | 0.54 | 0.6% | -0.9% | -4.09 | 1.6% | 2% | 0.01 | 9% |
-| 2 | HF 5m styles 7 (formula) | formula | 3.29 | 3.25 | 3.32 | 0.24 | 0.4% | +0.0% | 0.00 | 0.0% | 2% | 0.00 | 0% |
-| 3 | HF 5m 3 (formula) | formula | 3.29 | 3.25 | 3.32 | 0.24 | 0.3% | -0.1% | -0.82 | 0.9% | 2% | -0.03 | 11% |
-| 4 | HF 5m styles 7 (formula) | formula | 3.28 | 3.25 | 3.32 | 0.23 | 0.1% | +0.0% | 0.00 | 0.0% | 2% | 0.00 | 0% |
-| 5 | HF 5m styles 7 (formula) | formula | 3.32 | 3.68 | 2.96 | 0.30 | 0.7% | +0.0% | 0.00 | 0.0% | 2% | 0.00 | 0% |
-| 6 | HF 5m styles 7 (formula) | formula | 3.28 | 3.25 | 3.32 | 0.23 | 0.1% | +0.0% | 0.00 | 0.0% | 2% | 0.00 | 0% |
-| 7 | HF 5m 3 (formula) | formula | 2.29 | 2.47 | 2.12 | 0.12 | 2.1% | +0.1% | 0.31 | 1.9% | 4% | -0.05 | 22% |
-| 8 | HF 5m styles 7 (formula) | formula | 3.28 | 3.25 | 3.32 | 0.23 | 0.1% | +0.2% | 2.68 | 0.5% | 2% | 0.01 | 1% |
-| 9 | HF 5m 3 (formula) | formula | 3.00 | 2.23 | 3.77 | 0.09 | 0.6% | +0.0% | 0.00 | 0.0% | 4% | 0.00 | 0% |
-| 10 | HF 5m styles 7 (formula) | formula | 2.67 | 2.74 | 2.60 | 0.15 | 0.6% | +0.2% | 3.95 | 0.3% | 5% | 0.01 | 1% |
-| 11 | HF 5m styles 7 (formula) | formula | 2.66 | 2.64 | 2.68 | 0.14 | 0.1% | +0.0% | 0.00 | 0.0% | 2% | 0.00 | 0% |
-| 12 | HF 5m styles 7 (formula) | formula | 2.76 | 2.20 | 3.32 | 0.09 | 0.1% | +0.0% | 0.00 | 0.0% | 2% | 0.00 | 0% |
-| 13 | HF 5m styles 7 (formula) | formula | 3.28 | 3.25 | 3.32 | 0.23 | 0.1% | +0.0% | 0.00 | 0.0% | 2% | 0.00 | 0% |
-| 14 | HF 5m styles 7 (formula) | formula | 2.66 | 3.24 | 2.07 | 0.23 | 0.1% | +0.0% | 0.00 | 0.0% | 2% | 0.00 | 0% |
-| 15 | HF 5m styles 7 (formula) | formula | 2.29 | 2.51 | 2.08 | 0.12 | 0.5% | +0.0% | 0.00 | 0.0% | 2% | 0.00 | 0% |
+| 1 | HF 15m formulas 15 (formula) | formula | 2.95 | 2.92 | 2.98 | 0.18 | 0.2% | +0.5% | 7.48 | 0.1% | 2% | -0.00 | 2% |
+| 2 | HF 15m formulas 17 (formula) | formula | 3.23 | 2.21 | 4.26 | 0.09 | 0.4% | +0.0% | 0.00 | 0.0% | 2% | 0.00 | 0% |
+| 3 | HF 15m formulas 15 (formula) | formula | 2.82 | 3.64 | 2.01 | 0.32 | 0.7% | +0.0% | 0.00 | 0.0% | 2% | 0.00 | 0% |
+| 4 | HF 15m formulas 15 (formula) | formula | 2.63 | 2.82 | 2.43 | 0.16 | 0.4% | +0.0% | 0.00 | 0.0% | 4% | 0.00 | 0% |
+| 5 | past best | formula | 3.75 | 3.74 | 3.77 | 0.33 | 0.9% | +0.0% | 0.00 | 0.0% | 2% | 0.00 | 0% |
+| 6 | HF 15m formulas 17 (formula) | formula | 2.53 | 2.20 | 2.86 | 0.09 | 0.1% | +0.0% | 0.00 | 0.0% | 3% | 0.00 | 0% |
+| 7 | HF 15m formulas 17 (formula) | formula | 2.45 | 2.17 | 2.72 | 0.08 | 0.2% | +0.0% | 0.00 | 0.0% | 5% | 0.00 | 0% |
+| 8 | HF 15m formulas 15 (formula) | formula | 2.10 | 2.26 | 1.94 | 0.10 | 1.2% | +0.4% | 0.95 | 2.1% | 3% | -0.04 | 6% |
+| 9 | HF 15m formulas 15 (formula) | formula | 2.51 | 2.06 | 2.96 | 0.08 | 0.2% | +0.0% | 0.00 | 0.0% | 2% | 0.00 | 0% |
+| 10 | HF 15m formulas 17 (formula) | formula | 2.32 | 2.79 | 1.85 | 0.16 | 0.4% | +0.0% | 0.00 | 0.0% | 6% | 0.00 | 0% |
+| 11 | HF 15m formulas 17 (formula) | formula | 2.55 | 2.18 | 2.91 | 0.09 | 0.2% | +0.0% | 0.00 | 0.0% | 2% | 0.00 | 0% |
+| 12 | HF 15m formulas 15 (formula) | formula | 2.34 | 2.57 | 2.12 | 0.14 | 0.3% | +0.0% | 0.00 | 0.0% | 3% | 0.00 | 0% |
+| 13 | HF 15m formulas 15 (formula) | formula | 2.05 | 1.78 | 2.32 | 0.05 | 0.1% | +0.0% | 0.00 | 0.0% | 3% | 0.00 | 0% |
+| 14 | HF 15m formulas 15 (formula) | formula | 2.35 | 1.95 | 2.74 | 0.07 | 0.4% | -0.8% | -4.48 | 1.7% | 2% | 0.00 | 7% |
+| 15 | HF 15m formulas 15 (formula) | formula | 2.22 | 2.95 | 1.49 | 0.19 | 0.2% | -0.2% | -4.77 | 0.4% | 4% | -0.00 | 0% |
 
-Across all 273 hall-of-fame genomes: median test Sharpe 0.00, 9% positive. Correlation between validation score and test Sharpe: 0.48 (near zero means validation skill did not carry forward).
+Across all 278 hall-of-fame genomes: median test Sharpe 0.00, 15% positive. Correlation between validation score and test Sharpe: 0.19 (near zero means validation skill did not carry forward).
 
 ## Signals the top genomes listen to most
 
@@ -40,38 +40,38 @@ Average attention gate (0 = ignored, 1 = fully used) across the top 10 genomes.
 
 | Signal | Attention |
 |---|---:|
-| Nasdaq 5d return | 0.00 |
-| News: Hacks & exploits | 0.00 |
 | Permutation entropy 2d | 0.00 |
+| Nasdaq 5d return | 0.00 |
 | Quarter-hour buying pressure 4h | 0.00 |
-| Ichimoku cloud distance | 0.00 |
-| Coinbase premium vs market | 0.00 |
-| Hour cos | 0.00 |
-| Hacker News crypto attention | 0.00 |
-| Same-hour seasonality 60d | 0.00 |
+| News: Hacks & exploits | 0.00 |
+| Margin longs vs shorts 7d change | 0.00 |
 | Return 1d | 0.00 |
+| Coinbase premium vs market | 0.00 |
 | Buying pressure vs market 24h | 0.00 |
-| Funding rate | 0.00 |
-| VIX 5d change | 0.00 |
-| Regression projection 14d->3d | 0.00 |
+| Hour cos | 0.00 |
 | Regression slope 14d | 0.00 |
+| Regression projection 14d->3d | 0.00 |
+| Moon phase sin (placebo) | 0.00 |
+| Return 4h | 0.00 |
+| Ichimoku cloud distance | 0.00 |
+| Kurtosis 7d | 0.00 |
 
 ## Formula species (readable rule genomes)
 
-Top-5 formula team on the test window: -0.2% return, Sharpe -3.07, max drawdown 0.4%.
+Top-5 formula team on the test window: +0.1% return, Sharpe 7.48, max drawdown 0.0%.
 
 | Rank | Rule (signal = tanh of the sum) | Val Sharpe | Val months won | Test return | Test Sharpe |
 |---:|---|---:|---:|---:|---:|
-| 1 | +5.32·[Volatility of volatility when Quarter-hour buying pressure 4h > 0] +0.16·[Volatility regime when Funding 7d avg > 0] -2.91·[min(Elliott leg extension, DI+ minus DI-)] +1.65·[(Regression slope 3d - DI+ minus DI-)] (every 1d) | 4.67 | 2% | -0.9% | -4.09 |
-| 2 | +0.16·[(News: ETF & institutional - BTC 1h move)] +1.74·[Return 7d × Volatility of volatility] -1.26·[max(Spot ETF net flows 5d, Hour cos)] (every 1d) | 3.29 | 2% | +0.0% | 0.00 |
-| 3 | -3.05·[(Relative strength 1d - Volatility of volatility)] -0.16·[(Funding rate - Return 1h)] -0.62·[max(News: Hacks & exploits, OBV trend)] +0.31·[max(News: ETF & institutional, Distance from 7d mean)] (every 1d) | 3.29 | 2% | -0.1% | -0.82 |
-| 4 | +0.23·[Weekday cos when S&P 500 20d return > 0] +2.78·[min(Regression slope 3d, S&P 500 20d return)] -1.79·[Ichimoku tenkan-kijun × News: Adoption & partnerships] +0.90·[max(News: Hacks & exploits, 10y yield 5d change)] (every 1d) | 3.28 | 2% | +0.0% | 0.00 |
-| 5 | -0.81·[max(News: ETF & institutional, Wikipedia attention 7d change)] -1.91·[min(Regression slope 14d, Donchian position)] -0.06·[(Cascade shock (decaying) - Moon phase cos (placebo))] -2.66·[Trend 30d (vol-scaled) × Market dispersion] (every 1d) | 3.32 | 2% | +0.0% | 0.00 |
-| 6 | +1.08·[Market dispersion × DeFi TVL 7d change] +4.34·[Distance from 7d mean when Return 7d > 0] +2.42·[Autocorrelation 3d × News tone shift (24h vs 7d)] +2.43·[(Cascade shock (decaying) - 10y yield 5d change)] (every 1d) | 3.28 | 2% | +0.0% | 0.00 |
-| 7 | +1.30·[min(Long/short account ratio, Regression slope 3d)] -5.19·[BTC 1d move × News tone shift (24h vs 7d)] +5.20·[(Return 7d - Ichimoku tenkan-kijun)] +3.16·[min(Permutation entropy 2d, Options skew 25d)] (every 1d) | 2.29 | 4% | +0.1% | 0.31 |
-| 8 | +0.20·[Regression projection 14d->3d when Elliott phase sin > 0] +3.08·[Ichimoku tenkan-kijun] +1.23·[max(Skewness 7d, Stablecoin supply 7d change)] +1.66·[Implied minus realised vol when Regression slope 14d > 0] (every 1d) | 3.28 | 2% | +0.2% | 2.68 |
-| 9 | +0.93·[Halving cycle cos] -3.67·[min(BTC 1d move, Elliott phase sin)] -0.17·[max(Return 7d, Halving cycle sin)] +3.53·[max(Coinbase premium vs market, Headline volume 24h)] (every 1d) | 3.00 | 4% | +0.0% | 0.00 |
-| 10 | +2.46·[max(Relative strength 1d, Donchian position)] +7.77·[max(Binance volume surprise, Hour sin)] +4.21·[Distance from 7d mean] +1.22·[(Bollinger %B - Volume surprise)] (every 1d) | 2.67 | 5% | +0.2% | 3.95 |
+| 1 | -1.58·[Market dispersion × Weekday sin] +1.99·[Ichimoku cloud distance] -1.05·[max(Donchian position, Permutation entropy 2d)] -2.98·[VIX level × S&P 500 5d return] (every 1d) | 2.95 | 2% | +0.5% | 7.48 |
+| 2 | +1.13·[max(Funding 7d avg, News: ETF & institutional)] +6.44·[Bollinger %B × Relative strength 7d] -3.10·[max(Autocorrelation 3d, Hour sin)] +3.48·[Donchian position] (every 1d) | 3.23 | 2% | +0.0% | 0.00 |
+| 3 | +0.33·[Kurtosis 7d] -5.58·[min(Hacker News crypto attention, Binance volume surprise)] -3.49·[min(BTC implied vol (DVOL), Long/short account ratio)] +9.29·[(Return 12h - MACD hist)] (every 1d) | 2.82 | 2% | +0.0% | 0.00 |
+| 4 | -1.83·[Elliott leg extension × Cascade shock (decaying)] -5.53·[News: ETF & institutional × News: Fed & macro] -0.42·[(Coin news mentions 7d - Buying pressure 4h)] +3.21·[Distance from 7d mean] (every 1d) | 2.63 | 4% | +0.0% | 0.00 |
+| 5 | +5.32·[Volatility of volatility when Quarter-hour buying pressure 4h > 0] +0.16·[Volatility regime when Funding 7d avg > 0] -2.91·[min(Elliott leg extension, DI+ minus DI-)] +1.65·[(Regression slope 3d - DI+ minus DI-)] (every 1d) | 3.75 | 2% | +0.0% | 0.00 |
+| 6 | +4.25·[ADX trend strength when Skewness 7d > 0] -0.61·[(Long/short account ratio - Ichimoku tenkan-kijun)] -0.90·[(Stablecoin supply 7d change - Correlation to BTC 7d)] +10.31·[min(DI+ minus DI-, Donchian position)] (every 1d) | 2.53 | 3% | +0.0% | 0.00 |
+| 7 | +1.35·[(News: Regulation - Return 1d)] +1.72·[News: Fed & macro when VIX level > 0] -0.84·[ADX trend strength when XS rank 30d return > 0] +4.24·[max(Coin news tone 7d, Fibonacci level gap)] (every 1d) | 2.45 | 5% | +0.0% | 0.00 |
+| 8 | -8.03·[(Relative strength 7d - VIX 5d change)] +3.18·[max(Regression slope 14d, Relative strength 1d)] -0.22·[Regression slope 14d] +5.63·[BTC 1d move × S&P 500 5d return] (every 1d) | 2.10 | 3% | +0.4% | 0.95 |
+| 9 | -0.75·[max(Return 1h, Halving cycle sin)] +1.04·[min(Ichimoku cloud distance, MACD hist)] -2.26·[Elliott leg vs prior same-dir when Volatility regime > 0] -1.34·[(Hacker News crypto attention - Hour cos)] (every 4h) | 2.51 | 2% | +0.0% | 0.00 |
+| 10 | +4.85·[Elliott phase cos] -1.67·[max(Coin news tone 7d, Nasdaq 5d return)] -1.04·[Funding 7d avg when Halving cycle sin > 0] +10.39·[min(Return 1d, Hour cos)] (every 1d) | 2.32 | 6% | +0.0% | 0.00 |
 
 ## Bot styles (classic strategies mixed and tuned by evolution)
 
@@ -94,10 +94,10 @@ Top-5 style team on the test window: +0.0% return, Sharpe 0.00, max drawdown 0.0
 
 | Swarm (trained on) | 5m | 15m | 30m | 1h |
 |---|---:|---:|---:|---:|
-| HF 5m (all 5m) | -0.3% | -0.3% | -0.3% | -0.3% |
-| HF 5m styles (all 5m) | +0.0% | +0.0% | +0.0% | +0.0% |
+| HF 15m (all 15m) | +0.0% | +0.0% | +0.0% | +0.0% |
+| HF 15m formulas (all 15m) | +0.2% | +0.2% | +0.2% | +0.2% |
 
-Species teams on the test window: neural +0.0%; formula -0.2%; style +0.0%.
+Species teams on the test window: neural +0.0%; formula +0.1%; style +0.0%.
 
 ## What news and alt-data actually did to prices (event study, history before the test window)
 
@@ -108,7 +108,7 @@ Average equal-weight market move over the next 24 hours after a signal went unus
 | Hacker News crypto attention | high | 30 | +0.20% | 1.14x |
 | Long/short account ratio | low | 19 | +0.12% | 1.23x |
 | News: Lawsuits & fraud | low | 24 | +0.08% | 0.99x |
-| News tone shift (24h vs 7d) | high | 15 | +0.08% | 0.90x |
+| News tone shift (24h vs 7d) | high | 15 | +0.08% | 0.89x |
 | Implied minus realised vol | low | 256 | -0.08% | 2.02x |
 | Long/short account ratio | high | 26 | -0.06% | 0.89x |
 | News: Fed & macro | low | 23 | -0.06% | 0.91x |
@@ -123,41 +123,41 @@ Average equal-weight market move over the next 24 hours after a signal went unus
 
 ## Luck filter (every check a genome must pass before it can go live)
 
-473 genomes scored this batch. 0 passed every check.
+478 genomes scored this batch. 0 passed every check.
 
 | Check | What it guards against | Genomes failing |
 |---|---|---:|
-| val Sharpe | weak practice score | 384 |
-| val drawdown | big losses in practice | 80 |
+| val Sharpe | weak practice score | 346 |
+| val drawdown | big losses in practice | 34 |
 | exposure | barely trading | 358 |
-| reads the market | earning the same with scrambled signals (always long, lucky risk settings) | 354 |
-| months won | one lucky month carrying the rest | 473 |
-| up and down markets | only winning in one market direction | 412 |
-| deflated Sharpe | best-of-many-tries luck | 473 |
-| enough trades | too few bets to judge | 351 |
-| t-stat | returns not clearly above zero | 473 |
-| both coin groups | edge on only a few coins | 457 |
-| early and late | edge in only one stretch of time | 460 |
-| reality check | luck from trying thousands of genomes (White's reality check) | 473 |
-| beats null | scores luck alone reaches on scrambled history | 388 |
+| reads the market | earning the same with scrambled signals (always long, lucky risk settings) | 323 |
+| months won | one lucky month carrying the rest | 471 |
+| up and down markets | only winning in one market direction | 367 |
+| deflated Sharpe | best-of-many-tries luck | 478 |
+| enough trades | too few bets to judge | 358 |
+| t-stat | returns not clearly above zero | 476 |
+| both coin groups | edge on only a few coins | 418 |
+| early and late | edge in only one stretch of time | 422 |
+| reality check | luck from trying thousands of genomes (White's reality check) | 478 |
+| beats null | scores luck alone reaches on scrambled history | 393 |
 
-Null islands (evolved on history scrambled in time, so there is nothing real to learn): HF 5m styles reached val score -3.00 (Sharpe 0.00). **The bar for real genomes: val score above -3.00.**
+Null islands (evolved on history scrambled in time, so there is nothing real to learn): HF 15m formulas reached val score -3.00 (Sharpe 0.00). **The bar for real genomes: val score above -3.00.**
 
 ## Regime router (validation Sharpe of each species' team by market regime)
 
 | Species | Bull | Bear | Sideways |
 |---|---:|---:|---:|
 | neural | 0.00 | 0.00 | 0.00 |
-| formula | 0.00 | 0.00 | 4.41 |
+| formula | 0.00 | 24.38 | 4.28 |
 | style | 0.00 | 0.00 | 0.00 |
 
-## What works with what (ledger after 95 batch(es), older votes fade)
+## What works with what (ledger after 96 batch(es), older votes fade)
 
-Worked best together: Long/short account ratio + News: Adoption & partnerships (+0.00); Coin news mentions 7d + Long/short account ratio (+0.00); News: Regulation + S&P 500 5d return (+0.00); DeFi TVL 7d change + Trend 30d (vol-scaled) (+0.00); Weekday sin + XS rank 30d return (+0.00); Moon phase sin (placebo) + Spot ETF net flows 5d (+0.00).
+Worked best together: Long/short account ratio + News: Adoption & partnerships (+0.00); News: Regulation + S&P 500 5d return (+0.00); DeFi TVL 7d change + Trend 30d (vol-scaled) (+0.00); Weekday sin + XS rank 30d return (+0.00); Moon phase sin (placebo) + Spot ETF net flows 5d (+0.00); Distance from 1d mean + Fear & Greed level (+0.00).
 
-Did not work: Fear & Greed level + Long/short account ratio (-128.41); Moon phase sin (placebo) + News tone shift (24h vs 7d) (-118.41); Ichimoku cloud distance + Ichimoku tenkan-kijun (-115.96); Bollinger %B + US dollar 5d change (-105.94); Funding 7d avg + Headline volume 24h (-99.74); Ichimoku cloud distance + Weekday cos (-90.42).
+Did not work: Fear & Greed level + Long/short account ratio (-109.15); Moon phase sin (placebo) + News tone shift (24h vs 7d) (-100.65); Ichimoku cloud distance + Ichimoku tenkan-kijun (-98.56); Bollinger %B + US dollar 5d change (-94.96); Funding 7d avg + Headline volume 24h (-84.78); BTC 1h move + Headline volume 24h (-77.19).
 
-**Placebo check:** moon-phase inputs rank 19 and 49 of 106 (attention 0.00 / 0.00). A high rank would mean genomes are fitting noise.
+**Placebo check:** moon-phase inputs rank 12 and 30 of 106 (attention 0.00 / 0.00). A high rank would mean genomes are fitting noise.
 
 Least used: Regression slope 3d, Volatility of volatility, News: Adoption & partnerships, Coin news mentions 7d, Relative strength 1d, Return 12h.
 
@@ -165,13 +165,13 @@ Least used: Regression slope 3d, Volatility of volatility, News: Adoption & part
 
 | Island | Generations | Final best train fitness | Best val score seen |
 |---:|---:|---:|---:|
-| 0 | 370 | 44.40 | -16.14 |
-| 1 | 370 | 33.02 | -11.47 |
-| 2 | 370 | -2.90 | -3.00 |
-| 3 | 1840 | 5.50 | -0.56 |
-| 4 | 430 | -2.90 | -3.00 |
-| 5 | 2230 | 12.07 | -9.71 |
-| 6 | 940 | -2.90 | -3.00 |
-| 7 | 3630 | 8.64 | -0.86 |
-| 8 | 950 | -2.33 | -3.00 |
-| 9 | 1390 | -2.90 | -3.00 |
+| 10 | 640 | 6.00 | -12.04 |
+| 11 | 640 | 37.82 | -10.73 |
+| 12 | 640 | -2.90 | -3.00 |
+| 13 | 1250 | 11.63 | -5.25 |
+| 14 | 1000 | -2.90 | -3.00 |
+| 15 | 3820 | 1.23 | -1.09 |
+| 16 | 1040 | 3.98 | -3.00 |
+| 17 | 3670 | 6.34 | -1.19 |
+| 18 | 1040 | -2.25 | -3.00 |
+| 19 | 1480 | -2.90 | -3.00 |
