@@ -26,7 +26,7 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add state/allcoins.json state/trials.json docs/allcoins.md
           git diff --cached --quiet || git commit -m "all-coins paper day $(date -u +%Y-%m-%dT%H:%MZ)"
-          for i in 1 2 3; do git pull --rebase --autostash -q && git push -q && break; sleep 5; done
+          for i in 1 2 3; do timeout 120 git pull --rebase --autostash -q && timeout 120 git push -q && break; sleep 5; done
   votes:
     # paper trial of the voting idea (not proven). Runs after the team and cannot touch its book.
     needs: run
@@ -52,4 +52,4 @@ jobs:
           (cd store && git add days/*.npz && { git diff --cached --quiet || git commit -qm "voting trial data"; } && git push -q)
           git add state/votes.json 2>/dev/null || true
           git diff --cached --quiet || git commit -m "voting trial paper day $(date -u +%Y-%m-%dT%H:%MZ)"
-          for i in 1 2 3; do git pull --rebase --autostash -q && git push -q && break; sleep 5; done
+          for i in 1 2 3; do timeout 120 git pull --rebase --autostash -q && timeout 120 git push -q && break; sleep 5; done

@@ -80,6 +80,31 @@ def _rows(key):
     return out
 
 
+def bars_from_trades(sym, date, secs=86400):
+    """Candles rebuilt from the archive's own trade file, for days when Binance leaves a candle file out.
+    Same 11 columns and time format (ms) as a candle file; empty if there is no trade file either."""
+    b = _get(f"{BASE}/{UM}/daily/aggTrades/{sym}/{sym}-aggTrades-{date}.zip")
+    if not b:
+        return []
+    z = zipfile.ZipFile(io.BytesIO(b))
+    x = np.array([[float(v) for v in q.split(",")[1:6]] + [q.split(",")[6][:1] in "tT"]
+                  for q in z.read(z.namelist()[0]).decode().split("\n") if q[:1].isdigit()])
+    if not len(x):
+        return []
+    p, q, n, t, sell = x[:, 0], x[:, 1], x[:, 3] - x[:, 2] + 1, x[:, 4] / (1000 if x[0, 4] > 1e14 else 1), x[:, 5] > 0
+    k, day0, last, out = (t // (secs * 1000)).astype(int), int(np.datetime64(date, "D").astype(int)) * 86400 // secs, None, []
+    for h in range(day0, day0 + 86400 // secs):
+        i = np.flatnonzero(k == h)
+        if len(i):
+            v, w = q[i], ~sell[i]
+            last = p[i[-1]]
+            out.append([h * secs * 1000, p[i[0]], p[i].max(), p[i].min(), last, v.sum(), (h + 1) * secs * 1000 - 1,
+                        (p[i] * v).sum(), n[i].sum(), v[w].sum(), (p[i] * v)[w].sum()])
+        elif last is not None:                            # a candle without trades repeats the last price
+            out.append([h * secs * 1000, last, last, last, last, 0, (h + 1) * secs * 1000 - 1, 0, 0, 0, 0])
+    return out
+
+
 def funding_from_premium(prem, hours):
     """Estimated funding paid over the day whose payments cover these 24 hourly premiums (Binance's formula:
     time-weighted average premium, pulled to 0.01% interest by at most 0.05%, scaled to the payment interval)."""
@@ -114,6 +139,19 @@ def fetch(months=14, today=None, log=print):
         keys = [(s, kd, k) for s, kd, k in keys if kd in ("k", "f") or (s, twin[kd], k[-14:-7]) not in have]
         log(f"all-coins data: {len(syms)} symbols, {len(keys)} files, {this}")
         data = list(ex.map(lambda q: _rows(q[2]), keys))
+    # the archive sometimes leaves candle files out: rebuild those days from its trade files
+    got = {}
+    for s, kd, k in keys:
+        if kd == "kd":
+            got.setdefault(k[-14:-4], set()).add(s)
+    dates = sorted(got)
+    holes = [(s, b) for a, b in list(zip(dates, dates[1:]))[-3:] if len(got[b]) > 0.5 * len(got[a]) for s in sorted(got[a] - got[b])]
+    with ThreadPoolExecutor(4) as ex:
+        fixed = list(ex.map(lambda q: [(int(c[0]) // 1000, c) for c in bars_from_trades(*q)], holes))
+    keys += [(s, "kd", "") for s, _ in holes]
+    data += fixed
+    if holes:
+        log(f"candle files missing: {len(holes)}, rebuilt from trades: {sum(map(bool, fixed))}")
     if _lost:
         raise RuntimeError(f"{len(_lost)} archive files could not be read, e.g. {_lost[0]}")
     ix = {s: i for i, s in enumerate(syms)}

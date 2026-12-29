@@ -32,6 +32,7 @@ jobs:
           key: hf-candles-none
           restore-keys: hf-candles-
       - name: Keep research and live steps running for ~3 hours
+        timeout-minutes: 180                          # if something hangs, stop here so the restart below still happens
         run: |
           git config user.name "swarm-bot"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
@@ -72,14 +73,14 @@ jobs:
               fi
             fi
             # 5-minute forward bench: HF candidates paper-trade the newest live 5-minute prices
-            git pull -q --rebase --autostash || true     # pick up the latest bench from HF batches
+            timeout 120 git pull -q --rebase --autostash || true     # pick up the latest bench from HF batches
             if python run.py --hf forward; then
               git add hf/state/forward.json 2>/dev/null || true
               git diff --cached --quiet || { git commit -q -m "5-minute forward bench $(date -u +%H:%MZ)" && \
-                for k in 1 2 3; do git pull --rebase --autostash -q && git push -q && break; sleep 5; done; }
+                for k in 1 2 3; do timeout 120 git pull --rebase --autostash -q && timeout 120 git push -q && break; sleep 5; done; }
             fi
             sleep 540
           done
       - name: Restart the heartbeat
-        if: success()
+        if: ${{ !cancelled() }}
         run: gh api -X POST repos/$REPO/actions/workflows/heartbeat.yml/dispatches -f ref=main

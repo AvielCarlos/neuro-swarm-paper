@@ -52,7 +52,9 @@ def klines(path, day):
     """all bars of one daily archive file as floats; empty if the file does not exist"""
     b = A._get(f"{A.BASE}/{quote(path)}")
     if not b:
-        return np.zeros((0, 11))
+        m = re.match(r"data/futures/um/daily/klines/([^/]+)/(1d|1h)/.*-(\d{4}-\d\d-\d\d)\.zip$", path)
+        r = A.bars_from_trades(m[1], m[3], 86400 if m[2] == "1d" else 3600) if m else []
+        return np.array(r, float) if len(r) else np.zeros((0, 11))
     z = zipfile.ZipFile(io.BytesIO(b))
     r = [[float(v) for v in q.split(",")[:11]] for q in z.read(z.namelist()[0]).decode().split("\n") if q[:1].isdigit()]
     x = np.array(r) if r else np.zeros((0, 11))
