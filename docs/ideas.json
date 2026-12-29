@@ -1,5 +1,5 @@
 {
-"updated": 1798143670,
+"updated": 1798509450,
 "next": null,
 "past": {
 "years": [
@@ -873,6 +873,38 @@
 "result": "fail",
 "why": "No more matches than scrambled data gives.",
 "tune": null,
+"exam": null
+},
+{
+"name": "Four rules on real coins only",
+"market": "any",
+"result": "trial",
+"why": "About half of the team's book is now in stock, oil and metal contracts. Without them the rules did a bit better on past prices. That was noticed afterwards, so it needs live proof.",
+"tune": 1.39,
+"exam": null
+},
+{
+"name": "Voting ideas on stocks, bonds and currencies",
+"market": "any",
+"result": "fail",
+"why": "The recipe that nearly passed on coins made nothing here.",
+"tune": -0.03,
+"exam": null
+},
+{
+"name": "Coins near their yearly high",
+"market": "rising",
+"result": "fail",
+"why": "A small gain, mostly from ten coins.",
+"tune": 0.56,
+"exam": null
+},
+{
+"name": "Coins with sudden extra trading",
+"market": "rising",
+"result": "fail",
+"why": "Lost. The rush of buyers came too late.",
+"tune": -0.37,
 "exam": null
 }
 ]

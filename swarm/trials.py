@@ -6,6 +6,8 @@ crowd    bet against coins where the most small accounts are betting on a rise (
          and hold the ones they bet against (dollar neutral, equal parts of eight settings, 8% volatility target)
 joint    the four frozen rules, supply and crowd together, a third each, scaled back to 8% volatility
 brake    the four frozen rules, at half size while the average big coin is down more than 15% over 10 days
+coins    the four frozen rules on real coins only. Since 2026 Binance lists hundreds of stock, oil and metal contracts
+         and they fill about half of the team's book. Those trade little at weekends, coins trade all week
 
 The four frozen rules themselves are untouched by this file. Schedules: DefiLlama's free dataset files.
 Long/short account ratios: Binance's public archive.
@@ -164,6 +166,27 @@ def brake(W, C, V, r):
     return W * np.where(fell, 0.5, 1.0)[:, None], bool(fell[-1])
 
 
+def real_coins(C, V, days):
+    """True where a contract trades like a coin: over 90 days its typical weekend day has at least 0.4 of the volume of
+    its typical weekday. Needs 8 weekend days of history; unknown counts as not a coin. Uses nothing after day t."""
+    live = (C > 0) & (V > 0)
+    end = ((days + 3) % 7 >= 5)[:, None]
+    x = np.where(live, np.log(np.where(live, V, 1)), 0)
+
+    def mean(g):
+        a, n = np.cumsum(x * g, 0), np.cumsum(g * 1.0, 0)
+        a[90:], n[90:] = a[90:] - a[:-90].copy(), n[90:] - n[:-90].copy()
+        return a / np.maximum(n, 1), n
+
+    (a, na), (b, _) = mean(live & end), mean(live & ~end)
+    return (na >= 8) & (a - b > np.log(0.4))
+
+
+def coins_only(C, V, F, days):
+    """The team's own code, with every contract that does not trade like a coin taken off the list."""
+    return A.targets(C, np.where(real_coins(C, V, days), V, 0), F)[0]
+
+
 def run(root, syms, days, C, V, F, W, r, kill=False):
     p = os.path.join(root, "state", "trials.json")
     st = json.load(open(p)) if os.path.exists(p) else {}
@@ -172,6 +195,7 @@ def run(root, syms, days, C, V, F, W, r, kill=False):
     books = {}
     B, on = brake(W, C, V, r)
     books["brake"] = B
+    books["coins"] = coins_only(C, V, F, np.asarray(days))
     if n >= 80:                                    # source down: keep yesterday's targets rather than trade on half the coins
         books["supply"] = scaled(supply_book(C, V, supply), C, F, r)
     ratio = fetch_crowd(syms, days, V)

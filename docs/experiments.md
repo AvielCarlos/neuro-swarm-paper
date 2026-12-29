@@ -234,3 +234,32 @@ Asked for by Avi: track things that seem unrelated, and look for synchronisation
 - **The synchronisation is real:** 51% of fund pairs and 28% of coin pairs have locked 10-80 day cycles, where scrambled copies give 1%. A likely reason is that similar markets share the same news (not checked).
 - **It did not pay:** betting that the laggard catches up lost money even before fees. Markets running ahead kept their lead more often than the others caught up.
 - Before fees the other methods measured earned a little, never clearly (best t 1.3); the fund version of cross mapping was not measured without fees.
+
+## Stock and oil contracts inside the "all-coins" team, 28 December
+
+Since January 2026 Binance has listed about 240 contracts on shares, funds, oil and metals next to its coins. The team's rules take every contract, so these grew from 3% of its book in February to 65% in November. On 27 December they were 50%. The team and the "average coin" it is compared with (240 of 915 contracts) are no longer coins only.
+
+What they did, on past prices with the team's own timing and costs:
+
+| Period | Team | Coins only |
+|---|---:|---:|
+| Jul 2020 to Dec 2023 | Sharpe 1.36 | 1.39 |
+| 2024 and 2025 | 1.28 | 1.59 |
+| Jan to Nov 2026 | 0.31 | 0.71 |
+| All | 1.18 | 1.36 |
+
+- From February to 27 December 2026 the contracts that are not coins cost the team about 2.8%, and its coins made about 5.0%.
+- **Not proven.** The gap has a t of 1.5, and it was looked for after seeing the live book. These years had already been used to judge the four rules.
+- The four frozen rules stay as they are. A separate paper book, **coins**, runs the same code on real coins only (`swarm/trials.py`). First live day 30 December.
+- What counts as a coin is a rule, not a list: over 90 days its typical weekend day has at least 0.4 of the volume of its typical weekday. Against a hand-made list of the 250 most traded contracts it let through three names marked as not coins (one of them, DIA, is a real coin) and dropped the two gold-backed tokens.
+
+## Three ideas, 28 December: none sent on
+
+| Idea | Bench | Sharpe | t | Double fees and a day late | Halves | t beyond known rules |
+|---|---|---:|---:|---:|---|---:|
+| Coins near their high of 180 or 365 days over coins far below it | crypto | 0.56 | 1.04 | 0.41 | 0.76 / 0.35 | 0.83 |
+| Slowly learned votes of all 21 fund ideas | funds | -0.03 | -0.09 | -0.41 | 0.19 / -0.35 | -1.04 |
+| Unusually high trading for a coin, its price move taken out | crypto | -0.37 | -0.69 | -0.57 | -0.54 / -0.13 | -1.98 |
+
+- **The votes recipe did not carry over.** It was copied unchanged from crypto, where it nearly passed. That weakens the case that it is a general method; its crypto trial goes on. 2017-26 stayed closed.
+- **Broke our own rule:** "Coins near their high" and "Growing trading volume" were already closed on 22-23 December in simpler forms. They were run again by mistake because the log was checked too late. Both failed again, and the pass mark counts them.
