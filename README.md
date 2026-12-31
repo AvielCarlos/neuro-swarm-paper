@@ -2,9 +2,9 @@
 
 **Paper trading only.** No exchange account, no API keys, no orders. Simulated $10,000 per agent on free Coinbase public hourly candles (BTC, ETH, SOL, XRP, DOGE, ADA, AVAX, LINK, LTC, DOT, BCH, XLM, ATOM, UNI, AAVE, NEAR, FIL, ETC, HBAR, ICP), with 0.2% cost per trade side and financing on leverage and shorts.
 
-Updated 2026-12-30 19:57 UTC. Kill switch off.
+Updated 2026-12-31 18:37 UTC. Kill switch off.
 
-## Live paper results (12.0 days since first deploy, Dec 18 17:00 UTC)
+## Live paper results (13.0 days since first deploy, Dec 18 17:00 UTC)
 
 ![equity](docs/equity.svg)
 
@@ -12,11 +12,11 @@ Blue = swarm consensus (average of live agents), grey = individual agents.
 
 | Strategy | Equity | Return | Sharpe (ann.) | Max drawdown |
 |---|---:|---:|---:|---:|
-| **Swarm consensus** | $9,802 | -2.0% | -2.33 | 4.9% |
-| Buy & hold, all 20 coins | $9,804 | -2.0% | -0.92 | 8.2% |
-| Buy & hold BTC | $10,583 | +5.8% | 3.54 | 5.6% |
+| **Swarm consensus** | $9,706 | -2.9% | -3.28 | 5.3% |
+| Buy & hold, all 20 coins | $9,900 | -1.0% | -0.27 | 8.2% |
+| Buy & hold BTC | $10,760 | +7.6% | 4.02 | 5.6% |
 
-**Learner** (trades every bench candidate, weighted only by live results; live): -1.1% vs market -0.1% over 8.8 days. Current weight: neural 28%, formula 41%, style 31%.
+**Learner** (trades every bench candidate, weighted only by live results; live): -1.4% vs market +0.9% over 9.7 days. Current weight: neural 30%, formula 37%, style 33%.
 
 **All-coins team** (4 fixed rules, every Binance coin; live): -0.2% after 6 live days. [Details](docs/allcoins.md), [everything tried so far](docs/experiments.md).
 
@@ -26,22 +26,24 @@ Sharpe on under ~2 weeks of hourly data is mostly noise; read it at the 30-day m
 
 | Agent | Status | Born (UTC) | Equity | Return | Sharpe | Max DD | Val Sharpe at deploy |
 |---|---|---|---:|---:|---:|---:|---:|
-| A001 | live | Dec 18 17:00 | $10,122 | +1.2% | 1.25 | 6.3% | 1.25 |
-| A002 | live | Dec 18 17:00 | $10,169 | +1.7% | 1.94 | 5.6% | 1.44 |
-| A003 | live | Dec 18 22:00 | $10,237 | +2.4% | 2.46 | 6.0% | 1.93 |
-| A004 | live | Dec 18 22:00 | $10,216 | +2.2% | 2.45 | 5.4% | 1.55 |
-| A005 | live | Dec 19 00:00 | $10,020 | +0.2% | 0.30 | 6.3% | 2.23 |
-| A006 | live | Dec 19 00:00 | $10,019 | +0.2% | 0.30 | 5.3% | 2.77 |
+| A001 | live | Dec 18 17:00 | $10,051 | +0.5% | 0.56 | 6.3% | 1.25 |
+| A002 | live | Dec 18 17:00 | $10,114 | +1.1% | 1.28 | 5.6% | 1.44 |
+| A003 | retired (weakest live Sharpe, replaced by a new champion) | Dec 18 22:00 | $9,854 | -1.5% | -1.25 | 6.0% | 1.93 |
+| A004 | live | Dec 18 22:00 | $10,028 | +0.3% | 0.39 | 5.4% | 1.55 |
+| A005 | live | Dec 19 00:00 | $9,938 | -0.6% | -0.35 | 6.3% | 2.23 |
+| A006 | live | Dec 19 00:00 | $9,982 | -0.2% | -0.06 | 5.3% | 2.77 |
 | A007 | retired (weakest live Sharpe, replaced by a new champion) | Dec 22 11:00 | $9,771 | -2.3% | -7.10 | 3.6% | 2.38 |
-| A008 | live | Dec 22 14:00 | $10,032 | +0.3% | 1.31 | 1.9% | 2.60 |
-| A009 | live | Dec 30 00:00 | $9,986 | -0.1% | -6.27 | 0.4% | 2.46 |
+| A008 | live | Dec 22 14:00 | $10,060 | +0.6% | 2.09 | 1.9% | 2.60 |
+| A009 | live | Dec 30 00:00 | $9,983 | -0.2% | -4.14 | 0.5% | 2.46 |
+| A010 | live | Dec 31 17:00 | $10,000 | +0.0% | 0.00 | 0.0% | 2.05 |
 
 ## Evolution
 
-720 generations so far, population 128. Fitness = Sharpe minus a drawdown penalty, blended across 30-day folds with the worst fold weighted half, so a genome has to work in every regime.
+1140 generations so far, population 128. Fitness = Sharpe minus a drawdown penalty, blended across 30-day folds with the worst fold weighted half, so a genome has to work in every regime.
 
 | Run (UTC) | Generations | Best fitness | Median | Best val Sharpe | Passed gate | Deployed |
 |---|---:|---:|---:|---:|---:|---|
+| Dec 31 17:00 | 1140 | 0.13 | -0.73 | 2.40 | 34 | A010 |
 | Dec 30 00:00 | 720 | 0.69 | -0.09 | 3.16 | 40 | A009 |
 | Dec 23 17:00 | 290 | -0.14 | -1.13 | 2.42 | 28 | - |
 
@@ -55,6 +57,8 @@ Sharpe on under ~2 weeks of hourly data is mostly noise; read it at the 30-day m
 
 ## Recent events
 
+- Dec 31 17:00 UTC: A010 deployed (val Sharpe 2.05, val DD 6.4%)
+- Dec 31 17:00 UTC: A003 retired (weakest live Sharpe)
 - Dec 30 00:00 UTC: A009 deployed (val Sharpe 2.46, val DD 11.9%)
 - Dec 30 00:00 UTC: A007 retired (weakest live Sharpe)
 - Dec 29 00:00 UTC: research run finished: no new genome passed validation + test
@@ -65,8 +69,6 @@ Sharpe on under ~2 weeks of hourly data is mostly noise; read it at the 30-day m
 - Dec 28 09:00 UTC: research run finished: no new genome passed validation + test
 - Dec 28 06:00 UTC: research run finished: no new genome passed validation + test
 - Dec 28 03:00 UTC: research run finished: no new genome passed validation + test
-- Dec 28 00:00 UTC: research run finished: no new genome passed validation + test
-- Dec 27 21:00 UTC: research run finished: no new genome passed validation + test
 
 Past-year walk-forward replay (12 months, no look-ahead): [docs/replay.md](docs/replay.md)
 
