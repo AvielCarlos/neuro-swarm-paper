@@ -263,3 +263,10 @@ What they did, on past prices with the team's own timing and costs:
 
 - **The votes recipe did not carry over.** It was copied unchanged from crypto, where it nearly passed. That weakens the case that it is a general method; its crypto trial goes on. 2017-26 stayed closed.
 - **Broke our own rule:** "Coins near their high" and "Growing trading volume" were already closed on 22-23 December in simpler forms. They were run again by mistake because the log was checked too late. Both failed again, and the pass mark counts them.
+
+## Two ideas, 31 December 2026: both closed
+
+Fixed beforehand, judged on 2020-23. 2024-26 was not opened.
+
+- **Trade less often (four-rule team).** Leave a position alone until it is 0.25, 0.5 or 1 average position away from its target. Fees fell from 2.0% a year to 0.5-1.2%, but the team earned 1.0% a year less (t -0.7; Sharpe 1.30 against 1.37). Bigger bands did worse. Fees are not what holds this team back.
+- **Old losers rebound.** Buy the coins that fell most over the past year and sell the biggest winners, leaving out the last two or three months. Sharpe -0.07, t -0.13, halves -0.55 / 0.60. The 240-day version lost, the 360-day version gained: no pattern to trust.

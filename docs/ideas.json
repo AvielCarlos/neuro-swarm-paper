@@ -1,911 +1,927 @@
 {
-"updated": 1798509450,
-"next": null,
-"past": {
-"years": [
-[
-2020,
-15
-],
-[
-2021,
-25
-],
-[
-2022,
--11
-],
-[
-2023,
-15
-],
-[
-2024,
-13
-],
-[
-2025,
-8
-],
-[
-2026,
-3
-]
-],
-"note": "Test on past prices at the size it runs now, after fees. 2020 is July to December and 2026 is January to November."
-},
-"ideas": [
-{
-"name": "Follow the strongest coins, bet against the weakest",
-"market": "falling",
-"result": "team",
-"why": "Winners tend to keep winning for a few weeks.",
-"tune": 0.43,
-"exam": 0.98
-},
-{
-"name": "Prefer calm coins over wild ones",
-"market": "sideways",
-"result": "team",
-"why": "People overpay for lottery-like coins.",
-"tune": 0.95,
-"exam": 0.79
-},
-{
-"name": "Hold coins that are trending up",
-"market": "rising",
-"result": "team",
-"why": "Big rises take weeks to play out. Goes to cash in falls.",
-"tune": 1.3,
-"exam": 0.1
-},
-{
-"name": "Avoid coins where bettors overpay",
-"market": "sideways",
-"result": "team",
-"why": "Crowded bets pay a fee to whoever takes the other side.",
-"tune": 1.5,
-"exam": -0.17
-},
-{
-"name": "Bet against coins about to flood the market",
-"market": "falling",
-"result": "trial",
-"why": "Coins whose published schedule releases the most new supply tend to lag.",
-"tune": -0.63,
-"exam": 1.2
-},
-{
-"name": "Crash brake: half size when markets fall hard",
-"market": "crashing",
-"result": "trial",
-"why": "Same four rules, smaller bets after a 15% drop.",
-"tune": 1.62,
-"exam": 1.14
-},
-{
-"name": "Collect fees only when they are very high",
-"market": "sideways",
-"result": "fail",
-"why": "Paid well in 2021. Loses a little since 2025.",
-"tune": 4.04,
-"exam": -0.61
-},
-{
-"name": "Short a coin right before a big token release",
-"market": "falling",
-"result": "fail",
-"why": "Worked since 2024, but not in the years before.",
-"tune": -0.29,
-"exam": 0.64
-},
-{
-"name": "Buy the relief after a token release",
-"market": "rising",
-"result": "fail",
-"why": "Lost money in 2024 to 2026.",
-"tune": 0.24,
-"exam": -0.68
-},
-{
-"name": "Avoid coins driven by borrowed money",
-"market": "falling",
-"result": "fail",
-"why": "Heavy borrowing did not predict a fall.",
-"tune": -0.49,
-"exam": -0.05
-},
-{
-"name": "Follow what a coin's closest cousins did",
-"market": "any",
-"result": "fail",
-"why": "Too weak to cover the fees.",
-"tune": -0.4,
-"exam": -0.2
-},
-{
-"name": "Hold coins only while new money arrives",
-"market": "rising",
-"result": "fail",
-"why": "Great in 2021, almost nothing since 2025.",
-"tune": 1.02,
-"exam": 0.22
-},
-{
-"name": "Buy when the whole market is fearful",
-"market": "crashing",
-"result": "fail",
-"why": "Close, but it just missed the bar and swings too hard.",
-"tune": 0.29,
-"exam": 0.45
-},
-{
-"name": "Buy on extreme fear, by the fear index",
-"market": "crashing",
-"result": "fail",
-"why": "No better than a coin toss.",
-"tune": -0.29,
-"exam": 0.09
-},
-{
-"name": "Sell on extreme greed, by the greed index",
-"market": "rising",
-"result": "fail",
-"why": "Greedy markets kept rising.",
-"tune": -1.18,
-"exam": 0.06
-},
-{
-"name": "Follow the majority of coins, up or down",
-"market": "any",
-"result": "fail",
-"why": "Always a step late.",
-"tune": 0.04,
-"exam": -0.34
-},
-{
-"name": "Hold coins only while stocks are calm and rising",
-"market": "rising",
-"result": "fail",
-"why": "Stock mood did not help.",
-"tune": -0.33,
-"exam": -0.4
-},
-{
-"name": "Buy after a crash",
-"market": "crashing",
-"result": "fail",
-"why": "Small gains, too rare to count on.",
-"tune": 0.14,
-"exam": 0.51
-},
-{
-"name": "Short newly listed coins",
-"market": "falling",
-"result": "fail",
-"why": "New coins fall often, but the few that soar wipe out the gains.",
-"tune": -0.21,
-"exam": -0.05
-},
-{
-"name": "Bet on squeezes of the crowded side",
-"market": "crashing",
-"result": "fail",
-"why": "Nothing in the early years, so the later gain may be luck.",
-"tune": -0.55,
-"exam": 0.55
-},
-{
-"name": "Drop coins that lose popularity",
-"market": "falling",
-"result": "fail",
-"why": "Too weak.",
-"tune": -0.23,
-"exam": -0.08
-},
-{
-"name": "Pairs that snap back together",
-"market": "sideways",
-"result": "fail",
-"why": "They drift apart as often as they return.",
-"tune": -0.51,
-"exam": -1.58
-},
-{
-"name": "Leftover moves snap back",
-"market": "sideways",
-"result": "fail",
-"why": "Eaten by fees.",
-"tune": -1.21,
-"exam": -2.6
-},
-{
-"name": "Bitcoin against smaller coins",
-"market": "falling",
-"result": "fail",
-"why": "No steady winner.",
-"tune": 0.01,
-"exam": 0.05
-},
-{
-"name": "Trade by day of the week",
-"market": "any",
-"result": "fail",
-"why": "No day is special.",
-"tune": -0.5,
-"exam": -0.58
-},
-{
-"name": "Breakouts with a trailing stop",
-"market": "rising",
-"result": "fail",
-"why": "The same thing as the trend rule.",
-"tune": 0.86,
-"exam": 0.35
-},
-{
-"name": "Small coins pay more",
-"market": "rising",
-"result": "fail",
-"why": "Reversed after 2024.",
-"tune": 0.48,
-"exam": -0.81
-},
-{
-"name": "Hard-to-trade coins pay more",
-"market": "any",
-"result": "fail",
-"why": "Reversed after 2024.",
-"tune": 0.6,
-"exam": -1.03
-},
-{
-"name": "Machine learning picks the coins",
-"market": "any",
-"result": "fail",
-"why": "Learned the past, missed the future.",
-"tune": -0.31,
-"exam": -0.12
-},
-{
-"name": "Breeding formulas on every coin",
-"market": "any",
-"result": "fail",
-"why": "Lost in 5 of 5 unseen years.",
-"tune": null,
-"exam": -0.57
-},
-{
-"name": "Evolving neural swarm",
-"market": "any",
-"result": "fail",
-"why": "Lost 20% over 20 unseen quarters.",
-"tune": null,
-"exam": null
-},
-{
-"name": "Trend on stocks, bonds and gold",
-"market": "any",
-"result": "fail",
-"why": "Worked before 2016, too weak since.",
-"tune": 0.77,
-"exam": 0.15
-},
-{
-"name": "Selling options insurance",
-"market": "sideways",
-"result": "fail",
-"why": "Paid until 2024, not since.",
-"tune": null,
-"exam": null
-},
-{
-"name": "468 plain bots, from 4 hours to 6 months",
-"market": "any",
-"result": "fail",
-"why": "Anything faster than 3 days lost to fees.",
-"tune": null,
-"exam": null
-},
-{
-"name": "Bet against the coins small traders pile into",
-"market": "any",
-"result": "trial",
-"why": "The one new idea that passed the bar set beforehand. Coins that most small accounts bet on tend to lag. More than half the gain is fees collected from the crowd.",
-"tune": 0.48,
-"exam": 0.84
-},
-{
-"name": "Four rules, crowd and supply as one team",
-"market": "any",
-"result": "trial",
-"why": "They lose at different times, so together the swings are smaller. The mix was put together after seeing the test, so only live trading can prove it.",
-"tune": null,
-"exam": 1.97
-},
-{
-"name": "Bet against coins with the most open bets",
-"market": "falling",
-"result": "fail",
-"why": "Lost badly.",
-"tune": -0.11,
-"exam": -0.79
-},
-{
-"name": "Bet against coins where open bets grow fastest",
-"market": "falling",
-"result": "fail",
-"why": "Lost in both periods.",
-"tune": -0.31,
-"exam": -0.58
-},
-{
-"name": "Follow big traders against small ones",
-"market": "any",
-"result": "fail",
-"why": "Too weak, and gone after a day's delay.",
-"tune": 0.21,
-"exam": 0.36
-},
-{
-"name": "Hold coins at month turn and before Fed meetings",
-"market": "rising",
-"result": "fail",
-"why": "Close, but short of the mark.",
-"tune": 0.86,
-"exam": null
-},
-{
-"name": "Hold coins when the dollar falls and credit is easy",
-"market": "rising",
-"result": "fail",
-"why": "Up in all four years, but too bumpy to trust.",
-"tune": 0.68,
-"exam": null
-},
-{
-"name": "Bet against coins just given an extra trading pair",
-"market": "any",
-"result": "fail",
-"why": "Closest of the new batch. It leaned on ten coins and just missed the mark.",
-"tune": 1.04,
-"exam": null
-},
-{
-"name": "Follow buyers in a hurry",
-"market": "rising",
-"result": "fail",
-"why": "Faded by 2023 and overlaps rules already running.",
-"tune": 1.12,
-"exam": null
-},
-{
-"name": "Bet against buyers in a hurry",
-"market": "any",
-"result": "fail",
-"why": "Lost every year. Those coins kept rising.",
-"tune": -1.74,
-"exam": null
-},
-{
-"name": "Weekday winners against weekend winners",
-"market": "any",
-"result": "fail",
-"why": "Worked until 2021, then lost.",
-"tune": 0.81,
-"exam": null
-},
-{
-"name": "Bet against coins traded mostly on weekends",
-"market": "any",
-"result": "fail",
-"why": "Only worked in 2020.",
-"tune": 0.43,
-"exam": null
-},
-{
-"name": "Asian gains sold back in US hours",
-"market": "any",
-"result": "fail",
-"why": "Lost three years in a row.",
-"tune": 0.1,
-"exam": null
-},
-{
-"name": "Trade on Wikipedia interest in crypto",
-"market": "rising",
-"result": "fail",
-"why": "Up one year, down the next.",
-"tune": 0.46,
-"exam": null
-},
-{
-"name": "Calmed-down coins against newly wild ones",
-"market": "sideways",
-"result": "fail",
-"why": "Reversed after 2021.",
-"tune": 0.12,
-"exam": null
-},
-{
-"name": "Bet against coins with a hidden price premium",
-"market": "falling",
-"result": "fail",
-"why": "Eaten by fees.",
-"tune": 0.23,
-"exam": null
-},
-{
-"name": "Buy when options are dear compared with real swings",
-"market": "sideways",
-"result": "fail",
-"why": "No steady gain.",
-"tune": 0.17,
-"exam": null
-},
-{
-"name": "Small coins against Bitcoin when borrowing is cheap",
-"market": "rising",
-"result": "fail",
-"why": "About nothing.",
-"tune": 0.1,
-"exam": null
-},
-{
-"name": "Buy forced selling, sell squeezes",
-"market": "crashing",
-"result": "fail",
-"why": "Lost, and fees made it worse.",
-"tune": -0.33,
-"exam": null
-},
-{
-"name": "Coin-backed against dollar-backed futures",
-"market": "any",
-"result": "fail",
-"why": "Lost.",
-"tune": -0.56,
-"exam": null
-},
-{
-"name": "Patient futures money against fast money",
-"market": "any",
-"result": "fail",
-"why": "Lost every year.",
-"tune": -0.69,
-"exam": null
-},
-{
-"name": "Bet against coins that lost a trading pair",
-"market": "falling",
-"result": "fail",
-"why": "Reversed after 2022.",
-"tune": 0.49,
-"exam": null
-},
-{
-"name": "Bet against the market when many coins get listed",
-"market": "falling",
-"result": "fail",
-"why": "No steady gain.",
-"tune": 0.24,
-"exam": null
-},
-{
-"name": "Bet against coins popular in weak-currency countries",
-"market": "any",
-"result": "fail",
-"why": "Nothing there.",
-"tune": 0.0,
-"exam": null
-},
-{
-"name": "Bet against coins with a tiny price",
-"market": "falling",
-"result": "fail",
-"why": "Lost badly in 2021.",
-"tune": -1.29,
-"exam": null
-},
-{
-"name": "Spot buying ahead of futures buying",
-"market": "any",
-"result": "fail",
-"why": "No useful signal.",
-"tune": -0.35,
-"exam": null
-},
-{
-"name": "Follow gains made on days of large trades",
-"market": "rising",
-"result": "fail",
-"why": "No useful signal.",
-"tune": -0.59,
-"exam": null
-},
-{
-"name": "Bet against sudden jumps",
-"market": "sideways",
-"result": "fail",
-"why": "Jumpy winners kept winning.",
-"tune": -1.58,
-"exam": null
-},
-{
-"name": "Buy projects cheap for the fees they earn",
-"market": "any",
-"result": "fail",
-"why": "Passed on 2020 to 2023, then made about nothing on 2024 to 2026.",
-"tune": 1.43,
-"exam": 0.13
-},
-{
-"name": "Buy projects whose fees grow faster than their price",
-"market": "rising",
-"result": "fail",
-"why": "Close, but short of the mark.",
-"tune": 0.96,
-"exam": null
-},
-{
-"name": "Hold coins while total project fees grow",
-"market": "rising",
-"result": "fail",
-"why": "Lost.",
-"tune": -0.37,
-"exam": null
-},
-{
-"name": "Buy blockchains gaining deposits faster than price",
-"market": "rising",
-"result": "fail",
-"why": "Lost.",
-"tune": -0.53,
-"exam": null
-},
-{
-"name": "Project fees against betting volume",
-"market": "any",
-"result": "fail",
-"why": "Lost.",
-"tune": -0.68,
-"exam": null
-},
-{
-"name": "Let 33 weak ideas vote, trust the ones that paid",
-"market": "any",
-"result": "trial",
-"why": "Good in hidden years, but not enough to rule out luck. On a paper trial, not proven.",
-"tune": 1.14,
-"exam": 1.02
-},
-{
-"name": "The calmest basket of coins, hedged",
-"market": "sideways",
-"result": "fail",
-"why": "Mostly the calm-coins and trend rules again.",
-"tune": 0.99,
-"exam": null
-},
-{
-"name": "Short wild coins when everything moves together",
-"market": "crashing",
-"result": "fail",
-"why": "Pays in crashes, but too weak on its own.",
-"tune": 0.48,
-"exam": null
-},
-{
-"name": "33 weak ideas with one equal vote each",
-"market": "any",
-"result": "fail",
-"why": "The bad ideas cancel the good ones.",
-"tune": 0.35,
-"exam": null
-},
-{
-"name": "Follow hidden common swings",
-"market": "any",
-"result": "fail",
-"why": "Nothing there.",
-"tune": 0.08,
-"exam": null
-},
-{
-"name": "Bet only when different kinds of ideas agree",
-"market": "any",
-"result": "fail",
-"why": "Agreement did not help.",
-"tune": -0.02,
-"exam": null
-},
-{
-"name": "Hold more in calm markets, less in wild ones",
-"market": "any",
-"result": "fail",
-"why": "Lost. Crypto's best runs are wild.",
-"tune": -0.89,
-"exam": null
-},
-{
-"name": "Buy at support, sell at resistance (funds)",
-"market": "sideways",
-"result": "fail",
-"why": "The old levels broke more often than they held.",
-"tune": -2.25,
-"exam": null
-},
-{
-"name": "Price levels where lots of money traded (funds)",
-"market": "sideways",
-"result": "fail",
-"why": "A hint of something, but fees ate it.",
-"tune": -0.25,
-"exam": null
-},
-{
-"name": "Sectors and countries beating their own group",
-"market": "any",
-"result": "fail",
-"why": "Nothing left after fees.",
-"tune": -0.01,
-"exam": null
-},
-{
-"name": "Countries that lagged for years catch up",
-"market": "rising",
-"result": "fail",
-"why": "They kept lagging.",
-"tune": -0.53,
-"exam": null
-},
-{
-"name": "Calm sectors and countries over jumpy ones",
-"market": "sideways",
-"result": "fail",
-"why": "Worked for sectors, not for countries.",
-"tune": 0.09,
-"exam": null
-},
-{
-"name": "Short government bonds over long ones",
-"market": "any",
-"result": "fail",
-"why": "Mostly just owning bonds.",
-"tune": 0.37,
-"exam": null
-},
-{
-"name": "Trade around government bond sales",
-"market": "any",
-"result": "fail",
-"why": "Good early on, gone later, and costly.",
-"tune": 0.4,
-"exam": null
-},
-{
-"name": "Company bonds react late to stocks",
-"market": "any",
-"result": "fail",
-"why": "They did not.",
-"tune": -0.25,
-"exam": null
-},
-{
-"name": "Company bond nerves warn about stocks",
-"market": "falling",
-"result": "fail",
-"why": "No better than a coin toss.",
-"tune": 0.05,
-"exam": null
-},
-{
-"name": "Bet against small traders in futures",
-"market": "any",
-"result": "fail",
-"why": "Works in crypto, not here.",
-"tune": -0.29,
-"exam": null
-},
-{
-"name": "Get paid for insuring farmers and miners",
-"market": "any",
-"result": "fail",
-"why": "Worked early, then stopped.",
-"tune": 0.24,
-"exam": null
-},
-{
-"name": "Bet against rushing big speculators",
-"market": "any",
-"result": "fail",
-"why": "Fees took more than it made.",
-"tune": -0.57,
-"exam": null
-},
-{
-"name": "Commodity funds that avoid rolling costs",
-"market": "sideways",
-"result": "fail",
-"why": "Lost every year from 2011 to 2015.",
-"tune": 0.16,
-"exam": null
-},
-{
-"name": "Hold currencies that pay high interest",
-"market": "rising",
-"result": "fail",
-"why": "Lost it all back in 2008 and 2015.",
-"tune": 0.21,
-"exam": null
-},
-{
-"name": "Bet on the dollar by interest rates",
-"market": "any",
-"result": "fail",
-"why": "Wrong for years at a time.",
-"tune": -0.48,
-"exam": null
-},
-{
-"name": "Currencies whose interest is rising",
-"market": "any",
-"result": "fail",
-"why": "Lost.",
-"tune": -0.13,
-"exam": null
-},
-{
-"name": "High-interest and cheap currencies together",
-"market": "any",
-"result": "fail",
-"why": "Cheap currencies stayed cheap.",
-"tune": -0.14,
-"exam": null
-},
-{
-"name": "Buy stocks on month-ends, holidays and Fed days",
-"market": "rising",
-"result": "fail",
-"why": "Too small to cover fees.",
-"tune": 0.3,
-"exam": null
-},
-{
-"name": "Month-end shuffle between stocks and bonds",
-"market": "any",
-"result": "fail",
-"why": "The closest one, but only if traded on the exact day.",
-"tune": 0.45,
-"exam": null
-},
-{
-"name": "Hold stocks when fear costs too much",
-"market": "crashing",
-"result": "fail",
-"why": "One good year, 2008, carried it.",
-"tune": 0.17,
-"exam": null
-},
-{
-"name": "Repeat last year's best months",
-"market": "any",
-"result": "fail",
-"why": "Last year's calendar did not repeat.",
-"tune": -0.88,
-"exam": null
-},
-{
-"name": "Closest past patterns, coins",
-"market": "any",
-"result": "fail",
-"why": "Charts that looked alike did not end alike.",
-"tune": -0.57,
-"exam": null
-},
-{
-"name": "History's nearest days, coins",
-"market": "any",
-"result": "fail",
-"why": "Days that looked the same led to different tomorrows.",
-"tune": -0.19,
-"exam": null
-},
-{
-"name": "Markets moving in sync, coins",
-"market": "any",
-"result": "fail",
-"why": "The sync is real, but the slow one did not catch up.",
-"tune": -0.88,
-"exam": null
-},
-{
-"name": "Hidden drivers, coins",
-"market": "any",
-"result": "fail",
-"why": "Barely broke even, and lost when fees doubled.",
-"tune": 0.09,
-"exam": null
-},
-{
-"name": "Closest past patterns, stocks and bonds",
-"market": "any",
-"result": "fail",
-"why": "A tiny edge, eaten by fees.",
-"tune": -1.25,
-"exam": null
-},
-{
-"name": "History's nearest days, stocks and bonds",
-"market": "any",
-"result": "fail",
-"why": "Days that looked the same led to different tomorrows.",
-"tune": -0.37,
-"exam": null
-},
-{
-"name": "Markets moving in sync, stocks and bonds",
-"market": "any",
-"result": "fail",
-"why": "The sync is real, but the slow one did not catch up.",
-"tune": -0.73,
-"exam": null
-},
-{
-"name": "Hidden drivers, stocks and bonds",
-"market": "any",
-"result": "fail",
-"why": "Lost heavily after fees.",
-"tune": -1.81,
-"exam": null
-},
-{
-"name": "Moon, planets, tides and weather",
-"market": "any",
-"result": "fail",
-"why": "Matches in one period vanished in the next.",
-"tune": null,
-"exam": null
-},
-{
-"name": "Sunspots, quakes, rivers and Wikipedia topics",
-"market": "any",
-"result": "fail",
-"why": "No more matches than scrambled data gives.",
-"tune": null,
-"exam": null
-},
-{
-"name": "Four rules on real coins only",
-"market": "any",
-"result": "trial",
-"why": "About half of the team's book is now in stock, oil and metal contracts. Without them the rules did a bit better on past prices. That was noticed afterwards, so it needs live proof.",
-"tune": 1.39,
-"exam": null
-},
-{
-"name": "Voting ideas on stocks, bonds and currencies",
-"market": "any",
-"result": "fail",
-"why": "The recipe that nearly passed on coins made nothing here.",
-"tune": -0.03,
-"exam": null
-},
-{
-"name": "Coins near their yearly high",
-"market": "rising",
-"result": "fail",
-"why": "A small gain, mostly from ten coins.",
-"tune": 0.56,
-"exam": null
-},
-{
-"name": "Coins with sudden extra trading",
-"market": "rising",
-"result": "fail",
-"why": "Lost. The rush of buyers came too late.",
-"tune": -0.37,
-"exam": null
-}
-]
+ "updated": 1798509450,
+ "next": null,
+ "past": {
+  "years": [
+   [
+    2020,
+    15
+   ],
+   [
+    2021,
+    25
+   ],
+   [
+    2022,
+    -11
+   ],
+   [
+    2023,
+    15
+   ],
+   [
+    2024,
+    13
+   ],
+   [
+    2025,
+    8
+   ],
+   [
+    2026,
+    3
+   ]
+  ],
+  "note": "Test on past prices at the size it runs now, after fees. 2020 is July to December and 2026 is January to November."
+ },
+ "ideas": [
+  {
+   "name": "Follow the strongest coins, bet against the weakest",
+   "market": "falling",
+   "result": "team",
+   "why": "Winners tend to keep winning for a few weeks.",
+   "tune": 0.43,
+   "exam": 0.98
+  },
+  {
+   "name": "Prefer calm coins over wild ones",
+   "market": "sideways",
+   "result": "team",
+   "why": "People overpay for lottery-like coins.",
+   "tune": 0.95,
+   "exam": 0.79
+  },
+  {
+   "name": "Hold coins that are trending up",
+   "market": "rising",
+   "result": "team",
+   "why": "Big rises take weeks to play out. Goes to cash in falls.",
+   "tune": 1.3,
+   "exam": 0.1
+  },
+  {
+   "name": "Avoid coins where bettors overpay",
+   "market": "sideways",
+   "result": "team",
+   "why": "Crowded bets pay a fee to whoever takes the other side.",
+   "tune": 1.5,
+   "exam": -0.17
+  },
+  {
+   "name": "Bet against coins about to flood the market",
+   "market": "falling",
+   "result": "trial",
+   "why": "Coins whose published schedule releases the most new supply tend to lag.",
+   "tune": -0.63,
+   "exam": 1.2
+  },
+  {
+   "name": "Crash brake: half size when markets fall hard",
+   "market": "crashing",
+   "result": "trial",
+   "why": "Same four rules, smaller bets after a 15% drop.",
+   "tune": 1.62,
+   "exam": 1.14
+  },
+  {
+   "name": "Collect fees only when they are very high",
+   "market": "sideways",
+   "result": "fail",
+   "why": "Paid well in 2021. Loses a little since 2025.",
+   "tune": 4.04,
+   "exam": -0.61
+  },
+  {
+   "name": "Short a coin right before a big token release",
+   "market": "falling",
+   "result": "fail",
+   "why": "Worked since 2024, but not in the years before.",
+   "tune": -0.29,
+   "exam": 0.64
+  },
+  {
+   "name": "Buy the relief after a token release",
+   "market": "rising",
+   "result": "fail",
+   "why": "Lost money in 2024 to 2026.",
+   "tune": 0.24,
+   "exam": -0.68
+  },
+  {
+   "name": "Avoid coins driven by borrowed money",
+   "market": "falling",
+   "result": "fail",
+   "why": "Heavy borrowing did not predict a fall.",
+   "tune": -0.49,
+   "exam": -0.05
+  },
+  {
+   "name": "Follow what a coin's closest cousins did",
+   "market": "any",
+   "result": "fail",
+   "why": "Too weak to cover the fees.",
+   "tune": -0.4,
+   "exam": -0.2
+  },
+  {
+   "name": "Hold coins only while new money arrives",
+   "market": "rising",
+   "result": "fail",
+   "why": "Great in 2021, almost nothing since 2025.",
+   "tune": 1.02,
+   "exam": 0.22
+  },
+  {
+   "name": "Buy when the whole market is fearful",
+   "market": "crashing",
+   "result": "fail",
+   "why": "Close, but it just missed the bar and swings too hard.",
+   "tune": 0.29,
+   "exam": 0.45
+  },
+  {
+   "name": "Buy on extreme fear, by the fear index",
+   "market": "crashing",
+   "result": "fail",
+   "why": "No better than a coin toss.",
+   "tune": -0.29,
+   "exam": 0.09
+  },
+  {
+   "name": "Sell on extreme greed, by the greed index",
+   "market": "rising",
+   "result": "fail",
+   "why": "Greedy markets kept rising.",
+   "tune": -1.18,
+   "exam": 0.06
+  },
+  {
+   "name": "Follow the majority of coins, up or down",
+   "market": "any",
+   "result": "fail",
+   "why": "Always a step late.",
+   "tune": 0.04,
+   "exam": -0.34
+  },
+  {
+   "name": "Hold coins only while stocks are calm and rising",
+   "market": "rising",
+   "result": "fail",
+   "why": "Stock mood did not help.",
+   "tune": -0.33,
+   "exam": -0.4
+  },
+  {
+   "name": "Buy after a crash",
+   "market": "crashing",
+   "result": "fail",
+   "why": "Small gains, too rare to count on.",
+   "tune": 0.14,
+   "exam": 0.51
+  },
+  {
+   "name": "Short newly listed coins",
+   "market": "falling",
+   "result": "fail",
+   "why": "New coins fall often, but the few that soar wipe out the gains.",
+   "tune": -0.21,
+   "exam": -0.05
+  },
+  {
+   "name": "Bet on squeezes of the crowded side",
+   "market": "crashing",
+   "result": "fail",
+   "why": "Nothing in the early years, so the later gain may be luck.",
+   "tune": -0.55,
+   "exam": 0.55
+  },
+  {
+   "name": "Drop coins that lose popularity",
+   "market": "falling",
+   "result": "fail",
+   "why": "Too weak.",
+   "tune": -0.23,
+   "exam": -0.08
+  },
+  {
+   "name": "Pairs that snap back together",
+   "market": "sideways",
+   "result": "fail",
+   "why": "They drift apart as often as they return.",
+   "tune": -0.51,
+   "exam": -1.58
+  },
+  {
+   "name": "Leftover moves snap back",
+   "market": "sideways",
+   "result": "fail",
+   "why": "Eaten by fees.",
+   "tune": -1.21,
+   "exam": -2.6
+  },
+  {
+   "name": "Bitcoin against smaller coins",
+   "market": "falling",
+   "result": "fail",
+   "why": "No steady winner.",
+   "tune": 0.01,
+   "exam": 0.05
+  },
+  {
+   "name": "Trade by day of the week",
+   "market": "any",
+   "result": "fail",
+   "why": "No day is special.",
+   "tune": -0.5,
+   "exam": -0.58
+  },
+  {
+   "name": "Breakouts with a trailing stop",
+   "market": "rising",
+   "result": "fail",
+   "why": "The same thing as the trend rule.",
+   "tune": 0.86,
+   "exam": 0.35
+  },
+  {
+   "name": "Small coins pay more",
+   "market": "rising",
+   "result": "fail",
+   "why": "Reversed after 2024.",
+   "tune": 0.48,
+   "exam": -0.81
+  },
+  {
+   "name": "Hard-to-trade coins pay more",
+   "market": "any",
+   "result": "fail",
+   "why": "Reversed after 2024.",
+   "tune": 0.6,
+   "exam": -1.03
+  },
+  {
+   "name": "Machine learning picks the coins",
+   "market": "any",
+   "result": "fail",
+   "why": "Learned the past, missed the future.",
+   "tune": -0.31,
+   "exam": -0.12
+  },
+  {
+   "name": "Breeding formulas on every coin",
+   "market": "any",
+   "result": "fail",
+   "why": "Lost in 5 of 5 unseen years.",
+   "tune": null,
+   "exam": -0.57
+  },
+  {
+   "name": "Evolving neural swarm",
+   "market": "any",
+   "result": "fail",
+   "why": "Lost 20% over 20 unseen quarters.",
+   "tune": null,
+   "exam": null
+  },
+  {
+   "name": "Trend on stocks, bonds and gold",
+   "market": "any",
+   "result": "fail",
+   "why": "Worked before 2016, too weak since.",
+   "tune": 0.77,
+   "exam": 0.15
+  },
+  {
+   "name": "Selling options insurance",
+   "market": "sideways",
+   "result": "fail",
+   "why": "Paid until 2024, not since.",
+   "tune": null,
+   "exam": null
+  },
+  {
+   "name": "468 plain bots, from 4 hours to 6 months",
+   "market": "any",
+   "result": "fail",
+   "why": "Anything faster than 3 days lost to fees.",
+   "tune": null,
+   "exam": null
+  },
+  {
+   "name": "Bet against the coins small traders pile into",
+   "market": "any",
+   "result": "trial",
+   "why": "The one new idea that passed the bar set beforehand. Coins that most small accounts bet on tend to lag. More than half the gain is fees collected from the crowd.",
+   "tune": 0.48,
+   "exam": 0.84
+  },
+  {
+   "name": "Four rules, crowd and supply as one team",
+   "market": "any",
+   "result": "trial",
+   "why": "They lose at different times, so together the swings are smaller. The mix was put together after seeing the test, so only live trading can prove it.",
+   "tune": null,
+   "exam": 1.97
+  },
+  {
+   "name": "Bet against coins with the most open bets",
+   "market": "falling",
+   "result": "fail",
+   "why": "Lost badly.",
+   "tune": -0.11,
+   "exam": -0.79
+  },
+  {
+   "name": "Bet against coins where open bets grow fastest",
+   "market": "falling",
+   "result": "fail",
+   "why": "Lost in both periods.",
+   "tune": -0.31,
+   "exam": -0.58
+  },
+  {
+   "name": "Follow big traders against small ones",
+   "market": "any",
+   "result": "fail",
+   "why": "Too weak, and gone after a day's delay.",
+   "tune": 0.21,
+   "exam": 0.36
+  },
+  {
+   "name": "Hold coins at month turn and before Fed meetings",
+   "market": "rising",
+   "result": "fail",
+   "why": "Close, but short of the mark.",
+   "tune": 0.86,
+   "exam": null
+  },
+  {
+   "name": "Hold coins when the dollar falls and credit is easy",
+   "market": "rising",
+   "result": "fail",
+   "why": "Up in all four years, but too bumpy to trust.",
+   "tune": 0.68,
+   "exam": null
+  },
+  {
+   "name": "Bet against coins just given an extra trading pair",
+   "market": "any",
+   "result": "fail",
+   "why": "Closest of the new batch. It leaned on ten coins and just missed the mark.",
+   "tune": 1.04,
+   "exam": null
+  },
+  {
+   "name": "Follow buyers in a hurry",
+   "market": "rising",
+   "result": "fail",
+   "why": "Faded by 2023 and overlaps rules already running.",
+   "tune": 1.12,
+   "exam": null
+  },
+  {
+   "name": "Bet against buyers in a hurry",
+   "market": "any",
+   "result": "fail",
+   "why": "Lost every year. Those coins kept rising.",
+   "tune": -1.74,
+   "exam": null
+  },
+  {
+   "name": "Weekday winners against weekend winners",
+   "market": "any",
+   "result": "fail",
+   "why": "Worked until 2021, then lost.",
+   "tune": 0.81,
+   "exam": null
+  },
+  {
+   "name": "Bet against coins traded mostly on weekends",
+   "market": "any",
+   "result": "fail",
+   "why": "Only worked in 2020.",
+   "tune": 0.43,
+   "exam": null
+  },
+  {
+   "name": "Asian gains sold back in US hours",
+   "market": "any",
+   "result": "fail",
+   "why": "Lost three years in a row.",
+   "tune": 0.1,
+   "exam": null
+  },
+  {
+   "name": "Trade on Wikipedia interest in crypto",
+   "market": "rising",
+   "result": "fail",
+   "why": "Up one year, down the next.",
+   "tune": 0.46,
+   "exam": null
+  },
+  {
+   "name": "Calmed-down coins against newly wild ones",
+   "market": "sideways",
+   "result": "fail",
+   "why": "Reversed after 2021.",
+   "tune": 0.12,
+   "exam": null
+  },
+  {
+   "name": "Bet against coins with a hidden price premium",
+   "market": "falling",
+   "result": "fail",
+   "why": "Eaten by fees.",
+   "tune": 0.23,
+   "exam": null
+  },
+  {
+   "name": "Buy when options are dear compared with real swings",
+   "market": "sideways",
+   "result": "fail",
+   "why": "No steady gain.",
+   "tune": 0.17,
+   "exam": null
+  },
+  {
+   "name": "Small coins against Bitcoin when borrowing is cheap",
+   "market": "rising",
+   "result": "fail",
+   "why": "About nothing.",
+   "tune": 0.1,
+   "exam": null
+  },
+  {
+   "name": "Buy forced selling, sell squeezes",
+   "market": "crashing",
+   "result": "fail",
+   "why": "Lost, and fees made it worse.",
+   "tune": -0.33,
+   "exam": null
+  },
+  {
+   "name": "Coin-backed against dollar-backed futures",
+   "market": "any",
+   "result": "fail",
+   "why": "Lost.",
+   "tune": -0.56,
+   "exam": null
+  },
+  {
+   "name": "Patient futures money against fast money",
+   "market": "any",
+   "result": "fail",
+   "why": "Lost every year.",
+   "tune": -0.69,
+   "exam": null
+  },
+  {
+   "name": "Bet against coins that lost a trading pair",
+   "market": "falling",
+   "result": "fail",
+   "why": "Reversed after 2022.",
+   "tune": 0.49,
+   "exam": null
+  },
+  {
+   "name": "Bet against the market when many coins get listed",
+   "market": "falling",
+   "result": "fail",
+   "why": "No steady gain.",
+   "tune": 0.24,
+   "exam": null
+  },
+  {
+   "name": "Bet against coins popular in weak-currency countries",
+   "market": "any",
+   "result": "fail",
+   "why": "Nothing there.",
+   "tune": 0.0,
+   "exam": null
+  },
+  {
+   "name": "Bet against coins with a tiny price",
+   "market": "falling",
+   "result": "fail",
+   "why": "Lost badly in 2021.",
+   "tune": -1.29,
+   "exam": null
+  },
+  {
+   "name": "Spot buying ahead of futures buying",
+   "market": "any",
+   "result": "fail",
+   "why": "No useful signal.",
+   "tune": -0.35,
+   "exam": null
+  },
+  {
+   "name": "Follow gains made on days of large trades",
+   "market": "rising",
+   "result": "fail",
+   "why": "No useful signal.",
+   "tune": -0.59,
+   "exam": null
+  },
+  {
+   "name": "Bet against sudden jumps",
+   "market": "sideways",
+   "result": "fail",
+   "why": "Jumpy winners kept winning.",
+   "tune": -1.58,
+   "exam": null
+  },
+  {
+   "name": "Buy projects cheap for the fees they earn",
+   "market": "any",
+   "result": "fail",
+   "why": "Passed on 2020 to 2023, then made about nothing on 2024 to 2026.",
+   "tune": 1.43,
+   "exam": 0.13
+  },
+  {
+   "name": "Buy projects whose fees grow faster than their price",
+   "market": "rising",
+   "result": "fail",
+   "why": "Close, but short of the mark.",
+   "tune": 0.96,
+   "exam": null
+  },
+  {
+   "name": "Hold coins while total project fees grow",
+   "market": "rising",
+   "result": "fail",
+   "why": "Lost.",
+   "tune": -0.37,
+   "exam": null
+  },
+  {
+   "name": "Buy blockchains gaining deposits faster than price",
+   "market": "rising",
+   "result": "fail",
+   "why": "Lost.",
+   "tune": -0.53,
+   "exam": null
+  },
+  {
+   "name": "Project fees against betting volume",
+   "market": "any",
+   "result": "fail",
+   "why": "Lost.",
+   "tune": -0.68,
+   "exam": null
+  },
+  {
+   "name": "Let 33 weak ideas vote, trust the ones that paid",
+   "market": "any",
+   "result": "trial",
+   "why": "Good in hidden years, but not enough to rule out luck. On a paper trial, not proven.",
+   "tune": 1.14,
+   "exam": 1.02
+  },
+  {
+   "name": "The calmest basket of coins, hedged",
+   "market": "sideways",
+   "result": "fail",
+   "why": "Mostly the calm-coins and trend rules again.",
+   "tune": 0.99,
+   "exam": null
+  },
+  {
+   "name": "Short wild coins when everything moves together",
+   "market": "crashing",
+   "result": "fail",
+   "why": "Pays in crashes, but too weak on its own.",
+   "tune": 0.48,
+   "exam": null
+  },
+  {
+   "name": "33 weak ideas with one equal vote each",
+   "market": "any",
+   "result": "fail",
+   "why": "The bad ideas cancel the good ones.",
+   "tune": 0.35,
+   "exam": null
+  },
+  {
+   "name": "Follow hidden common swings",
+   "market": "any",
+   "result": "fail",
+   "why": "Nothing there.",
+   "tune": 0.08,
+   "exam": null
+  },
+  {
+   "name": "Bet only when different kinds of ideas agree",
+   "market": "any",
+   "result": "fail",
+   "why": "Agreement did not help.",
+   "tune": -0.02,
+   "exam": null
+  },
+  {
+   "name": "Hold more in calm markets, less in wild ones",
+   "market": "any",
+   "result": "fail",
+   "why": "Lost. Crypto's best runs are wild.",
+   "tune": -0.89,
+   "exam": null
+  },
+  {
+   "name": "Buy at support, sell at resistance (funds)",
+   "market": "sideways",
+   "result": "fail",
+   "why": "The old levels broke more often than they held.",
+   "tune": -2.25,
+   "exam": null
+  },
+  {
+   "name": "Price levels where lots of money traded (funds)",
+   "market": "sideways",
+   "result": "fail",
+   "why": "A hint of something, but fees ate it.",
+   "tune": -0.25,
+   "exam": null
+  },
+  {
+   "name": "Sectors and countries beating their own group",
+   "market": "any",
+   "result": "fail",
+   "why": "Nothing left after fees.",
+   "tune": -0.01,
+   "exam": null
+  },
+  {
+   "name": "Countries that lagged for years catch up",
+   "market": "rising",
+   "result": "fail",
+   "why": "They kept lagging.",
+   "tune": -0.53,
+   "exam": null
+  },
+  {
+   "name": "Calm sectors and countries over jumpy ones",
+   "market": "sideways",
+   "result": "fail",
+   "why": "Worked for sectors, not for countries.",
+   "tune": 0.09,
+   "exam": null
+  },
+  {
+   "name": "Short government bonds over long ones",
+   "market": "any",
+   "result": "fail",
+   "why": "Mostly just owning bonds.",
+   "tune": 0.37,
+   "exam": null
+  },
+  {
+   "name": "Trade around government bond sales",
+   "market": "any",
+   "result": "fail",
+   "why": "Good early on, gone later, and costly.",
+   "tune": 0.4,
+   "exam": null
+  },
+  {
+   "name": "Company bonds react late to stocks",
+   "market": "any",
+   "result": "fail",
+   "why": "They did not.",
+   "tune": -0.25,
+   "exam": null
+  },
+  {
+   "name": "Company bond nerves warn about stocks",
+   "market": "falling",
+   "result": "fail",
+   "why": "No better than a coin toss.",
+   "tune": 0.05,
+   "exam": null
+  },
+  {
+   "name": "Bet against small traders in futures",
+   "market": "any",
+   "result": "fail",
+   "why": "Works in crypto, not here.",
+   "tune": -0.29,
+   "exam": null
+  },
+  {
+   "name": "Get paid for insuring farmers and miners",
+   "market": "any",
+   "result": "fail",
+   "why": "Worked early, then stopped.",
+   "tune": 0.24,
+   "exam": null
+  },
+  {
+   "name": "Bet against rushing big speculators",
+   "market": "any",
+   "result": "fail",
+   "why": "Fees took more than it made.",
+   "tune": -0.57,
+   "exam": null
+  },
+  {
+   "name": "Commodity funds that avoid rolling costs",
+   "market": "sideways",
+   "result": "fail",
+   "why": "Lost every year from 2011 to 2015.",
+   "tune": 0.16,
+   "exam": null
+  },
+  {
+   "name": "Hold currencies that pay high interest",
+   "market": "rising",
+   "result": "fail",
+   "why": "Lost it all back in 2008 and 2015.",
+   "tune": 0.21,
+   "exam": null
+  },
+  {
+   "name": "Bet on the dollar by interest rates",
+   "market": "any",
+   "result": "fail",
+   "why": "Wrong for years at a time.",
+   "tune": -0.48,
+   "exam": null
+  },
+  {
+   "name": "Currencies whose interest is rising",
+   "market": "any",
+   "result": "fail",
+   "why": "Lost.",
+   "tune": -0.13,
+   "exam": null
+  },
+  {
+   "name": "High-interest and cheap currencies together",
+   "market": "any",
+   "result": "fail",
+   "why": "Cheap currencies stayed cheap.",
+   "tune": -0.14,
+   "exam": null
+  },
+  {
+   "name": "Buy stocks on month-ends, holidays and Fed days",
+   "market": "rising",
+   "result": "fail",
+   "why": "Too small to cover fees.",
+   "tune": 0.3,
+   "exam": null
+  },
+  {
+   "name": "Month-end shuffle between stocks and bonds",
+   "market": "any",
+   "result": "fail",
+   "why": "The closest one, but only if traded on the exact day.",
+   "tune": 0.45,
+   "exam": null
+  },
+  {
+   "name": "Hold stocks when fear costs too much",
+   "market": "crashing",
+   "result": "fail",
+   "why": "One good year, 2008, carried it.",
+   "tune": 0.17,
+   "exam": null
+  },
+  {
+   "name": "Repeat last year's best months",
+   "market": "any",
+   "result": "fail",
+   "why": "Last year's calendar did not repeat.",
+   "tune": -0.88,
+   "exam": null
+  },
+  {
+   "name": "Closest past patterns, coins",
+   "market": "any",
+   "result": "fail",
+   "why": "Charts that looked alike did not end alike.",
+   "tune": -0.57,
+   "exam": null
+  },
+  {
+   "name": "History's nearest days, coins",
+   "market": "any",
+   "result": "fail",
+   "why": "Days that looked the same led to different tomorrows.",
+   "tune": -0.19,
+   "exam": null
+  },
+  {
+   "name": "Markets moving in sync, coins",
+   "market": "any",
+   "result": "fail",
+   "why": "The sync is real, but the slow one did not catch up.",
+   "tune": -0.88,
+   "exam": null
+  },
+  {
+   "name": "Hidden drivers, coins",
+   "market": "any",
+   "result": "fail",
+   "why": "Barely broke even, and lost when fees doubled.",
+   "tune": 0.09,
+   "exam": null
+  },
+  {
+   "name": "Closest past patterns, stocks and bonds",
+   "market": "any",
+   "result": "fail",
+   "why": "A tiny edge, eaten by fees.",
+   "tune": -1.25,
+   "exam": null
+  },
+  {
+   "name": "History's nearest days, stocks and bonds",
+   "market": "any",
+   "result": "fail",
+   "why": "Days that looked the same led to different tomorrows.",
+   "tune": -0.37,
+   "exam": null
+  },
+  {
+   "name": "Markets moving in sync, stocks and bonds",
+   "market": "any",
+   "result": "fail",
+   "why": "The sync is real, but the slow one did not catch up.",
+   "tune": -0.73,
+   "exam": null
+  },
+  {
+   "name": "Hidden drivers, stocks and bonds",
+   "market": "any",
+   "result": "fail",
+   "why": "Lost heavily after fees.",
+   "tune": -1.81,
+   "exam": null
+  },
+  {
+   "name": "Moon, planets, tides and weather",
+   "market": "any",
+   "result": "fail",
+   "why": "Matches in one period vanished in the next.",
+   "tune": null,
+   "exam": null
+  },
+  {
+   "name": "Sunspots, quakes, rivers and Wikipedia topics",
+   "market": "any",
+   "result": "fail",
+   "why": "No more matches than scrambled data gives.",
+   "tune": null,
+   "exam": null
+  },
+  {
+   "name": "Four rules on real coins only",
+   "market": "any",
+   "result": "trial",
+   "why": "About half of the team's book is now in stock, oil and metal contracts. Without them the rules did a bit better on past prices. That was noticed afterwards, so it needs live proof.",
+   "tune": 1.39,
+   "exam": null
+  },
+  {
+   "name": "Voting ideas on stocks, bonds and currencies",
+   "market": "any",
+   "result": "fail",
+   "why": "The recipe that nearly passed on coins made nothing here.",
+   "tune": -0.03,
+   "exam": null
+  },
+  {
+   "name": "Coins near their yearly high",
+   "market": "rising",
+   "result": "fail",
+   "why": "A small gain, mostly from ten coins.",
+   "tune": 0.56,
+   "exam": null
+  },
+  {
+   "name": "Coins with sudden extra trading",
+   "market": "rising",
+   "result": "fail",
+   "why": "Lost. The rush of buyers came too late.",
+   "tune": -0.37,
+   "exam": null
+  },
+  {
+   "name": "Trade less often to save fees (four rules)",
+   "market": "any",
+   "result": "fail",
+   "why": "It halved the fees, but missed more profit than it saved.",
+   "tune": 1.3,
+   "exam": null
+  },
+  {
+   "name": "Buy last year's losers, sell last year's winners",
+   "market": "any",
+   "result": "fail",
+   "why": "Lost in one half, gained in the other. No pattern to trust.",
+   "tune": -0.07,
+   "exam": null
+  }
+ ]
 }
