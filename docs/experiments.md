@@ -270,3 +270,18 @@ Fixed beforehand, judged on 2020-23. 2024-26 was not opened.
 
 - **Trade less often (four-rule team).** Leave a position alone until it is 0.25, 0.5 or 1 average position away from its target. Fees fell from 2.0% a year to 0.5-1.2%, but the team earned 1.0% a year less (t -0.7; Sharpe 1.30 against 1.37). Bigger bands did worse. Fees are not what holds this team back.
 - **Old losers rebound.** Buy the coins that fell most over the past year and sell the biggest winners, leaving out the last two or three months. Sharpe -0.07, t -0.13, halves -0.55 / 0.60. The 240-day version lost, the 360-day version gained: no pattern to trust.
+
+## Fibonacci scaling, 2 January 2027: on paper trial, not proven
+
+Asked for by Avi. Fixed beforehand, 2020-23 only, 2024-26 not opened. Code: swarm/fib.py, test: tools/lab/hunt/teams/fib/v.py. Sharpe after fees:
+
+| | Fibonacci numbers | Plain twin | Random numbers |
+|---|---:|---:|---|
+| Pullback ladder (steps 23.6 / 38.2 / 50 / 61.8%, sizes 1-2-3-5, exits 127.2 and 161.8%) | 0.36 | 0.44 | 200 sets: average 0.37, Fibonacci beats 38% |
+| The four rules with Fibonacci day counts | 1.38 | 1.46 | 40 sets: average 1.47, Fibonacci beats 25% |
+| Both together | 1.25 | 1.18 | difference t 0.3 |
+
+- **The Fibonacci numbers add nothing that can be measured.** Any sensible numbers do about as well. What earns is the four rules.
+- The ladder alone is weak (t 0.7) and would not have been sent in.
+- It runs live as its own account ("fib") next to the plain twin ("fibplain"), from 4 January 2027. The gap between the two is the live test. The frozen team is unchanged (checked: identical targets).
+- Look-ahead check: 0.0.

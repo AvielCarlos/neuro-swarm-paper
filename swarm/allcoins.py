@@ -229,7 +229,12 @@ def _trend(l, ok, spans, vol):
     return _stagger(W / np.maximum(np.abs(W).sum(1, keepdims=True) / 1.5, 1), 5)
 
 
-def targets(C, V, F):
+# the frozen team's day counts and list sizes. swarm/fib.py runs the same four rules with other numbers
+NUMBERS = dict(vol=30, hold=7, mom=(14, 30, 60), mom_n=(50, 150), beta=60, beta_n=(50, 100, 200), beta_h=(7, 21),
+               trend=((10, 20, 40), (20, 40, 80), (30, 60, 120)), trend_n=(20, 50, 150), fund=(3, 7, 30), fund_n=(50, 150))
+
+
+def targets(C, V, F, q=NUMBERS):
     """Target weights at every daily close, from data up to that close only. -> W (T,N), next-day returns, funding"""
     T, N = C.shape
     on = C > 0
@@ -246,17 +251,18 @@ def targets(C, V, F):
     for t in range(T):
         i = np.where(on[t] & (V[t] > 0))[0]
         rank[t, i[np.argsort(-np.nan_to_num(v30[t, i]))]] = np.arange(len(i))
-    vol = np.maximum(np.sqrt(roll(l * l, 30)), 0.005)
+    vol = np.maximum(np.sqrt(roll(l * l, q["vol"])), 0.005)
     u = (rank < 100) & (age >= 30)
     m = ((l * u).sum(1) / np.maximum(u.sum(1), 1))[:, None]
-    beta = (roll(l * m, 60) - roll(l, 60) * roll(m, 60)) / np.maximum(roll(m * m, 60) - roll(m, 60) ** 2, 1e-9)
+    b = q["beta"]
+    beta = (roll(l * m, b) - roll(l, b) * roll(m, b)) / np.maximum(roll(m * m, b) - roll(m, b) ** 2, 1e-9)
     beta = np.where(np.isfinite(beta), np.clip(0.6 * beta + 0.4, 0.3, 3), np.nan)
     uni = lambda k, a: (rank < k) & (age >= a)
     books = [
-        np.mean([_stagger(_long_short(roll(l, n), uni(k, n + 2), vol), 7) for n in (14, 30, 60) for k in (50, 150)], 0),
-        np.mean([_stagger(_low_beta(beta, uni(k, 60)), h) for k in (50, 100, 200) for h in (7, 21)], 0),
-        np.mean([_trend(l, uni(k, max(s)), s, vol) for s in ((10, 20, 40), (20, 40, 80), (30, 60, 120)) for k in (20, 50, 150)], 0),
-        np.mean([_stagger(_long_short(-roll(F, n), uni(k, n + 2), vol), 7) for n in (3, 7, 30) for k in (50, 150)], 0)]
+        np.mean([_stagger(_long_short(roll(l, n), uni(k, n + 2), vol), q["hold"]) for n in q["mom"] for k in q["mom_n"]], 0),
+        np.mean([_stagger(_low_beta(beta, uni(k, b)), h) for k in q["beta_n"] for h in q["beta_h"]], 0),
+        np.mean([_trend(l, uni(k, max(s)), s, vol) for s in q["trend"] for k in q["trend_n"]], 0),
+        np.mean([_stagger(_long_short(-roll(F, n), uni(k, n + 2), vol), q["hold"]) for n in q["fund"] for k in q["fund_n"]], 0)]
 
     def pnl(W):
         W = np.nan_to_num(W) * on
@@ -342,7 +348,7 @@ def main(root):
     new = st["last_day"] is None or days[-1] > st["last_day"]
     tp = os.path.join(root, "state", "trials.json")
     tr = json.load(open(tp)) if os.path.exists(tp) else {}
-    done = all(tr.get(k, {}).get("last_day") == int(days[-1]) for k in ("brake", "supply", "crowd", "joint", "coins"))
+    done = all(tr.get(k, {}).get("last_day") == int(days[-1]) for k in ("brake", "supply", "crowd", "joint", "coins", "fib", "fibplain"))
     if not new and "rules" in st and done:
         print("nothing new", iso(days[-1]))
         return

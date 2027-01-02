@@ -922,6 +922,14 @@
    "why": "Lost in one half, gained in the other. No pattern to trust.",
    "tune": -0.07,
    "exam": null
+  },
+  {
+   "name": "Fibonacci steps, sizes and day counts",
+   "market": "any",
+   "result": "trial",
+   "why": "On past prices, plain or random numbers did just as well. Runs live beside a plain twin.",
+   "tune": 1.25,
+   "exam": null
   }
  ]
 }

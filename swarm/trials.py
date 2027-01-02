@@ -8,6 +8,7 @@ joint    the four frozen rules, supply and crowd together, a third each, scaled 
 brake    the four frozen rules, at half size while the average big coin is down more than 15% over 10 days
 coins    the four frozen rules on real coins only. Since 2026 Binance lists hundreds of stock, oil and metal contracts
          and they fill about half of the team's book. Those trade little at weekends, coins trade all week
+fib      Fibonacci steps, sizes and day counts (swarm/fib.py), asked for by Avi. fibplain is its twin with plain numbers
 
 The four frozen rules themselves are untouched by this file. Schedules: DefiLlama's free dataset files.
 Long/short account ratios: Binance's public archive.
@@ -196,6 +197,11 @@ def run(root, syms, days, C, V, F, W, r, kill=False):
     B, on = brake(W, C, V, r)
     books["brake"] = B
     books["coins"] = coins_only(C, V, F, np.asarray(days))
+    try:
+        from . import fib
+        books["fib"], books["fibplain"] = (fib.book(C, V, F, r, k) for k in (fib.FIB, fib.PLAIN))
+    except Exception as ex:                        # never let a new trial stop the others
+        print("fib skipped:", type(ex).__name__, ex)
     if n >= 80:                                    # source down: keep yesterday's targets rather than trade on half the coins
         books["supply"] = scaled(supply_book(C, V, supply), C, F, r)
     ratio = fetch_crowd(syms, days, V)
