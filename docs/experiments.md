@@ -283,5 +283,5 @@ Asked for by Avi. Fixed beforehand, 2020-23 only, 2024-26 not opened. Code: swar
 
 - **The Fibonacci numbers add nothing that can be measured.** Any sensible numbers do about as well. What earns is the four rules.
 - The ladder alone is weak (t 0.7) and would not have been sent in.
-- It runs live as its own account ("fib") next to the plain twin ("fibplain"), from 4 January 2027. The gap between the two is the live test. The frozen team is unchanged (checked: identical targets).
+- It runs live as its own account ("fib") next to the plain twin ("fibplain"), first live day 3 January 2027. The gap between the two is the live test. The frozen team is unchanged (checked: identical targets).
 - Look-ahead check: 0.0.
